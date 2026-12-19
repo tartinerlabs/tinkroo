@@ -215,6 +215,20 @@ function RootLayout() {
                           options={{ presentation: "modal", title: "Account" }}
                         />
                         <Stack.Screen
+                          name="accept/[requestId]"
+                          options={{
+                            presentation: "modal",
+                            title: "Accept order",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="release/[jobId]"
+                          options={{
+                            presentation: "modal",
+                            title: "Release order",
+                          }}
+                        />
+                        <Stack.Screen
                           name="maker-setup"
                           options={{
                             presentation: "modal",

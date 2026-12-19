@@ -1,0 +1,532 @@
+import {
+  Button,
+  Checkbox,
+  FieldGroup,
+  Host,
+  ListItem,
+  Picker,
+  Text,
+  TextInput,
+  useNativeState,
+} from "@expo/ui";
+import { SetupFallback, saveFailed } from "@mobile/components/maker-setup";
+import {
+  dateTime,
+  dayLabel,
+  dimensions,
+  duration,
+  JOB_STATUS_LABEL,
+  km,
+  materialName,
+  plural,
+  sgd,
+} from "@mobile/data/jobs";
+import { useTRPC } from "@mobile/lib/trpc";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import brand from "@tinkroo/brand";
+import type { Job } from "@web/lib/data/types";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { openBrowserAsync } from "expo-web-browser";
+import { useThemeColor, useToast } from "heroui-native";
+import { useState, useTransition } from "react";
+import { Alert, View } from "react-native";
+
+/** One accepted order, from the Maker's side, as the web's job page. */
+export default function JobScreen() {
+  const { jobId } = useLocalSearchParams<{ jobId: string }>();
+  const trpc = useTRPC();
+  const query = useQuery(trpc.maker.job.queryOptions({ id: jobId }));
+
+  if (!query.data) {
+    if (query.isSuccess)
+      return (
+        <View className="flex-1 bg-background">
+          <Host style={{ flex: 1 }}>
+            <FieldGroup>
+              <FieldGroup.Section>
+                <ListItem supportingText="It may have been another Maker's.">
+                  Job not found
+                </ListItem>
+              </FieldGroup.Section>
+            </FieldGroup>
+          </Host>
+        </View>
+      );
+    return <SetupFallback setup={query} />;
+  }
+
+  return <JobForm job={query.data.job} windows={query.data.windows} />;
+}
+
+function JobForm({ job, windows }: { job: Job; windows: string[] }) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [accent, danger, link, muted, fieldForeground, fieldPlaceholder] =
+    useThemeColor([
+      "accent",
+      "danger",
+      "link",
+      "muted",
+      "field-foreground",
+      "field-placeholder",
+    ]);
+  const [isPending, startTransition] = useTransition();
+  const [pickupWindow, setPickupWindow] = useState("");
+  const [code, setCode] = useState("");
+  const codeText = useNativeState("");
+  // Ticks show at once; the server's list takes over after each save.
+  const [printed, setPrinted] = useState<string[] | null>(null);
+  const printedIds = printed ?? job.printedLineIds;
+
+  const start = useMutation(trpc.maker.startPrinting.mutationOptions());
+  const setLine = useMutation(trpc.maker.setLinePrinted.mutationOptions());
+  const markReady = useMutation(trpc.maker.markReady.mutationOptions());
+  const changeWindow = useMutation(
+    trpc.maker.changePickupWindow.mutationOptions(),
+  );
+  const handover = useMutation(trpc.maker.confirmHandover.mutationOptions());
+
+  const { customer } = job;
+  const ended = job.status === "released" || job.status === "cancelled";
+  const inProgress = job.status === "accepted" || job.status === "printing";
+  const waitingPickup =
+    job.status === "ready" && !job.handedOverAt && !!job.pickupWindow;
+  const modelsLeft = job.lines.filter((l) => !printedIds.includes(l.id)).length;
+  const chatReadOnly =
+    job.chatState === "read_only" || job.chatState === "deleted";
+  const linked = job.lines.filter((l) => l.sourceUrl);
+
+  const refresh = () =>
+    Promise.all(
+      [
+        trpc.maker.job.queryKey({ id: job.id }),
+        trpc.maker.jobs.queryKey(),
+        trpc.maker.counts.queryKey(),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    );
+
+  /** Runs one change, shows the outcome, then fetches the job again. */
+  const run = (
+    action: () => Promise<{ ok: true } | { ok: false; error: string }>,
+    done: string,
+    onDone?: () => void,
+  ) =>
+    startTransition(async () => {
+      try {
+        const result = await action();
+        if (result.ok) {
+          onDone?.();
+          toast.show({ label: done });
+        } else Alert.alert("Not saved", result.error);
+        await refresh();
+      } catch (error) {
+        saveFailed(error);
+      }
+    });
+
+  const toggleLine = (lineId: string, on: boolean) => {
+    const next = [...printedIds.filter((id) => id !== lineId)];
+    if (on) next.push(lineId);
+    setPrinted(next);
+    startTransition(async () => {
+      try {
+        const result = await setLine.mutateAsync({
+          id: job.id,
+          lineId,
+          printed: on,
+        });
+        if (!result.ok) Alert.alert("Not saved", result.error);
+        await refresh();
+      } catch (error) {
+        saveFailed(error);
+      }
+      setPrinted(null);
+    });
+  };
+
+  const openLink = (url: string) =>
+    openBrowserAsync(url).catch(() =>
+      toast.show({ label: "Couldn't open the link" }),
+    );
+
+  const pickupWindows = waitingPickup
+    ? windows.filter((w) => w !== job.pickupWindow)
+    : windows;
+
+  return (
+    <Host seedColor={accent} style={{ flex: 1 }}>
+      <Stack.Screen options={{ title: job.id }} />
+      <FieldGroup>
+        <FieldGroup.Section>
+          <ListItem
+            supportingText={`${JOB_STATUS_LABEL[job.status]} · ${plural(job.models, "model")} · ${plural(job.pieces, "piece")} · Accepted ${dateTime(job.acceptedAt)}`}
+          >
+            {job.title}
+          </ListItem>
+        </FieldGroup.Section>
+
+        {ended ? (
+          <FieldGroup.Section
+            title={
+              job.status === "released"
+                ? "You released this order"
+                : `${customer.firstName} cancelled this order`
+            }
+          >
+            {job.status === "released" && job.release ? (
+              <ListItem supportingText={job.release.reason}>
+                Your reason
+              </ListItem>
+            ) : null}
+            {job.status === "released" && job.release ? (
+              <ListItem trailing={<Text>{dateTime(job.release.at)}</Text>}>
+                Released
+              </ListItem>
+            ) : null}
+            {job.status === "cancelled" && job.cancelledAt ? (
+              <ListItem trailing={<Text>{dateTime(job.cancelledAt)}</Text>}>
+                Cancelled
+              </ListItem>
+            ) : null}
+            <ListItem
+              trailing={
+                <Text>
+                  {job.chatDeletesOn
+                    ? dayLabel(job.chatDeletesOn)
+                    : "Kept for the dispute"}
+                </Text>
+              }
+            >
+              Chat deleted
+            </ListItem>
+            <FieldGroup.SectionFooter>
+              <Text>
+                {job.status === "released"
+                  ? `${customer.firstName} is choosing new Makers. You won't be asked for this order again.`
+                  : "Stop printing. The order is closed and nothing is handed over."}
+              </Text>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+        ) : (
+          <FieldGroup.Section title="Status">
+            {job.steps.map((step) => (
+              <ListItem
+                key={step.key}
+                trailing={
+                  <Text textStyle={{ color: muted }}>
+                    {step.at
+                      ? dateTime(step.at)
+                      : step.state === "current"
+                        ? "Now"
+                        : ""}
+                  </Text>
+                }
+              >
+                <Text
+                  textStyle={{
+                    color: step.state === "todo" ? muted : undefined,
+                    fontWeight: step.state === "current" ? "600" : undefined,
+                  }}
+                >
+                  {`${step.state === "done" ? "✓ " : ""}${step.label}`}
+                </Text>
+              </ListItem>
+            ))}
+            {job.quote ? (
+              <ListItem
+                supportingText={
+                  job.quote.note
+                    ? `Your note to the customer: ${job.quote.note}`
+                    : undefined
+                }
+                trailing={<Text>{sgd(job.quote.totalCents)}</Text>}
+              >
+                Your total
+              </ListItem>
+            ) : null}
+            {job.status === "accepted" ? (
+              <Button
+                variant="text"
+                label="Start printing"
+                disabled={isPending}
+                onPress={() =>
+                  run(
+                    () => start.mutateAsync({ id: job.id }),
+                    "Printing started",
+                  )
+                }
+              />
+            ) : null}
+            {job.status === "ready" && job.handedOverAt ? (
+              <ListItem
+                supportingText={`Waiting for ${customer.firstName} to confirm they collected ${job.pieces === 1 ? "it" : `all ${job.pieces} pieces`}.`}
+              >
+                {`Handed over ${dateTime(job.handedOverAt)}`}
+              </ListItem>
+            ) : null}
+            {job.status === "collected" && job.collectedAt ? (
+              <ListItem>
+                {`${customer.firstName} confirmed collection on ${dateTime(job.collectedAt)}.`}
+              </ListItem>
+            ) : null}
+            {inProgress && job.readyOn ? (
+              <FieldGroup.SectionFooter>
+                <Text>
+                  {`You told ${customer.firstName} it would be ready by ${dayLabel(job.readyOn)}.`}
+                </Text>
+              </FieldGroup.SectionFooter>
+            ) : null}
+          </FieldGroup.Section>
+        )}
+
+        {inProgress ? (
+          <FieldGroup.Section
+            title={`Printed · ${job.lines.length - modelsLeft} of ${plural(job.lines.length, "model")} done`}
+          >
+            {job.lines.map((line) => (
+              <Checkbox
+                key={line.id}
+                label={`${line.name} ×${line.quantity}`}
+                value={printedIds.includes(line.id)}
+                onValueChange={(on) => toggleLine(line.id, on)}
+              />
+            ))}
+          </FieldGroup.Section>
+        ) : null}
+
+        {job.status === "printing" || waitingPickup ? (
+          <FieldGroup.Section
+            title={waitingPickup ? "Change pickup time" : "Pickup window"}
+          >
+            {waitingPickup ? (
+              <ListItem trailing={<Text>{job.pickupWindow}</Text>}>
+                Current window
+              </ListItem>
+            ) : null}
+            <Picker
+              selectedValue={pickupWindow}
+              onValueChange={(value: string) => setPickupWindow(value)}
+              accessibilityLabel={
+                waitingPickup ? "New pickup window" : "Pickup window"
+              }
+            >
+              {pickupWindow === "" ? (
+                <Picker.Item
+                  label={
+                    waitingPickup
+                      ? "Choose a new pickup window"
+                      : "Choose a pickup window"
+                  }
+                  value=""
+                />
+              ) : null}
+              {pickupWindows.map((w) => (
+                <Picker.Item key={w} label={w} value={w} />
+              ))}
+            </Picker>
+            {waitingPickup ? (
+              <Button
+                variant="text"
+                label="Change pickup time"
+                disabled={!pickupWindow || isPending}
+                onPress={() =>
+                  run(
+                    () =>
+                      changeWindow.mutateAsync({
+                        id: job.id,
+                        window: pickupWindow,
+                      }),
+                    `Pickup time changed. ${customer.firstName} can see it.`,
+                    () => setPickupWindow(""),
+                  )
+                }
+              />
+            ) : (
+              <Button
+                variant="text"
+                label="Mark ready"
+                disabled={!pickupWindow || modelsLeft > 0 || isPending}
+                onPress={() =>
+                  run(
+                    () =>
+                      markReady.mutateAsync({
+                        id: job.id,
+                        window: pickupWindow,
+                      }),
+                    `Marked ready. ${customer.firstName} has your pickup window.`,
+                    () => setPickupWindow(""),
+                  )
+                }
+              />
+            )}
+            <FieldGroup.SectionFooter>
+              <Text>
+                {waitingPickup
+                  ? `${customer.firstName} sees the new time in chat. Agree it with them there first.`
+                  : modelsLeft > 0
+                    ? job.models === 1
+                      ? "Tick the model as printed first."
+                      : `Tick all ${job.models} models as printed first. ${modelsLeft} still to go.`
+                    : `Marking the order ready sends this window to ${customer.firstName}. They already have your postal code. Agree the exact spot in chat.`}
+              </Text>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+        ) : null}
+
+        {inProgress || (job.status === "ready" && !job.handedOverAt) ? (
+          <FieldGroup.Section title="Handover">
+            {job.status === "ready" ? (
+              <>
+                <TextInput
+                  value={codeText}
+                  onChangeText={(text) => {
+                    const digits = text.replace(/\D/g, "").slice(0, 4);
+                    if (digits !== text) codeText.set(digits);
+                    setCode(digits);
+                  }}
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                  maxLength={4}
+                  placeholder="4-digit pickup code"
+                  accessibilityLabel="Pickup code"
+                  placeholderTextColor={fieldPlaceholder}
+                  selectionColor={accent}
+                  cursorColor={accent}
+                  style={{ width: "100%" }}
+                  textStyle={{ color: fieldForeground }}
+                />
+                <Button
+                  variant="text"
+                  label="Confirm handover"
+                  disabled={code.length !== 4 || isPending}
+                  onPress={() =>
+                    run(
+                      () => handover.mutateAsync({ id: job.id, code }),
+                      "Handed over",
+                      () => {
+                        codeText.set("");
+                        setCode("");
+                      },
+                    )
+                  }
+                />
+              </>
+            ) : null}
+            <FieldGroup.SectionFooter>
+              <Text>
+                {job.status === "ready"
+                  ? `Hand over ${job.pieces === 1 ? "the piece" : `all ${job.pieces} pieces together`}. Ask ${customer.firstName} to show the 4-digit code on their order page.`
+                  : `${customer.firstName} shows you one 4-digit code for the whole order. Entering it opens once the order is ready to collect.`}
+              </Text>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+        ) : null}
+
+        <FieldGroup.Section title="Customer">
+          <ListItem
+            supportingText={`${customer.area} · ${km(customer.distanceKm)} · ${plural(customer.ordersCount, "order")} on ${brand.name}`}
+          >
+            {customer.name}
+          </ListItem>
+          <ListItem
+            onPress={() =>
+              router.push({
+                pathname: "/jobs/chat/[jobId]",
+                params: { jobId: job.id },
+              })
+            }
+            trailing={
+              job.unread > 0 ? (
+                <Text textStyle={{ color: danger, fontWeight: "600" }}>
+                  {`${job.unread} new`}
+                </Text>
+              ) : undefined
+            }
+          >
+            <Text textStyle={{ color: link }}>
+              {chatReadOnly ? "Read chat" : `Chat with ${customer.firstName}`}
+            </Text>
+          </ListItem>
+        </FieldGroup.Section>
+
+        <FieldGroup.Section title="Models">
+          {job.lines.map((line) => (
+            <ListItem
+              key={line.id}
+              supportingText={[
+                `${materialName(line.material)} · ${line.colour.name} · ×${line.quantity}`,
+                [
+                  line.sizeMm ? dimensions(line.sizeMm) : "Check the link",
+                  line.grams !== undefined ? `${line.grams} g` : null,
+                  line.minutes !== undefined ? duration(line.minutes) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+                line.note ? `Customer's note: ${line.note}` : null,
+              ]
+                .filter(Boolean)
+                .join("\n")}
+            >
+              {line.name}
+            </ListItem>
+          ))}
+          {job.grams !== undefined && job.minutes !== undefined ? (
+            <ListItem
+              trailing={
+                <Text>{`×${job.pieces} · ${job.grams} g · ${duration(job.minutes)}`}</Text>
+              }
+            >
+              Total
+            </ListItem>
+          ) : null}
+        </FieldGroup.Section>
+
+        {/* Files stay with the Maker only while the order is theirs */}
+        {!ended && (job.files.length > 0 || linked.length > 0) ? (
+          <FieldGroup.Section title="Files">
+            {job.files.map((f) => (
+              <ListItem key={f.name} supportingText={f.modelName}>
+                {f.name}
+              </ListItem>
+            ))}
+            {linked.map((l) => (
+              <ListItem
+                key={l.id}
+                supportingText="Sent as a link. Get the files there."
+                onPress={() => l.sourceUrl && openLink(l.sourceUrl)}
+              >
+                <Text textStyle={{ color: link }}>{l.name}</Text>
+              </ListItem>
+            ))}
+            {job.files.length > 0 ? (
+              <FieldGroup.SectionFooter>
+                <Text>Downloads are coming soon.</Text>
+              </FieldGroup.SectionFooter>
+            ) : null}
+          </FieldGroup.Section>
+        ) : null}
+
+        {inProgress ? (
+          <FieldGroup.Section title="Can't finish this order?">
+            <ListItem
+              onPress={() =>
+                router.push({
+                  pathname: "/release/[jobId]",
+                  params: { jobId: job.id },
+                })
+              }
+            >
+              <Text textStyle={{ color: danger }}>Release whole order</Text>
+            </ListItem>
+            <FieldGroup.SectionFooter>
+              <Text>
+                {`Releasing returns the whole order${job.models > 1 ? `, all ${job.models} models,` : ""} to ${customer.firstName} to choose another Maker. You can't release part of it.`}
+              </Text>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+        ) : null}
+      </FieldGroup>
+    </Host>
+  );
+}

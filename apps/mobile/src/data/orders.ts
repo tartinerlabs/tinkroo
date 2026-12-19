@@ -36,7 +36,7 @@ const sg = (iso: string) => new Date(Date.parse(iso) + 8 * 3_600_000);
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** "9 Dec" */
-const day = (iso: string) => {
+export const day = (iso: string) => {
   const d = sg(iso);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 };
@@ -46,9 +46,11 @@ const time = (iso: string) => {
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 };
 /** "Tue 9 Dec" */
-const weekdayDay = (iso: string) => `${DAYS[sg(iso).getUTCDay()]} ${day(iso)}`;
+export const weekdayDay = (iso: string) =>
+  `${DAYS[sg(iso).getUTCDay()]} ${day(iso)}`;
 /** "Tue 9 Dec, 06:40" */
-const weekdayDayTime = (iso: string) => `${weekdayDay(iso)}, ${time(iso)}`;
+export const weekdayDayTime = (iso: string) =>
+  `${weekdayDay(iso)}, ${time(iso)}`;
 /** "9 Dec, 06:40" */
 const dayTime = (iso: string) => `${day(iso)}, ${time(iso)}`;
 /** "3:12 pm" */
@@ -85,7 +87,7 @@ const isToday = (iso: string) =>
   day(iso) === day(new Date().toISOString()) &&
   sg(iso).getUTCFullYear() === sg(new Date().toISOString()).getUTCFullYear();
 
-const plural = (count: number, word: string) =>
+export const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** "Jun Hao T." -> "Jun Hao" */
@@ -401,7 +403,9 @@ export function toAppOrder(order: ApiOrder, saved: SavedModel[]): Order | null {
 }
 
 /** The chat's messages, with a divider before the first unread one. */
-export function toChatMessages(chat: ApiOrderChat): ChatMessage[] {
+export function toChatMessages(
+  chat: Pick<ApiOrderChat, "messages" | "firstUnreadId">,
+): ChatMessage[] {
   const start = chat.messages.findIndex((m) => m.id === chat.firstUnreadId);
   const unread =
     start < 0

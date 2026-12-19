@@ -233,11 +233,117 @@ export const appRouter = router({
   }),
 
   /**
-   * The Maker setup form in the app. Requests, jobs and the profile page stay on the web.
+   * The Maker side in the app: setup, requests and jobs, as on the web.
    * The data layer reads the signed-in account from the request, so each
-   * account sees and changes only its own setup.
+   * account sees and changes only its own setup, requests and jobs.
    */
   maker: router({
+    /** Open requests and jobs still running, for the tab badge. */
+    counts: protectedProcedure.query(() => data.getOwnerNavCounts()),
+
+    /** Open requests, plus "accepted by someone else" cards not yet dismissed. */
+    requests: protectedProcedure.query(() => data.listRequests()),
+
+    /** One request in any state, with the days the Maker can pick when accepting. */
+    request: protectedProcedure.input(orderId).query(async ({ input }) => {
+      const [request, readyOn] = await Promise.all([
+        data.getRequest(input.id),
+        data.getReadyOnOptions(input.id),
+      ]);
+      return request && { request, readyOn };
+    }),
+
+    acceptRequest: protectedProcedure
+      .input(
+        orderId.extend({
+          readyOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          quote: z.object({
+            totalCents: z.number().int(),
+            note: z.string().trim().max(300).optional(),
+          }),
+        }),
+      )
+      .mutation(({ input }) =>
+        data.acceptRequest(input.id, input.readyOn, input.quote),
+      ),
+
+    declineRequest: protectedProcedure
+      .input(orderId)
+      .mutation(({ input }) => data.declineRequest(input.id)),
+
+    undoDeclineRequest: protectedProcedure
+      .input(orderId)
+      .mutation(({ input }) => data.undoDeclineRequest(input.id)),
+
+    dismissRequest: protectedProcedure
+      .input(orderId)
+      .mutation(({ input }) => data.dismissRequest(input.id)),
+
+    /** Jobs grouped Ready, Printing, Accepted, Collected, Released or cancelled. */
+    jobs: protectedProcedure.query(() => data.listMyJobs()),
+
+    /** One job, with the pickup windows the Maker can offer. */
+    job: protectedProcedure.input(orderId).query(async ({ input }) => {
+      const [job, windows] = await Promise.all([
+        data.getJob(input.id),
+        data.getPickupWindowOptions(),
+      ]);
+      return job && { job, windows };
+    }),
+
+    startPrinting: protectedProcedure
+      .input(orderId)
+      .mutation(({ input }) => data.startPrinting(input.id)),
+
+    setLinePrinted: protectedProcedure
+      .input(
+        orderId.extend({ lineId: z.string().min(1), printed: z.boolean() }),
+      )
+      .mutation(({ input }) =>
+        data.setLinePrinted(input.id, input.lineId, input.printed),
+      ),
+
+    markReady: protectedProcedure
+      .input(orderId.extend({ window: z.string().min(1) }))
+      .mutation(({ input }) => data.markReady(input.id, input.window)),
+
+    changePickupWindow: protectedProcedure
+      .input(orderId.extend({ window: z.string().min(1) }))
+      .mutation(({ input }) => data.changePickupWindow(input.id, input.window)),
+
+    /** The Maker types the customer's 4-digit code; the server compares it. */
+    confirmHandover: protectedProcedure
+      .input(orderId.extend({ code: z.string() }))
+      .mutation(({ input }) => data.confirmHandover(input.id, input.code)),
+
+    releaseJob: protectedProcedure
+      .input(orderId.extend({ reason: z.string().trim().min(1).max(300) }))
+      .mutation(({ input }) => data.releaseJob(input.id, input.reason)),
+
+    /** The chat with the job's customer. Opening it marks their messages read. */
+    jobChat: protectedProcedure.input(orderId).query(async ({ input }) => {
+      const chat = await data.getJobChat(input.id);
+      // A request, not a render: the app relies on this to mark them read
+      if (chat) await data.markJobChatRead(input.id);
+      return chat;
+    }),
+
+    /** Text, a photo (an image data URL), or both. */
+    sendJobMessage: protectedProcedure
+      .input(
+        orderId
+          .extend({
+            text: z.string().trim().max(2000).optional(),
+            photo: photo.optional(),
+          })
+          .refine((m) => !!m.text || !!m.photo, {
+            message: "Write a message or add a photo.",
+          }),
+      )
+      .mutation(({ input }) =>
+        data.sendChatMessage(input.id, input.text ?? "", input.photo),
+      ),
+
     /** Everything the setup steps show, as the web's /dashboard/onboarding reads it. Saved photos come as SAVED_PHOTO. */
     setup: protectedProcedure.query(async () => {
       const [state, profile, options, printerModels] = await Promise.all([

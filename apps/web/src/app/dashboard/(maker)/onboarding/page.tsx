@@ -1,10 +1,5 @@
 import { buttonVariants, Card, ProgressBar, Skeleton } from "@heroui/react";
-import type {
-  Colour,
-  Material,
-  OwnerOnboarding,
-  OwnerProfile,
-} from "@web/lib/data";
+import type { Material, OwnerOnboarding, OwnerProfile } from "@web/lib/data";
 import {
   getOnboarding,
   getOrderOptions,
@@ -113,13 +108,6 @@ async function Onboarding({ searchParams }: Props) {
 
   const active = SETUP_STEPS.find((s) => s === step);
 
-  // The full palette isn't exposed yet: offer the colours customers can order
-  // plus any the Maker already stocks.
-  const palette = new Map<string, Colour>();
-  for (const c of options.colours) palette.set(c.id, c);
-  for (const s of profile.stock)
-    for (const c of s.colours) if (!palette.has(c.id)) palette.set(c.id, c);
-
   /** After saving a step, go to the next one still to do, or back to the overview. */
   const nextHref = (current: SetupStep): Route => {
     const next = SETUP_STEPS.find((s) => s !== current && !state[s]);
@@ -179,7 +167,7 @@ async function Onboarding({ searchParams }: Props) {
       <FilamentForm
         materials={options.materials}
         stock={profile.stock}
-        palette={[...palette.values()]}
+        palette={options.palette}
         next={nextHref("filament")}
       />
     ),

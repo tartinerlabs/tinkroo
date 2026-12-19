@@ -805,6 +805,7 @@ export async function getOrderOptions(): Promise<OrderOptions> {
   return {
     materials: MATERIALS,
     colours: Object.values(COLOURS).filter((c) => colourIds.has(c.id)),
+    palette: Object.values(COLOURS),
     areas: AREAS,
   };
 }

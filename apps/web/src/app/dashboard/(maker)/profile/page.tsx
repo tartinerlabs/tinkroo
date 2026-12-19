@@ -1,6 +1,5 @@
 import { Card, Skeleton } from "@heroui/react";
 import { AlertSettings } from "@web/app/dashboard/(maker)/requests/components/alert-settings";
-import type { Colour } from "@web/lib/data";
 import { getOnboarding, getOrderOptions, getOwnerProfile } from "@web/lib/data";
 import { formatDimensions } from "@web/lib/format";
 import type { Metadata } from "next";
@@ -57,19 +56,12 @@ async function ProfileSections() {
     getOrderOptions(),
   ]);
 
-  // The full palette isn't exposed yet: offer the colours customers can order
-  // plus any the Maker already stocks.
-  const palette = new Map<string, Colour>();
-  for (const c of options.colours) palette.set(c.id, c);
-  for (const s of profile.stock)
-    for (const c of s.colours) if (!palette.has(c.id)) palette.set(c.id, c);
-
   return (
     <>
       <StockCard
         materials={options.materials}
         stock={profile.stock}
-        palette={[...palette.values()]}
+        palette={options.palette}
       />
       <PickupCard
         area={profile.area}

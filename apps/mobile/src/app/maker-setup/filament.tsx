@@ -16,7 +16,6 @@ import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
 import { View } from "react-native";
 
-type Colour = MakerSetup["options"]["colours"][number];
 type Row = { on: boolean; colourIds: string[] };
 
 /** "A, B and C". */
@@ -38,13 +37,7 @@ function FilamentForm({ setup }: { setup: MakerSetup }) {
   const { materials } = setup.options;
   const { stock } = setup.profile;
 
-  // The full palette isn't exposed yet: offer the colours customers can order
-  // plus any the Maker already stocks, as the web does.
-  const palette = new Map<string, Colour>();
-  for (const c of setup.options.colours) palette.set(c.id, c);
-  for (const s of stock)
-    for (const c of s.colours) if (!palette.has(c.id)) palette.set(c.id, c);
-  const colours = [...palette.values()];
+  const colours = setup.options.palette;
 
   const [rows, setRows] = useState<Record<string, Row>>(() =>
     Object.fromEntries(

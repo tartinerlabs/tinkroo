@@ -645,6 +645,8 @@ export type OwnerNavCounts = {
 export type OrderOptions = {
   materials: Material[];
   colours: Colour[];
+  /** Every colour a Maker can stock, whether or not anyone stocks it yet. */
+  palette: Colour[];
   areas: string[];
 };
 

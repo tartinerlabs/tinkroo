@@ -17,7 +17,6 @@ import type {
   MaterialId,
   NewRequestLine,
 } from "@web/lib/data/types";
-import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 
 /**
@@ -151,7 +150,6 @@ export function CustomerStoreProvider({
   items: Promise<CustomerItems>;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const [isLoaded, setIsLoaded] = useState(false);
   const [saved, setSaved] = useState<SavedModel[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -180,14 +178,6 @@ export function CustomerStoreProvider({
   useEffect(() => {
     mergeLocalItems().catch(() => {});
   }, []);
-
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === "visible") router.refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [router]);
 
   const store: CustomerStore = {
     isLoaded,

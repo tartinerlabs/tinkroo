@@ -21,6 +21,7 @@ import type {
   MaterialId,
   NewRequestLine as RequestLine,
 } from "@web/lib/data/types";
+import { fetch } from "expo/fetch";
 import * as SecureStore from "expo-secure-store";
 import Storage from "expo-sqlite/kv-store";
 import {
@@ -31,6 +32,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AppState } from "react-native";
 
 /**
  * Loads a JSON value kept on this phone and saves every change back.
@@ -171,6 +173,92 @@ function useAccountItems() {
   };
 }
 
+/**
+ * While the app is open and logged in, listens to the user's change stream
+ * (the web's /api/events) and fetches what's on screen again whenever
+ * anything they see changes: orders, requests, chats, Saved, cart, profile.
+ * Stops in the background; on return, the focus refetch catches up.
+ */
+function useLiveUpdates(loggedIn: boolean) {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!loggedIn) return;
+    // One refetch at a time: changes that arrive during one refetch once
+    // more when it's done, so a burst of saves doesn't refetch for each.
+    let running = false;
+    let again = false;
+    const refetch = async () => {
+      if (running) {
+        again = true;
+        return;
+      }
+      running = true;
+      try {
+        do {
+          again = false;
+          // A save still running fetches again itself when it settles. Only
+          // queries on screen refetch now; the rest refetch when next shown.
+          if (queryClient.isMutating() === 0)
+            await queryClient.invalidateQueries();
+        } while (again);
+      } finally {
+        running = false;
+      }
+    };
+    let controller: AbortController | undefined;
+
+    // React Native has no EventSource, so this reads the stream itself. The
+    // server only sends "data: changed" events, and ": ping" comments.
+    const listen = async (reconnect: boolean) => {
+      const current = new AbortController();
+      controller = current;
+      try {
+        const cookie = await authClient.getCookie();
+        const response = await fetch(
+          `${process.env.EXPO_PUBLIC_API_URL}/api/events`,
+          {
+            headers: cookie ? { Cookie: cookie } : {},
+            credentials: "omit",
+            signal: current.signal,
+          },
+        );
+        // Logged out: a new session restarts this.
+        if (response.status === 401 || !response.body) return;
+        // Catch up on anything sent while it was reconnecting.
+        if (reconnect) refetch();
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (decoder.decode(value, { stream: true }).includes("data:"))
+            refetch();
+        }
+      } catch {}
+      // The server ends each stream after a few minutes; open the next one,
+      // unless the app went to the background meanwhile.
+      setTimeout(() => {
+        if (controller === current) listen(true);
+      }, 1000);
+    };
+    const stop = () => {
+      controller?.abort();
+      controller = undefined;
+    };
+
+    if (AppState.currentState === "active") listen(false);
+    const subscription = AppState.addEventListener("change", (status) => {
+      if (status !== "active") stop();
+      else if (!controller) listen(false);
+    });
+    return () => {
+      subscription.remove();
+      stop();
+    };
+  }, [loggedIn, queryClient]);
+}
+
 type SavedStore = {
   /** Newest first. */
   models: SavedModel[];
@@ -208,6 +296,8 @@ async function localPhoto(image?: string) {
 export function SavedProvider({ children }: { children: ReactNode }) {
   const trpc = useTRPC();
   const account = useAccountItems();
+  // Once for the whole app.
+  useLiveUpdates(account.loggedIn);
   // Saved while logged out. A new key: the old "saved-models" held ids of
   // mock models only.
   const [local, setLocal, isLocalLoaded] = usePersisted<SavedModel[]>(
@@ -256,8 +346,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
 
   const changeSaved = (
     change: (saved: CustomerSavedModel[]) => CustomerSavedModel[],
-  ) =>
-    account.update((items) => ({ ...items, saved: change(items.saved) }));
+  ) => account.update((items) => ({ ...items, saved: change(items.saved) }));
 
   const toSynced = (model: SavedModel): CustomerSavedModel => ({
     ...toCustomerModel(model),
@@ -488,8 +577,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const changeCart = (
     change: (cart: CustomerCartLine[]) => CustomerCartLine[],
-  ) =>
-    account.update((items) => ({ ...items, cart: change(items.cart) }));
+  ) => account.update((items) => ({ ...items, cart: change(items.cart) }));
 
   const store: CartStore = {
     lines,

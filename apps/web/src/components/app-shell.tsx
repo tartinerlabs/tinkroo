@@ -20,7 +20,14 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import posthog from "posthog-js";
-import { type ReactNode, Suspense, use, useEffect } from "react";
+import {
+  type ReactNode,
+  Suspense,
+  use,
+  useEffect,
+  useState,
+  useTransition,
+} from "react";
 
 type Side = "customer" | "owner";
 
@@ -74,6 +81,29 @@ export function AppShell({
     for (const { href } of NAV[side]) router.prefetch(href);
     router.prefetch(NAV[other][0].href);
   }, [router, side]);
+
+  // Anything this user sees that changes, on any device or tab, arrives as it
+  // happens: /api/events says so and the page fetches its data again.
+  const [isPending, startTransition] = useTransition();
+  const [changed, setChanged] = useState(false);
+  useEffect(() => {
+    const events = new EventSource("/api/events");
+    let opened = false;
+    events.onopen = () => {
+      // After a reconnect, catch up on anything sent while it was down.
+      if (opened) setChanged(true);
+      opened = true;
+    };
+    events.onmessage = () => setChanged(true);
+    return () => events.close();
+  }, []);
+  // One refresh at a time: changes that arrive during one refresh once more
+  // when it's done, so a burst of saves doesn't refresh for each.
+  useEffect(() => {
+    if (!changed || isPending) return;
+    setChanged(false);
+    startTransition(() => router.refresh());
+  }, [changed, isPending, router]);
 
   return (
     <Sidebar.Provider navigate={(href) => router.push(href as Route)}>

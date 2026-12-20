@@ -59,13 +59,15 @@ jobs:
   #   type: submit
   #   params:
   #     build_id: ${{ needs.build_android.outputs.build_id }}
-  submit_ios_build:
-    name: Submit iOS Build
+  testflight_ios:
+    name: Distribute to TestFlight
     needs:
       - build_ios
-    type: submit
+    type: testflight
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
+      external_groups: ['Beta Testers']
+      changelog: ${{ github.commit_message }}
   # publish_android_update:
   #   name: Publish Android update
   #   needs:

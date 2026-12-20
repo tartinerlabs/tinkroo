@@ -79,6 +79,14 @@
       ],
       "expo-observe",
       [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
+      ],
+      [
         "@stripe/stripe-react-native",
         {
           "enableGooglePay": true

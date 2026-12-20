@@ -223,6 +223,14 @@ function RootLayout() {
                           options={{ presentation: "modal", title: "Account" }}
                         />
                         <Stack.Screen
+                          name="notifications"
+                          options={{
+                            title: "Notifications",
+                            // The tabs have no title of their own to go back to.
+                            headerBackButtonDisplayMode: "minimal",
+                          }}
+                        />
+                        <Stack.Screen
                           name="accept/[requestId]"
                           options={{
                             presentation: "modal",

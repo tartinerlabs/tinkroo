@@ -1,7 +1,7 @@
 "use client";
 
-import { Avatar, Dropdown, Label } from "@heroui/react";
-import { Segment, Sidebar, useSidebar } from "@heroui-pro/react";
+import { Avatar, buttonVariants, Chip, Dropdown, Label } from "@heroui/react";
+import { Sidebar, useSidebar } from "@heroui-pro/react";
 import { BrandLogo } from "@web/components/brand-logo";
 import { authClient } from "@web/lib/auth-client";
 import {
@@ -14,6 +14,7 @@ import {
   type LucideIcon,
   Package,
   Printer,
+  ShoppingBag,
   ShoppingCart,
 } from "lucide-react";
 import type { Route } from "next";
@@ -38,11 +39,14 @@ const NAV: Record<Side, NavItem[]> = {
     { href: "/dashboard/orders", label: "Orders", icon: Package },
   ],
   owner: [
-    { href: "/dashboard/requests", label: "Requests", icon: Inbox },
-    { href: "/dashboard/jobs", label: "My jobs", icon: ListChecks },
-    { href: "/dashboard/profile", label: "Profile", icon: Printer },
+    { href: "/maker/requests", label: "Requests", icon: Inbox },
+    { href: "/maker/jobs", label: "My jobs", icon: ListChecks },
+    { href: "/maker/profile", label: "Profile", icon: Printer },
   ],
 };
+
+/** Set up as a Maker, and the requests waiting in Maker mode. */
+export type MakerState = { isMaker: boolean; waiting: number };
 
 /** The signed-in account, read on the server by the layout. */
 type User = { name: string; image?: string | null };
@@ -50,10 +54,21 @@ type User = { name: string; image?: string | null };
 /** Trailing counts per nav href, e.g. open requests. Usually Suspense-wrapped server components. */
 type NavChips = Partial<Record<string, ReactNode>>;
 
-/** Navigation and page frame for one side of the marketplace. */
+/** Where each mode's links start: shopping under /dashboard, Maker under /maker. */
+const BASE: Record<Side, "/dashboard" | "/maker"> = {
+  customer: "/dashboard",
+  owner: "/maker",
+};
+
+/**
+ * Navigation and page frame for one mode: shopping ("customer") or Maker
+ * ("owner"). One account, two modes, like Airbnb's "Switch to hosting":
+ * the switch sits at the bottom of the sidebar.
+ */
 export function AppShell({
   side,
   user,
+  maker,
   chips,
   headerEnd,
   children,
@@ -61,6 +76,11 @@ export function AppShell({
   side: Side;
   /** Not awaited, so the frame renders before the session is read. */
   user: Promise<User>;
+  /**
+   * Whether the account is set up as a Maker, so the switch offers Maker mode
+   * or to become one, and how many requests wait for it there.
+   */
+  maker: Promise<MakerState>;
   chips?: NavChips;
   /** Shown at the right of the top bar, e.g. the notifications bell. */
   headerEnd?: ReactNode;
@@ -93,12 +113,12 @@ export function AppShell({
       <Sidebar>
         <Sidebar.Header>
           <Brand side={side} />
-          <ModeToggle side={side} />
         </Sidebar.Header>
         <Sidebar.Content>
           <NavMenu side={side} chips={chips} />
         </Sidebar.Content>
         <Suspense fallback={null}>
+          <ModeSwitch side={side} maker={maker} />
           <AccountMenu user={user} />
         </Suspense>
         <Sidebar.Rail />
@@ -106,12 +126,12 @@ export function AppShell({
       <Sidebar.Mobile>
         <Sidebar.Header>
           <Brand side={side} />
-          <ModeToggle side={side} />
         </Sidebar.Header>
         <Sidebar.Content>
           <NavMenu side={side} chips={chips} />
         </Sidebar.Content>
         <Suspense fallback={null}>
+          <ModeSwitch side={side} maker={maker} />
           <AccountMenu user={user} />
         </Suspense>
       </Sidebar.Mobile>
@@ -131,35 +151,61 @@ export function AppShell({
 
 function Brand({ side }: { side: Side }) {
   const { collapsible, isMobile, isOpen } = useSidebar();
+  const compact = collapsible === "icon" && !isMobile && !isOpen;
   return (
-    <div className="flex items-center px-1 py-2">
+    <div className="flex items-center gap-2 px-1 py-2">
       <Link href={NAV[side][0].href}>
-        <BrandLogo compact={collapsible === "icon" && !isMobile && !isOpen} />
+        <BrandLogo compact={compact} />
       </Link>
+      {side === "owner" && !compact ? (
+        <Chip size="sm" variant="primary">
+          MAKER
+        </Chip>
+      ) : null}
     </div>
   );
 }
 
-// POC: one account switches between the customer and owner sides.
-function ModeToggle({ side }: { side: Side }) {
-  const router = useRouter();
+/** The switch to the other mode, or to becoming a Maker. */
+function ModeSwitch({
+  side,
+  maker,
+}: {
+  side: Side;
+  maker: Promise<MakerState>;
+}) {
+  const { isMaker, waiting } = use(maker);
   const { collapsible, isMobile, isOpen } = useSidebar();
-  if (collapsible === "icon" && !isMobile && !isOpen) return null;
+  const compact = collapsible === "icon" && !isMobile && !isOpen;
+  const to =
+    side === "owner"
+      ? { href: "/dashboard", label: "Switch to shopping", icon: ShoppingBag }
+      : isMaker
+        ? { href: "/maker/requests", label: "Switch to Maker", icon: Printer }
+        : { href: "/maker/onboarding", label: "Become a Maker", icon: Printer };
 
   return (
-    <Segment
-      aria-label="Mode"
-      size="sm"
-      className="w-full"
-      selectedKey={side}
-      onSelectionChange={(key) => {
-        if (key === "customer" || key === "owner")
-          router.push(NAV[key][0].href);
-      }}
-    >
-      <Segment.Item id="customer">Customer</Segment.Item>
-      <Segment.Item id="owner">Maker</Segment.Item>
-    </Segment>
+    <div className="px-2 pt-2">
+      <Link
+        href={to.href as Route}
+        aria-label={compact ? to.label : undefined}
+        className={buttonVariants({
+          fullWidth: !compact,
+          isIconOnly: compact,
+        })}
+      >
+        <to.icon className="size-4" />
+        {compact ? null : to.label}
+        {side === "customer" && waiting > 0 ? (
+          <Chip size="sm" color="accent" variant="primary">
+            <span className="tabular-nums">{waiting}</span>
+            <span className="sr-only">
+              {waiting === 1 ? "request waiting" : "requests waiting"}
+            </span>
+          </Chip>
+        ) : null}
+      </Link>
+    </div>
   );
 }
 
@@ -230,9 +276,9 @@ function NavMenu({ side, chips }: { side: Side; chips?: NavChips }) {
 }
 
 function CurrentMenu({ side, chips }: { side: Side; chips?: NavChips }) {
-  // The segment below the (customer) or (maker) layout, so /dashboard/orders/123 gives "orders".
+  // The segment below the (customer) or maker layout, so /dashboard/orders/123 gives "orders".
   const segment = useSelectedLayoutSegment();
-  const href = segment === null ? "/dashboard" : `/dashboard/${segment}`;
+  const href = segment === null ? BASE[side] : `${BASE[side]}/${segment}`;
   const current = NAV[side].some((item) => item.href === href)
     ? href
     : undefined;

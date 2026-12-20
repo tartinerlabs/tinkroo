@@ -431,7 +431,7 @@ export type Request = OrderTotals & {
    * open: waiting for this owner. cleared: another owner accepted first (or
    * the customer cancelled). declined: this owner declined (undo is allowed
    * while the request is open). expired: no one accepted in 24 h.
-   * accepted: this owner accepted it; open /dashboard/jobs/[id] instead.
+   * accepted: this owner accepted it; open /maker/jobs/[id] instead.
    */
   state: "open" | "cleared" | "declined" | "expired" | "accepted";
   /** Why it was cleared, when state is "cleared". */
@@ -615,7 +615,7 @@ export type PrinterModel = {
   buildVolumeMm: [number, number, number];
 };
 
-/** Owner setup at /dashboard/onboarding: profile, printers, filament, pickup, prices, payouts, then live. */
+/** Owner setup at /maker/onboarding: profile, printers, filament, pickup, prices, payouts, then live. */
 export type OwnerOnboarding = {
   /** Display name and kind, plus the UEN for a registered business. */
   profile: boolean;

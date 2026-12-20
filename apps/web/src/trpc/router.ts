@@ -348,7 +348,7 @@ export const appRouter = router({
         data.sendChatMessage(input.id, input.text ?? "", input.photo),
       ),
 
-    /** Everything the setup steps show, as the web's /dashboard/onboarding reads it. Saved photos come as SAVED_PHOTO. */
+    /** Everything the setup steps show, as the web's /maker/onboarding reads it. Saved photos come as SAVED_PHOTO. */
     setup: protectedProcedure.query(async () => {
       const [state, profile, options, printerModels] = await Promise.all([
         data.getOnboarding(),

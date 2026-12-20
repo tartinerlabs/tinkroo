@@ -1,10 +1,11 @@
 import { FieldGroup, Host, ListItem, Text } from "@expo/ui";
-import { initialsOf } from "@mobile/components/account-button";
+import { initialsOf, useMakerMode } from "@mobile/components/account-button";
 import { useMakerSetup } from "@mobile/components/maker-setup";
 import { ModelTile } from "@mobile/components/model-tile";
 import { models } from "@mobile/data/mock";
 import { useProfile } from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";
+import { switchMode } from "@mobile/lib/mode";
 import {
   getPushToken,
   requestNotifications,
@@ -58,9 +59,10 @@ export default function ProfileScreen() {
   // Logged in only when the session carries a user; the client can return
   // an object without one (e.g. when the API is unreachable).
   const session = data?.user ? data : null;
-  // Set up already: the maker card stops asking them to become one
+  // Set up already: the maker card stops asking them to become one, and the
+  // switch between shopping and Maker mode shows at the top.
+  const { isMaker, mode } = useMakerMode();
   const makerState = useMakerSetup(!!session).data?.state;
-  const isMaker = !!(makerState?.canGoLive || makerState?.acceptingJobs);
   const { profile, isLoaded, clear: clearProfile } = useProfile();
   const queryClient = useQueryClient();
   const [notifications, setNotifications] = useNotificationStatus();
@@ -200,6 +202,33 @@ export default function ProfileScreen() {
             </FieldGroup.SectionFooter>
           )}
         </FieldGroup.Section>
+
+        {isMaker ? (
+          <FieldGroup.Section>
+            <ListItem
+              leading={
+                <SymbolView
+                  name={mode === "maker" ? "bag" : "printer"}
+                  size={22}
+                  tintColor={link}
+                />
+              }
+              supportingText={
+                mode === "maker"
+                  ? "Your saved models, cart and orders"
+                  : "Your requests and jobs"
+              }
+              onPress={() =>
+                switchMode(mode === "maker" ? "shopping" : "maker")
+              }
+              trailing={<Detail />}
+            >
+              <Text textStyle={{ color: link, fontWeight: "600" }}>
+                {mode === "maker" ? "Switch to shopping" : "Switch to Maker"}
+              </Text>
+            </ListItem>
+          </FieldGroup.Section>
+        ) : null}
 
         <FieldGroup.Section>
           <ListItem

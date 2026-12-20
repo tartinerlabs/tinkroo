@@ -6,9 +6,7 @@ import { StatusChip } from "@mobile/components/status-chip";
 import { statusLabel } from "@mobile/data/mock";
 import { useOrders } from "@mobile/data/store";
 import type { Order } from "@mobile/data/types";
-import { useTRPC } from "@mobile/lib/trpc";
-import { useQuery } from "@tanstack/react-query";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { ListGroup, Separator, Typography, useThemeColor } from "heroui-native";
 import { Badge, EmptyState } from "heroui-native-pro";
@@ -142,26 +140,6 @@ export default function OrdersScreen() {
   const mutedColor = useThemeColor("muted");
   const accentColor = useThemeColor("accent");
   const router = useRouter();
-  const trpc = useTRPC();
-  const { data: notifications } = useQuery(
-    trpc.notifications.list.queryOptions(),
-  );
-  const unread = notifications?.filter((n) => !n.read).length ?? 0;
-
-  // The bell in the header, marked while there are unread notifications.
-  // Built inline: Stack.Toolbar keeps only its own item types as children,
-  // so a wrapper component around this button would be dropped.
-  const bell = (
-    <Stack.Toolbar.Button
-      icon={unread > 0 ? "bell.badge" : "bell"}
-      separateBackground
-      accessibilityLabel={
-        unread > 0 ? `Notifications, ${unread} new` : "Notifications"
-      }
-      onPress={() => router.push("/orders/notifications")}
-    />
-  );
-
   if (isPending) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
@@ -221,7 +199,7 @@ export default function OrdersScreen() {
         className="bg-background"
         contentContainerClassName="w-full max-w-2xl self-center p-4 pt-8"
       >
-        <AccountToolbar>{bell}</AccountToolbar>
+        <AccountToolbar />
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
@@ -262,7 +240,7 @@ export default function OrdersScreen() {
       className="bg-background"
       contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
     >
-      <AccountToolbar>{bell}</AccountToolbar>
+      <AccountToolbar />
       {[
         { title: "Needs you", orders: needsYou },
         { title: "In progress", orders: inProgress },

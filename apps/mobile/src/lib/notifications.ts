@@ -1,4 +1,5 @@
 import { authClient } from "@mobile/lib/auth-client";
+import { setMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
@@ -110,9 +111,13 @@ export function usePushNotifications() {
 
   useEffect(() => {
     const open = (notification: Notification) => {
-      const url = notification.request.content.data?.url;
-      if (typeof url === "string") {
-        router.push(url as Href);
+      const data = notification.request.content.data?.url;
+      if (typeof data === "string") {
+        // Requests have their own tab now; older servers send /jobs/request/.
+        const url = data.replace(/^\/jobs\/request\//, "/requests/");
+        // Request and job updates open Maker mode; order updates, shopping.
+        setMode(/^\/(jobs|requests)\//.test(url) ? "maker" : "shopping");
+        router.push(url as Href, { withAnchor: true });
         clearLastNotificationResponse();
       }
     };

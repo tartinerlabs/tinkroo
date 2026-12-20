@@ -206,7 +206,7 @@ export async function declineRequestAction(
 ) {
   const result = await done(data.declineRequest(id, reason));
   if (result.ok && next !== undefined)
-    redirect(sitePath(next, "/dashboard/requests"));
+    redirect(sitePath(next, "/maker/requests"));
   return result;
 }
 
@@ -271,7 +271,7 @@ export async function setAcceptingJobsAction(on: boolean, next?: string) {
   const result = await done(data.setAcceptingJobs(on));
   updateTag("order:options");
   if (result.ok && next !== undefined)
-    redirect(sitePath(next, "/dashboard/requests"));
+    redirect(sitePath(next, "/maker/requests"));
   return result;
 }
 
@@ -285,7 +285,7 @@ export async function saveMakerProfileAction(
   next: string,
 ) {
   const result = await done(data.saveMakerProfile(input));
-  if (result.ok) redirect(sitePath(next, "/dashboard/onboarding"));
+  if (result.ok) redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }
 
@@ -317,7 +317,7 @@ export async function saveFilamentAction(
 ) {
   const result = await done(data.saveFilament(stock));
   updateTag("order:options");
-  if (result.ok) redirect(sitePath(next, "/dashboard/onboarding"));
+  if (result.ok) redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }
 
@@ -331,12 +331,12 @@ export async function updatePickupLocationAction(
 ) {
   const result = await done(data.updatePickupLocation(input));
   if (result.ok && next !== undefined)
-    redirect(sitePath(next, "/dashboard/onboarding"));
+    redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }
 
 export async function savePricesAction(prices: MakerPrices, next: string) {
   const result = await done(data.savePrices(prices));
-  if (result.ok) redirect(sitePath(next, "/dashboard/onboarding"));
+  if (result.ok) redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }

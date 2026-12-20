@@ -1,16 +1,16 @@
 import { Button, Host, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
-import { AccountToolbar } from "@mobile/components/account-button";
-import { useMakerSetup } from "@mobile/components/maker-setup";
+import {
+  AccountToolbar,
+  useMakerMode,
+} from "@mobile/components/account-button";
 import { ModelTile } from "@mobile/components/model-tile";
-import { expiresIn, km, requestSpec } from "@mobile/data/jobs";
 import { ideas, models, statusLabel } from "@mobile/data/mock";
 import { useOrders, useSaved } from "@mobile/data/store";
 import type { Order } from "@mobile/data/types";
-import { authClient } from "@mobile/lib/auth-client";
+import { switchMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
-import type { Request } from "@web/lib/data/types";
 import * as DocumentPicker from "expo-document-picker";
 import { type Href, Link, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -34,7 +34,7 @@ const MODEL_FILE = /\.(stl|3mf|obj)$/i;
 
 type Icon = ComponentProps<typeof SymbolView>["name"];
 
-/** Something waiting on this person: pay, collect, choose again, or answer a request. */
+/** Something waiting on this customer: pay, collect, or choose again. */
 type NeedsYouItem = {
   key: string;
   status: string;
@@ -47,24 +47,6 @@ type NeedsYouItem = {
   kind: "link" | "file";
   action: string;
   href: Href;
-};
-
-const requestItem = (r: Request): NeedsYouItem => {
-  const expiry = expiresIn(r.expiresAt);
-  return {
-    key: `request-${r.id}`,
-    status: `New request · ${expiry.text.toLowerCase()}`,
-    tone: expiry.soon ? "text-warning" : "text-muted",
-    title: r.title,
-    details: [requestSpec(r), `${r.customerArea} · ${km(r.distanceKm)}`],
-    hex: r.lines[0]?.colour.hex ?? "#e7e5e4",
-    kind: r.lines[0]?.sourceUrl ? "link" : "file",
-    action: "Review request",
-    href: {
-      pathname: "/jobs/request/[requestId]",
-      params: { requestId: r.id },
-    },
-  };
 };
 
 const orderItem = (order: Order): NeedsYouItem => {
@@ -364,23 +346,17 @@ export default function HomeScreen() {
   const ways = useWays();
   const { toast } = useToast();
   const { width } = useWindowDimensions();
+  const ink = useThemeColor("foreground");
 
-  // Makers also see their open requests here, as on the Jobs tab.
-  const loggedIn = !!authClient.useSession().data?.user;
-  const makerState = useMakerSetup(loggedIn).data?.state;
-  const isMaker = !!(makerState?.canGoLive || makerState?.acceptingJobs);
-  const { data: requests } = useQuery({
-    ...trpc.maker.requests.queryOptions(),
+  // A Maker's waiting requests stay in Maker mode; here one row says how
+  // many are waiting and switches over.
+  const { isMaker } = useMakerMode();
+  const { data: counts } = useQuery({
+    ...trpc.maker.counts.queryOptions(),
     enabled: isMaker,
   });
-
-  const openRequests = (isMaker ? (requests ?? []) : [])
-    .filter((r) => r.state === "open")
-    .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));
-  const needsYou = [
-    ...openRequests.map(requestItem),
-    ...ordersNeedingYou(orders ?? []).map(orderItem),
-  ];
+  const waiting = isMaker ? (counts?.requests ?? 0) : 0;
+  const needsYou = ordersNeedingYou(orders ?? []).map(orderItem);
   const [lead, ...rest] = needsYou;
 
   const firstLaunch =
@@ -411,6 +387,29 @@ export default function HomeScreen() {
       contentContainerClassName="w-full max-w-5xl self-center p-4 gap-6"
     >
       <AccountToolbar />
+
+      {waiting > 0 ? (
+        <ListGroup accessibilityLabel="Maker mode">
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityHint="Switches to Maker mode"
+            onPress={() => switchMode("maker")}
+          >
+            <ListGroup.ItemPrefix>
+              <SymbolView name="printer" size={22} tintColor={ink} />
+            </ListGroup.ItemPrefix>
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle>
+                {`${waiting} print ${waiting === 1 ? "request" : "requests"} waiting`}
+              </ListGroup.ItemTitle>
+              <ListGroup.ItemDescription>
+                Switch to Maker to reply
+              </ListGroup.ItemDescription>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+        </ListGroup>
+      ) : null}
 
       {firstLaunch ? (
         <>

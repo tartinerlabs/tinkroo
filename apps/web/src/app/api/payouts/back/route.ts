@@ -18,5 +18,5 @@ export async function GET(request: NextRequest) {
   await refreshPayouts();
   // A relative path: request.nextUrl holds the dev server's own address
   // (localhost:<port>), not the host the Maker used
-  redirect(from === "profile" ? "/dashboard/profile" : "/dashboard/onboarding");
+  redirect(from === "profile" ? "/maker/profile" : "/maker/onboarding");
 }

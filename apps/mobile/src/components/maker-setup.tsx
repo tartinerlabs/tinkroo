@@ -16,7 +16,7 @@ import {
 } from "react-native";
 
 // Shared by the Maker setup screens in app/maker-setup. The same five steps
-// and copy as the web's /dashboard/onboarding, saved through trpc.maker.*.
+// and copy as the web's /maker/onboarding, saved through trpc.maker.*.
 
 export const SETUP_STEPS = [
   "profile",

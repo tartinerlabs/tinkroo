@@ -1,4 +1,4 @@
-import { serializeOnboarding } from "@web/app/dashboard/(maker)/onboarding/search-params";
+import { serializeOnboarding } from "@web/app/maker/onboarding/search-params";
 import { payoutsLink } from "@web/lib/data";
 import { redirect } from "next/navigation";
 import { type NextRequest, NextResponse } from "next/server";
@@ -18,8 +18,8 @@ export async function GET(request: NextRequest) {
   // (localhost:<port>), not the host the Maker used
   redirect(
     from === "profile"
-      ? "/dashboard/profile"
-      : serializeOnboarding("/dashboard/onboarding", {
+      ? "/maker/profile"
+      : serializeOnboarding("/maker/onboarding", {
           step: "payouts",
           payoutsError: result.error,
         }),

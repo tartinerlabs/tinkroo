@@ -22,6 +22,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Maker pages moved out of /dashboard when shopping and Maker became two modes.
+  async redirects() {
+    return [
+      {
+        source: "/dashboard/:page(requests|jobs|profile|onboarding)/:path*",
+        destination: "/maker/:page/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

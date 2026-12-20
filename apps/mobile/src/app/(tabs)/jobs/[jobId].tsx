@@ -3,6 +3,7 @@ import {
   Checkbox,
   FieldGroup,
   Host,
+  Icon,
   ListItem,
   Picker,
   Text,
@@ -29,7 +30,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { openBrowserAsync } from "expo-web-browser";
 import { useThemeColor, useToast } from "heroui-native";
 import { useState, useTransition } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Platform, View } from "react-native";
 
 /** One accepted order, from the Maker's side, as the web's job page. */
 export default function JobScreen() {
@@ -108,8 +109,12 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
 
   /** Runs one change, shows the outcome, then fetches the job again. */
   const run = (
-    action: () => Promise<{ ok: true } | { ok: false; error: string }>,
+    action: () => Promise<
+      { ok: true } | { ok: false; error: string; code: string }
+    >,
     done: string,
+    /** The alert title; a function picks it from the error code. */
+    failed: string | ((code: string) => string),
     onDone?: () => void,
   ) =>
     startTransition(async () => {
@@ -118,7 +123,11 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
         if (result.ok) {
           onDone?.();
           toast.show({ label: done });
-        } else Alert.alert("Not saved", result.error);
+        } else
+          Alert.alert(
+            typeof failed === "string" ? failed : failed(result.code),
+            result.error,
+          );
         await refresh();
       } catch (error) {
         saveFailed(error);
@@ -136,7 +145,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
           lineId,
           printed: on,
         });
-        if (!result.ok) Alert.alert("Not saved", result.error);
+        if (!result.ok) Alert.alert("Couldn't update the tick", result.error);
         await refresh();
       } catch (error) {
         saveFailed(error);
@@ -156,7 +165,12 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
 
   return (
     <Host seedColor={accent} style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: job.id }} />
+      <Stack.Screen
+        options={{
+          title: job.id,
+          headerTitleStyle: { fontFamily: "GeistMono_400Regular" },
+        }}
+      />
       <FieldGroup>
         <FieldGroup.Section>
           <ListItem
@@ -213,6 +227,21 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
             {job.steps.map((step) => (
               <ListItem
                 key={step.key}
+                leading={
+                  Platform.OS === "ios" ? (
+                    <Icon
+                      name={
+                        step.state === "done"
+                          ? "checkmark.circle.fill"
+                          : step.state === "current"
+                            ? "circle.inset.filled"
+                            : "circle"
+                      }
+                      size={18}
+                      color={step.state === "todo" ? muted : accent}
+                    />
+                  ) : undefined
+                }
                 trailing={
                   <Text textStyle={{ color: muted }}>
                     {step.at
@@ -229,7 +258,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                     fontWeight: step.state === "current" ? "600" : undefined,
                   }}
                 >
-                  {`${step.state === "done" ? "✓ " : ""}${step.label}`}
+                  {step.label}
                 </Text>
               </ListItem>
             ))}
@@ -245,7 +274,19 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                 Your total
               </ListItem>
             ) : null}
-            {job.status === "accepted" ? (
+            {job.status === "accepted" && !job.paidAt ? (
+              <ListItem
+                supportingText={`You can start printing once they've paid.${job.payBy ? ` They have until ${dateTime(job.payBy)}. If they don't pay, the order goes back to them.` : ""}`}
+              >
+                {`Waiting for ${customer.firstName} to pay`}
+              </ListItem>
+            ) : null}
+            {job.status === "accepted" && job.paidAt ? (
+              <ListItem trailing={<Text>{dateTime(job.paidAt)}</Text>}>
+                {`${customer.firstName} paid`}
+              </ListItem>
+            ) : null}
+            {job.status === "accepted" && job.paidAt ? (
               <Button
                 variant="text"
                 label="Start printing"
@@ -254,6 +295,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                   run(
                     () => start.mutateAsync({ id: job.id }),
                     "Printing started",
+                    "Can't start printing yet",
                   )
                 }
               />
@@ -338,6 +380,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                         window: pickupWindow,
                       }),
                     `Pickup time changed. ${customer.firstName} can see it.`,
+                    "Couldn't change the pickup time",
                     () => setPickupWindow(""),
                   )
                 }
@@ -355,6 +398,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                         window: pickupWindow,
                       }),
                     `Marked ready. ${customer.firstName} has your pickup window.`,
+                    "Couldn't mark it ready",
                     () => setPickupWindow(""),
                   )
                 }
@@ -386,7 +430,6 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                     setCode(digits);
                   }}
                   keyboardType="number-pad"
-                  autoComplete="one-time-code"
                   maxLength={4}
                   placeholder="4-digit pickup code"
                   accessibilityLabel="Pickup code"
@@ -402,8 +445,23 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                   disabled={code.length !== 4 || isPending}
                   onPress={() =>
                     run(
-                      () => handover.mutateAsync({ id: job.id, code }),
+                      async () => {
+                        const result = await handover.mutateAsync({
+                          id: job.id,
+                          code,
+                        });
+                        // A wrong code is cleared, ready to type again
+                        if (!result.ok && result.code === "wrong_code") {
+                          codeText.set("");
+                          setCode("");
+                        }
+                        return result;
+                      },
                       "Handed over",
+                      (errorCode) =>
+                        errorCode === "wrong_code"
+                          ? "Code didn't match"
+                          : "Couldn't confirm the handover",
                       () => {
                         codeText.set("");
                         setCode("");
@@ -501,7 +559,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
             ))}
             {job.files.length > 0 ? (
               <FieldGroup.SectionFooter>
-                <Text>Downloads are coming soon.</Text>
+                <Text>{`You can't download files here yet. Ask ${customer.firstName} in chat to send them, for example as a download link.`}</Text>
               </FieldGroup.SectionFooter>
             ) : null}
           </FieldGroup.Section>

@@ -59,7 +59,34 @@ async function StatusCard({ job }: { job: Job }) {
             )}
           </div>
         )}
-        {job.status === "accepted" && <StartPrintingButton jobId={job.id} />}
+        {job.status === "accepted" &&
+          (job.paidAt ? (
+            <>
+              <p className="text-sm text-muted">
+                {customer.firstName} paid {nums(formatDateTime(job.paidAt))}.
+              </p>
+              <StartPrintingButton jobId={job.id} />
+            </>
+          ) : (
+            <Alert status="warning">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>
+                  Waiting for {customer.firstName} to pay
+                </Alert.Title>
+                <Alert.Description>
+                  You can start printing once they&apos;ve paid.
+                  {job.payBy && (
+                    <>
+                      {" "}
+                      They have until {nums(formatDateTime(job.payBy))}. If they
+                      don&apos;t pay, the order goes back to them.
+                    </>
+                  )}
+                </Alert.Description>
+              </Alert.Content>
+            </Alert>
+          ))}
         {inProgress && (
           <PrintedChecklist
             jobId={job.id}
@@ -210,7 +237,13 @@ export async function JobDetail({
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           <LinesCard job={job} />
           {/* Files stay with the owner only while the order is theirs */}
-          {!ended && <FilesCard files={job.files} lines={job.lines} />}
+          {!ended && (
+            <FilesCard
+              files={job.files}
+              lines={job.lines}
+              firstName={job.customer.firstName}
+            />
+          )}
         </div>
 
         {/* Next step first on narrow screens, beside the order on wide ones */}

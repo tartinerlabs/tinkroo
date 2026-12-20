@@ -221,7 +221,7 @@ export function RequestDetail({
                       <span className="font-mono tabular-nums">
                         {r.fileCount}
                       </span>
-                      , ready after you accept
+                      , you get them from the customer after you accept
                     </dd>
                   </>
                 )}

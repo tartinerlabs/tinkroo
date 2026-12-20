@@ -6,11 +6,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
-import {
-  SaveToolbar,
-  SetupFallback,
-  saveFailed,
-} from "@mobile/components/maker-setup";
+import { SetupFallback, saveFailed } from "@mobile/components/maker-setup";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Job } from "@web/lib/data/types";
@@ -113,11 +109,14 @@ function ReleaseForm({ job }: { job: Job }) {
   return (
     <>
       <Stack.Screen options={{ title: "Release order" }} />
-      <SaveToolbar
-        label="Release"
-        disabled={!reason || needsDetails || isPending}
-        onPress={confirm}
-      />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button
+          disabled={!reason || needsDetails || isPending}
+          onPress={confirm}
+        >
+          Release
+        </Stack.Toolbar.Button>
+      </Stack.Toolbar>
       <Host seedColor={accent} style={{ flex: 1 }}>
         <FieldGroup>
           <FieldGroup.Section title="Reason">

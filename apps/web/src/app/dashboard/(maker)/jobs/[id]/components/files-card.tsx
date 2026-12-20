@@ -11,9 +11,12 @@ import { Download, File as FileIcon, Link as LinkIcon } from "lucide-react";
 export function FilesCard({
   files,
   lines,
+  firstName,
 }: {
   files: JobFile[];
   lines: OrderLine[];
+  /** The customer, who sends the files until downloads exist. */
+  firstName: string;
 }) {
   const linked = lines.flatMap((l) =>
     l.sourceUrl ? [{ ...l, sourceUrl: l.sourceUrl }] : [],
@@ -95,7 +98,8 @@ export function FilesCard({
         </ul>
         {files.length > 0 && (
           <p id="download-soon" className="text-xs text-muted">
-            Downloads are coming soon.
+            You can&apos;t download files here yet. Ask {firstName} in chat to
+            send them, for example as a download link.
           </p>
         )}
       </Card.Content>

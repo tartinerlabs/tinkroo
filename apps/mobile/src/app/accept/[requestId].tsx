@@ -17,7 +17,6 @@ import {
 import {
   dayLabel,
   duration,
-  expiresIn,
   km,
   materialName,
   plural,
@@ -153,6 +152,12 @@ function AcceptForm({
       ? Math.round(amount * 100)
       : undefined;
 
+  // A warning, not a block: the Maker may have a reason to go under
+  const belowMinimum =
+    totalCents !== undefined &&
+    prices !== undefined &&
+    totalCents < prices.minOrderCents;
+
   // This order's facts, to check against the rates
   const gramsBy = new Map<MaterialId, number>();
   for (const l of request.lines) {
@@ -171,10 +176,7 @@ function AcceptForm({
   ].filter(Boolean);
 
   const submit = () => {
-    if (totalCents === undefined) {
-      Alert.alert("Enter your total", "Enter your total for this order.");
-      return;
-    }
+    if (totalCents === undefined) return;
     startTransition(async () => {
       try {
         const result = await accept({
@@ -217,10 +219,10 @@ function AcceptForm({
         label={
           totalCents !== undefined ? `Accept for ${sgd(totalCents)}` : "Accept"
         }
-        disabled={isPending || !day}
+        disabled={isPending || !day || totalCents === undefined}
         onPress={submit}
       />
-      <Stack.Screen options={{ title: `Accept ${request.id}?` }} />
+      <Stack.Screen options={{ title: "Accept request" }} />
       <Host seedColor={accent} style={{ flex: 1 }}>
         <FieldGroup>
           <FieldGroup.Section
@@ -234,6 +236,14 @@ function AcceptForm({
                 {line.name}
               </ListItem>
             ))}
+            {linked ? (
+              <FieldGroup.SectionFooter>
+                <Text>
+                  Linked models come with no size or estimates. Open each link
+                  and check it fits your printer.
+                </Text>
+              </FieldGroup.SectionFooter>
+            ) : null}
           </FieldGroup.Section>
 
           <FieldGroup.Section title="Your total for this order (S$)">
@@ -251,8 +261,7 @@ function AcceptForm({
             />
             <FieldGroup.SectionFooter>
               <Text>
-                One price for everything. The customer pays it before you start
-                printing.
+                {`${belowMinimum && prices ? `Below your ${sgd(prices.minOrderCents)} minimum order. ` : ""}One price for everything. The customer sees it with your note, then pays or chooses another Maker. You start printing once they've paid. They also see your postal code, ${postalCode} (${area}), never your street or unit.`}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
@@ -316,29 +325,6 @@ function AcceptForm({
                   : "Pick the day you can have it ready. The customer sees this date."}
               </Text>
             </FieldGroup.SectionFooter>
-          </FieldGroup.Section>
-
-          <FieldGroup.Section title="Before you accept">
-            {linked ? (
-              <ListItem>
-                Linked models come with no size or estimates. Open each link and
-                check it fits your printer.
-              </ListItem>
-            ) : null}
-            <ListItem>
-              The customer sees your total and your note, then pays or chooses
-              another Maker. You start printing once they've paid.
-            </ListItem>
-            <ListItem>
-              {`${
-                request.otherOwners > 0
-                  ? `Sent to you and ${plural(request.otherOwners, "other Maker")}. The first to accept gets it.`
-                  : "Sent to you only."
-              } ${expiresIn(request.expiresAt).text}.`}
-            </ListItem>
-            <ListItem>
-              {`After you accept, the customer sees your postal code, ${postalCode} (${area}), and you can chat. Never your street or unit.`}
-            </ListItem>
           </FieldGroup.Section>
         </FieldGroup>
       </Host>

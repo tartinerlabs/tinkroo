@@ -480,6 +480,10 @@ export type Job = OrderTotals & {
   readyOn: string;
   /** The total this owner gave when accepting. Unset on jobs from before pricing. */
   quote?: Quote;
+  /** When the customer paid. Printing can start only after this. */
+  paidAt?: string;
+  /** While accepted and unpaid: the customer pays by then, or the request goes back to them. */
+  payBy?: string;
   printingAt?: string;
   readyAt?: string;
   /** Chosen when marking ready. */

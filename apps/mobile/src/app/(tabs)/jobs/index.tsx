@@ -2,6 +2,7 @@ import { Button, Host, Text } from "@expo/ui";
 import { controlSize } from "@expo/ui/swift-ui/modifiers";
 import { AccountToolbar } from "@mobile/components/account-button";
 import { useMakerSetup } from "@mobile/components/maker-setup";
+import { ModelTile } from "@mobile/components/model-tile";
 import {
   closedText,
   expiresIn,
@@ -25,7 +26,7 @@ import {
   useThemeColor,
   useToast,
 } from "heroui-native";
-import { Badge, EmptyState } from "heroui-native-pro";
+import { EmptyState } from "heroui-native-pro";
 import { Fragment, useTransition } from "react";
 import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
 
@@ -39,18 +40,6 @@ const statusColor = {
   released: "warning",
   cancelled: "default",
 } as const;
-
-/** The first model's filament colour, as on the web. */
-function Swatch({ hex }: { hex?: string }) {
-  return (
-    <View
-      accessible={false}
-      className="size-12 rounded-xl border border-border bg-default"
-      // The model's own filament colour (data, not a theme colour).
-      style={hex ? { backgroundColor: hex } : undefined}
-    />
-  );
-}
 
 function SectionTitle({ children }: { children: string }) {
   return (
@@ -121,7 +110,10 @@ function RequestList({ requests }: { requests: Request[] }) {
               }
             >
               <ListGroup.ItemPrefix>
-                <Swatch hex={open ? r.lines[0]?.colour.hex : undefined} />
+                <ModelTile
+                  hex={open ? (r.lines[0]?.colour.hex ?? "#e7e5e4") : "#e7e5e4"}
+                  size={48}
+                />
               </ListGroup.ItemPrefix>
               <ListGroup.ItemContent className="gap-1">
                 <ListGroup.ItemTitle
@@ -138,7 +130,7 @@ function RequestList({ requests }: { requests: Request[] }) {
                       {`${r.customerArea} · ${km(r.distanceKm)} · ${sentTo(r.otherOwners)}`}
                     </ListGroup.ItemDescription>
                     <ListGroup.ItemDescription
-                      className={`font-mono text-xs ${expiry.soon ? "text-warning" : ""}`}
+                      className={expiry.soon ? "text-warning" : undefined}
                     >
                       {expiry.text}
                     </ListGroup.ItemDescription>
@@ -176,6 +168,7 @@ function RequestList({ requests }: { requests: Request[] }) {
 
 function JobList({ jobs, label }: { jobs: Job[]; label: string }) {
   const router = useRouter();
+  const link = useThemeColor("link");
   return (
     <ListGroup accessibilityLabel={label}>
       {jobs.map((job, index) => (
@@ -203,7 +196,10 @@ function JobList({ jobs, label }: { jobs: Job[]; label: string }) {
             }
           >
             <ListGroup.ItemPrefix>
-              <Swatch hex={job.lines[0]?.colour.hex} />
+              <ModelTile
+                hex={job.lines[0]?.colour.hex ?? "#e7e5e4"}
+                size={48}
+              />
             </ListGroup.ItemPrefix>
             <ListGroup.ItemContent className="gap-1">
               <ListGroup.ItemTitle>{job.title}</ListGroup.ItemTitle>
@@ -220,12 +216,22 @@ function JobList({ jobs, label }: { jobs: Job[]; label: string }) {
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             {job.unread ? (
-              <Badge size="sm" color="danger">
-                <Badge.Label>{job.unread}</Badge.Label>
-              </Badge>
-            ) : (
-              <ListGroup.ItemSuffix />
-            )}
+              <View className="flex-row items-center gap-1">
+                <SymbolView
+                  name="bubble.left.fill"
+                  size={14}
+                  tintColor={link}
+                />
+                <Typography
+                  type="body-sm"
+                  weight="semibold"
+                  className="text-link tabular-nums"
+                >
+                  {job.unread}
+                </Typography>
+              </View>
+            ) : null}
+            <ListGroup.ItemSuffix />
           </ListGroup.Item>
         </Fragment>
       ))}
@@ -238,6 +244,7 @@ export default function JobsScreen() {
   const router = useRouter();
   const muted = useThemeColor("muted");
   const accent = useThemeColor("accent");
+  const success = useThemeColor("success");
   const setup = useMakerSetup();
   const requests = useQuery(trpc.maker.requests.queryOptions());
   const jobs = useQuery(trpc.maker.jobs.queryOptions());
@@ -304,17 +311,29 @@ export default function JobsScreen() {
     >
       <AccountToolbar />
 
-      <View className="flex-row items-center gap-3 px-4">
-        <Chip
-          size="sm"
-          variant="soft"
-          color={acceptingJobs ? "success" : "default"}
+      <ListGroup accessibilityLabel="Requests setting">
+        <ListGroup.Item
+          accessibilityRole="button"
+          accessibilityHint="Opens your Maker setup"
+          onPress={() => router.push("/maker-setup")}
         >
-          <Chip.Label>
-            {acceptingJobs ? "Accepting requests" : "Not accepting requests"}
-          </Chip.Label>
-        </Chip>
-      </View>
+          <ListGroup.ItemPrefix>
+            <SymbolView
+              name={
+                acceptingJobs ? "checkmark.circle.fill" : "pause.circle.fill"
+              }
+              size={22}
+              tintColor={acceptingJobs ? success : muted}
+            />
+          </ListGroup.ItemPrefix>
+          <ListGroup.ItemContent>
+            <ListGroup.ItemTitle>
+              {acceptingJobs ? "Accepting requests" : "Not accepting requests"}
+            </ListGroup.ItemTitle>
+          </ListGroup.ItemContent>
+          <ListGroup.ItemSuffix />
+        </ListGroup.Item>
+      </ListGroup>
 
       <View className="gap-2">
         <SectionTitle>Requests</SectionTitle>

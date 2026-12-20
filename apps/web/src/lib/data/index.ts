@@ -1198,6 +1198,11 @@ function toJob(s: Snapshot, row: OrderRow): Job {
       (release ? release.acceptedAt : row.acceptedAt) ?? row.createdAt,
     readyOn: row.readyOn ?? "",
     quote: !release && row.quote ? { ...row.quote } : undefined,
+    paidAt: release ? undefined : row.payment?.at,
+    payBy:
+      status === "accepted" && !row.payment && row.acceptedAt
+        ? new Date(Date.parse(row.acceptedAt) + PAY_WITHIN_MS).toISOString()
+        : undefined,
     printingAt: release ? release.printingAt : row.printingAt,
     readyAt: release ? undefined : row.readyAt,
     pickupWindow: release ? undefined : row.pickupWindow,

@@ -1,5 +1,6 @@
-import { Button, Host } from "@expo/ui";
-import { controlSize } from "@expo/ui/swift-ui/modifiers";
+import { Button, Host, Text } from "@expo/ui";
+import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { ModelTile } from "@mobile/components/model-tile";
 import {
   closedText,
   dimensions,
@@ -19,6 +20,7 @@ import { openBrowserAsync } from "expo-web-browser";
 import {
   Card,
   Chip,
+  ListGroup,
   Separator,
   Typography,
   useThemeColor,
@@ -29,12 +31,19 @@ import { Fragment, useTransition } from "react";
 import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
 
 const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
+const fullWidth = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [];
+/** Gives the small text buttons a 44pt tap target. */
+const tapTarget = Platform.OS === "ios" ? [frame({ minHeight: 44 })] : [];
 
 /** Whether the Maker's printer and stock suit a line. */
 function checkText(check: LineCheck, linked: boolean) {
   if (!check.fits) return { text: "Too big for your printer", tone: "danger" };
   if (!check.inStock) return { text: "Not in your stock", tone: "warning" };
-  if (linked) return { text: "In stock, check the link", tone: "warning" };
+  if (linked)
+    return {
+      text: "Size unknown. Check it fits your printer",
+      tone: "warning",
+    };
   return { text: "Fits, in stock", tone: "success" };
 }
 
@@ -64,52 +73,62 @@ export default function RequestScreen() {
 
   if (query.isPending) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator accessibilityLabel="Loading request" />
+      // The same view and scroll view as the request itself, so iOS keeps one
+      // scroll view clear of the tab bar from the start
+      <View className="flex-1 bg-background">
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          className="flex-1"
+          contentContainerClassName="flex-grow items-center justify-center"
+        >
+          <ActivityIndicator accessibilityLabel="Loading request" />
+        </ScrollView>
       </View>
     );
   }
 
   if (!query.data) {
     return (
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        className="bg-background"
-        contentContainerClassName="w-full max-w-2xl self-center flex-grow justify-center p-4"
-      >
-        <EmptyState>
-          <EmptyState.Header>
-            <EmptyState.Media variant="icon">
-              <SymbolView
-                name={query.isError ? "wifi.exclamationmark" : "tray"}
-                size={26}
-                tintColor={muted}
-              />
-            </EmptyState.Media>
-            <EmptyState.Title className="font-semibold">
-              {query.isError
-                ? "Couldn't load this request"
-                : "Request not found"}
-            </EmptyState.Title>
-            <EmptyState.Description>
-              {query.isError
-                ? "Check your connection and try again."
-                : "It may have been sent to other Makers only."}
-            </EmptyState.Description>
-          </EmptyState.Header>
-          {query.isError ? (
-            <EmptyState.Content>
-              <Host matchContents seedColor={accent}>
-                <Button
-                  variant="filled"
-                  label="Try again"
-                  onPress={() => query.refetch()}
+      <View className="flex-1 bg-background">
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          className="flex-1"
+          contentContainerClassName="w-full max-w-2xl self-center flex-grow justify-center p-4"
+        >
+          <EmptyState>
+            <EmptyState.Header>
+              <EmptyState.Media variant="icon">
+                <SymbolView
+                  name={query.isError ? "wifi.exclamationmark" : "tray"}
+                  size={26}
+                  tintColor={muted}
                 />
-              </Host>
-            </EmptyState.Content>
-          ) : null}
-        </EmptyState>
-      </ScrollView>
+              </EmptyState.Media>
+              <EmptyState.Title className="font-semibold">
+                {query.isError
+                  ? "Couldn't load this request"
+                  : "Request not found"}
+              </EmptyState.Title>
+              <EmptyState.Description>
+                {query.isError
+                  ? "Check your connection and try again."
+                  : "It may have been sent to other Makers only."}
+              </EmptyState.Description>
+            </EmptyState.Header>
+            {query.isError ? (
+              <EmptyState.Content>
+                <Host matchContents seedColor={accent}>
+                  <Button
+                    variant="filled"
+                    label="Try again"
+                    onPress={() => query.refetch()}
+                  />
+                </Host>
+              </EmptyState.Content>
+            ) : null}
+          </EmptyState>
+        </ScrollView>
+      </View>
     );
   }
 
@@ -117,7 +136,17 @@ export default function RequestScreen() {
   const open = r.state === "open";
   const expiry = expiresIn(r.expiresAt);
   const linked = r.lines.filter((l) => l.sourceUrl).length;
-  const toneColor = { danger, warning, success } as Record<string, string>;
+  const toneClass: Record<string, string> = {
+    danger: "text-danger",
+    warning: "text-warning",
+    success: "text-success",
+  };
+  const toneSymbol = {
+    danger: "xmark.circle.fill",
+    warning: "exclamationmark.triangle.fill",
+    success: "checkmark.circle.fill",
+  } as const;
+  const toneColor: Record<string, string> = { danger, warning, success };
 
   /** Refetch the request and the inbox after a change. */
   const refresh = () =>
@@ -146,10 +175,12 @@ export default function RequestScreen() {
     ["Customer in", `${r.customerArea} · ${km(r.distanceKm)}`],
     ["Sent to", sentTo(r.otherOwners)],
     ...(r.fileCount > 0
-      ? ([["Files", `${r.fileCount}, ready after you accept`]] as [
-          string,
-          string,
-        ][])
+      ? ([
+          [
+            "Files",
+            `${r.fileCount}, you get them from the customer after you accept`,
+          ],
+        ] as [string, string][])
       : []),
     ...(linked > 0
       ? ([
@@ -162,219 +193,269 @@ export default function RequestScreen() {
   ];
   const [closedTitle, closedBody] = closedText(r);
 
+  const decision = open ? (
+    <View className="gap-1">
+      <Host
+        matchContents={{ vertical: true }}
+        seedColor={accent}
+        style={{ width: "100%" }}
+      >
+        <Button
+          variant="filled"
+          modifiers={largeButton}
+          onPress={() =>
+            router.push({
+              pathname: "/accept/[requestId]",
+              params: { requestId: r.id },
+            })
+          }
+        >
+          <Text style={{ width: "100%" }} modifiers={fullWidth}>
+            {r.models > 1 ? `Accept all ${r.models} models` : "Accept"}
+          </Text>
+        </Button>
+      </Host>
+      <Host
+        matchContents={{ vertical: true }}
+        seedColor={link}
+        style={{ width: "100%" }}
+      >
+        <Button
+          variant="text"
+          disabled={isPending}
+          onPress={() => run(decline, "Couldn't decline it. Try again.")}
+        >
+          <Text
+            style={{ width: "100%" }}
+            modifiers={fullWidth}
+            textStyle={{ color: link, fontWeight: "600" }}
+          >
+            Decline
+          </Text>
+        </Button>
+      </Host>
+    </View>
+  ) : null;
+
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      className="bg-background"
-      contentContainerClassName="w-full max-w-2xl self-center p-4 gap-5"
-    >
+    <View className="flex-1 bg-background">
       <Stack.Screen options={{ title: `Request from ${r.customerArea}` }} />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        className="flex-1"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-5"
+      >
+        <View className="gap-1.5 px-1">
+          {open ? (
+            <View className="items-start">
+              <Chip
+                size="sm"
+                variant="soft"
+                color={expiry.soon ? "warning" : "default"}
+              >
+                <Chip.Label>{expiry.text}</Chip.Label>
+              </Chip>
+            </View>
+          ) : null}
+          <Typography.Heading type="h3" accessibilityRole="header">
+            {r.title}
+          </Typography.Heading>
+          <Typography type="body-sm" color="muted">
+            {`${plural(r.models, "model")} · ${plural(r.pieces, "piece")}`}
+          </Typography>
+        </View>
 
-      <View className="gap-1.5 px-1">
-        {open ? (
-          <View className="items-start">
-            <Chip
-              size="sm"
-              variant="soft"
-              color={expiry.soon ? "warning" : "default"}
-            >
-              <Chip.Label>{expiry.text}</Chip.Label>
-            </Chip>
-          </View>
-        ) : null}
-        <Typography.Heading type="h3" accessibilityRole="header">
-          {`${plural(r.models, "model")}, ${plural(r.pieces, "piece")}`}
-        </Typography.Heading>
-        <Typography.Paragraph type="body-sm" color="muted">
-          One request from one customer. Accepting takes all of it: one pickup,
-          one chat.
-        </Typography.Paragraph>
-      </View>
-
-      <Card>
-        <Card.Body className="gap-3">
-          {r.lines.map((line, index) => {
-            const check = checkText(line.check, !line.sizeMm);
-            return (
-              <Fragment key={line.id}>
-                {index > 0 ? <Separator /> : null}
-                <View className="flex-row gap-3">
-                  <View
-                    accessible={false}
-                    className="size-10 rounded-lg border border-border"
-                    // The model's own filament colour (data, not a theme colour).
-                    style={{ backgroundColor: line.colour.hex }}
-                  />
-                  <View className="flex-1 gap-0.5">
-                    <Typography weight="medium">{line.name}</Typography>
-                    <Typography type="body-sm" color="muted">
-                      {`${materialName(line.material)} · ${line.colour.name} · ×${line.quantity}`}
-                    </Typography>
-                    <Typography
-                      type="body-sm"
-                      color="muted"
-                      className="font-mono"
-                    >
-                      {[
-                        line.sizeMm
-                          ? dimensions(line.sizeMm)
-                          : "Check the link",
-                        line.grams !== undefined ? `${line.grams} g` : null,
-                        line.minutes !== undefined
-                          ? duration(line.minutes)
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Typography>
-                    <Typography
-                      type="body-sm"
-                      style={{ color: toneColor[check.tone] }}
-                    >
-                      {check.text}
-                    </Typography>
-                    {line.sourceUrl ? (
-                      <Typography
-                        type="body-sm"
-                        accessibilityRole="link"
-                        style={{ color: link }}
-                        onPress={() =>
-                          line.sourceUrl &&
-                          openBrowserAsync(line.sourceUrl).catch(() =>
-                            toast.show({ label: "Couldn't open the link" }),
-                          )
-                        }
-                      >
-                        Open the model page
-                      </Typography>
-                    ) : null}
-                    {line.note ? (
-                      <Typography type="body-sm" color="muted">
-                        {`Customer's note: ${line.note}`}
-                      </Typography>
-                    ) : null}
-                  </View>
-                </View>
-              </Fragment>
-            );
-          })}
-          <Separator />
-          <View className="flex-row justify-between">
-            <Typography weight="semibold">Total</Typography>
-            <Typography weight="semibold" className="font-mono">
-              {[
-                `×${r.pieces}`,
-                r.grams !== undefined ? `${r.grams} g` : null,
-                r.minutes !== undefined ? duration(r.minutes) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Typography>
-          </View>
-        </Card.Body>
-      </Card>
-
-      <Card>
-        <Card.Body className="gap-2">
-          {facts.map(([label, value]) => (
-            <View key={label} className="flex-row justify-between gap-4">
+        <View className="gap-2">
+          <ListGroup accessibilityLabel="Models">
+            {r.lines.map((line, index) => {
+              const check = checkText(line.check, !line.sizeMm);
+              return (
+                <Fragment key={line.id}>
+                  {index > 0 ? <Separator className="mx-4" /> : null}
+                  <ListGroup.Item>
+                    <ListGroup.ItemPrefix>
+                      <ModelTile hex={line.colour.hex} size={56} />
+                    </ListGroup.ItemPrefix>
+                    <ListGroup.ItemContent className="gap-0.5">
+                      <ListGroup.ItemTitle>{line.name}</ListGroup.ItemTitle>
+                      <ListGroup.ItemDescription>
+                        {`${materialName(line.material)} · ${line.colour.name} · ×${line.quantity}`}
+                      </ListGroup.ItemDescription>
+                      {line.sizeMm ||
+                      line.grams !== undefined ||
+                      line.minutes !== undefined ? (
+                        <ListGroup.ItemDescription className="font-mono">
+                          {[
+                            line.sizeMm ? dimensions(line.sizeMm) : null,
+                            line.grams !== undefined ? `${line.grams} g` : null,
+                            line.minutes !== undefined
+                              ? duration(line.minutes)
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </ListGroup.ItemDescription>
+                      ) : null}
+                      <View className="flex-row items-center gap-1.5">
+                        <SymbolView
+                          name={
+                            toneSymbol[check.tone as keyof typeof toneSymbol]
+                          }
+                          size={14}
+                          tintColor={toneColor[check.tone]}
+                        />
+                        <Typography
+                          type="body-sm"
+                          className={`flex-1 ${toneClass[check.tone]}`}
+                        >
+                          {check.text}
+                        </Typography>
+                      </View>
+                      {line.note ? (
+                        <ListGroup.ItemDescription>
+                          {`Customer's note: ${line.note}`}
+                        </ListGroup.ItemDescription>
+                      ) : null}
+                      {line.sourceUrl ? (
+                        <View className="items-start">
+                          <Host
+                            matchContents
+                            seedColor={link}
+                            accessible
+                            accessibilityRole="link"
+                            accessibilityLabel={`Open the page for ${line.name}`}
+                          >
+                            <Button
+                              variant="text"
+                              onPress={() =>
+                                line.sourceUrl &&
+                                openBrowserAsync(line.sourceUrl).catch(() =>
+                                  toast.show({
+                                    label: "Couldn't open the link",
+                                  }),
+                                )
+                              }
+                            >
+                              <Text
+                                textStyle={{ color: link }}
+                                modifiers={tapTarget}
+                              >
+                                Open model page
+                              </Text>
+                            </Button>
+                          </Host>
+                        </View>
+                      ) : null}
+                    </ListGroup.ItemContent>
+                  </ListGroup.Item>
+                </Fragment>
+              );
+            })}
+          </ListGroup>
+          {r.grams !== undefined && r.minutes !== undefined ? (
+            <View className="flex-row justify-between px-1">
               <Typography type="body-sm" color="muted">
-                {label}
+                Filament and print time
               </Typography>
-              <Typography type="body-sm" className="flex-1 text-right">
-                {value}
+              <Typography type="body-sm" color="muted" className="font-mono">
+                {`${r.grams} g · ${duration(r.minutes)}`}
               </Typography>
             </View>
-          ))}
-        </Card.Body>
-      </Card>
+          ) : null}
+        </View>
 
-      {open ? (
-        <View className="gap-3">
-          <Typography.Paragraph type="body-sm" color="muted" className="px-1">
-            You can't accept part of a request. If one model doesn't suit you,
-            decline and the customer's other Makers can still take it.
-          </Typography.Paragraph>
-          {linked > 0 ? (
+        <ListGroup accessibilityLabel="About this request">
+          {facts.map(([label, value], index) => (
+            <Fragment key={label}>
+              {index > 0 ? <Separator className="mx-4" /> : null}
+              <ListGroup.Item>
+                <ListGroup.ItemContent>
+                  <ListGroup.ItemDescription>{label}</ListGroup.ItemDescription>
+                </ListGroup.ItemContent>
+                <ListGroup.ItemSuffix className="max-w-[65%]">
+                  <Typography type="body-sm" className="text-right">
+                    {value}
+                  </Typography>
+                </ListGroup.ItemSuffix>
+              </ListGroup.Item>
+            </Fragment>
+          ))}
+        </ListGroup>
+
+        {open && linked > 0 ? (
+          <View className="flex-row gap-2.5 px-1">
+            <SymbolView
+              name="exclamationmark.triangle"
+              size={18}
+              tintColor={warning}
+            />
+            <Typography type="body-sm" color="muted" className="flex-1">
+              Open each link and check the model fits your printer before you
+              accept.
+            </Typography>
+          </View>
+        ) : null}
+
+        {open ? (
+          <View className="gap-3">
+            <Typography type="body-sm" color="muted" className="px-1">
+              Accepting takes the whole request: one pickup, one chat. If one
+              model doesn't suit you, decline and the customer's other Makers
+              can still take it.
+            </Typography>
+            {decision}
+          </View>
+        ) : (
+          <View className="gap-3">
             <Card>
               <Card.Body className="gap-1">
-                <Card.Title>Check the linked models first</Card.Title>
-                <Card.Description>
-                  Open each link and make sure the model fits your printer
-                  before you accept.
-                </Card.Description>
+                <Card.Title>{closedTitle}</Card.Title>
+                <Card.Description>{closedBody}</Card.Description>
               </Card.Body>
             </Card>
-          ) : null}
-          <Host matchContents={{ vertical: true }} seedColor={accent}>
-            <Button
-              variant="filled"
-              label={r.models > 1 ? `Accept all ${r.models} models` : "Accept"}
-              modifiers={largeButton}
-              style={{ width: "100%" }}
-              onPress={() =>
-                router.push({
-                  pathname: "/accept/[requestId]",
-                  params: { requestId: r.id },
-                })
-              }
-            />
-          </Host>
-          <Host matchContents={{ vertical: true }} seedColor={accent}>
-            <Button
-              variant="outlined"
-              label="Decline"
-              modifiers={largeButton}
-              style={{ width: "100%" }}
-              onPress={
-                isPending
-                  ? undefined
-                  : () => run(decline, "Couldn't decline it. Try again.")
-              }
-            />
-          </Host>
-        </View>
-      ) : (
-        <View className="gap-3">
-          <Card>
-            <Card.Body className="gap-1">
-              <Card.Title>{closedTitle}</Card.Title>
-              <Card.Description>{closedBody}</Card.Description>
-            </Card.Body>
-          </Card>
-          {r.state === "declined" ? (
-            <Host matchContents={{ vertical: true }} seedColor={accent}>
-              <Button
-                variant="outlined"
-                label="Undo decline"
-                modifiers={largeButton}
+            {r.state === "declined" ? (
+              <Host
+                matchContents={{ vertical: true }}
+                seedColor={accent}
                 style={{ width: "100%" }}
-                onPress={
-                  isPending
-                    ? undefined
-                    : () => run(undo, "Couldn't undo it. Try again.")
-                }
-              />
-            </Host>
-          ) : null}
-          {r.state === "accepted" ? (
-            <Host matchContents={{ vertical: true }} seedColor={accent}>
-              <Button
-                variant="filled"
-                label="Open the job"
-                modifiers={largeButton}
+              >
+                <Button
+                  variant="outlined"
+                  modifiers={largeButton}
+                  disabled={isPending}
+                  onPress={() => run(undo, "Couldn't undo it. Try again.")}
+                >
+                  <Text style={{ width: "100%" }} modifiers={fullWidth}>
+                    Undo decline
+                  </Text>
+                </Button>
+              </Host>
+            ) : null}
+            {r.state === "accepted" ? (
+              <Host
+                matchContents={{ vertical: true }}
+                seedColor={accent}
                 style={{ width: "100%" }}
-                onPress={() =>
-                  router.replace({
-                    pathname: "/jobs/[jobId]",
-                    params: { jobId: r.id },
-                  })
-                }
-              />
-            </Host>
-          ) : null}
-        </View>
-      )}
-    </ScrollView>
+              >
+                <Button
+                  variant="filled"
+                  modifiers={largeButton}
+                  onPress={() =>
+                    router.replace({
+                      pathname: "/jobs/[jobId]",
+                      params: { jobId: r.id },
+                    })
+                  }
+                >
+                  <Text style={{ width: "100%" }} modifiers={fullWidth}>
+                    Open the job
+                  </Text>
+                </Button>
+              </Host>
+            ) : null}
+          </View>
+        )}
+      </ScrollView>
+    </View>
   );
 }

@@ -6,10 +6,12 @@ import { models } from "@mobile/data/mock";
 import { useProfile } from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";
 import {
+  getPushToken,
   requestNotifications,
   useNotificationStatus,
 } from "@mobile/lib/notifications";
-import { useQueryClient } from "@tanstack/react-query";
+import { useTRPC } from "@mobile/lib/trpc";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import brand from "@tinkroo/brand";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -63,6 +65,10 @@ export default function ProfileScreen() {
   const queryClient = useQueryClient();
   const [notifications, setNotifications] = useNotificationStatus();
   const [isPending, startTransition] = useTransition();
+  const trpc = useTRPC();
+  const { mutateAsync: unregisterPush } = useMutation(
+    trpc.notifications.unregisterPushToken.mutationOptions(),
+  );
 
   const openWeb = (path: string) =>
     openBrowserAsync(`${process.env.EXPO_PUBLIC_API_URL}${path}`).catch(() =>
@@ -97,6 +103,12 @@ export default function ProfileScreen() {
           text: "Log out",
           onPress: () =>
             startTransition(async () => {
+              // The next person on this phone mustn't get this account's
+              // notifications. Nothing to stop when they were never on.
+              if (notifications === "granted")
+                await getPushToken()
+                  .then((token) => unregisterPush({ token }))
+                  .catch(() => {});
               // Network failures throw rather than return an error.
               try {
                 const { error } = await authClient.signOut();

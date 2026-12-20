@@ -7,6 +7,7 @@ import {
   ProfileProvider,
   SavedProvider,
 } from "@mobile/data/store";
+import { usePushNotifications } from "@mobile/lib/notifications";
 import { makeTRPCClient, TRPCProvider } from "@mobile/lib/trpc";
 import {
   focusManager,
@@ -63,6 +64,12 @@ if (__DEV__) {
       shouldCollapse: true,
     },
   ]).catch(() => {});
+}
+
+/** Needs the tRPC client, so it sits inside the providers. */
+function PushNotifications() {
+  usePushNotifications();
+  return null;
 }
 
 function RootLayout() {
@@ -129,6 +136,7 @@ function RootLayout() {
                   <CartProvider>
                     <OrdersProvider>
                       <StatusBar style="auto" />
+                      <PushNotifications />
                       <Stack>
                         <Stack.Screen
                           name="(tabs)"

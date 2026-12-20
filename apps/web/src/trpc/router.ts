@@ -25,6 +25,10 @@ import { protectedProcedure, publicProcedure, router } from "./init";
 const material = z.enum(MATERIAL_IDS);
 const orderId = z.object({ id: z.string().min(1) });
 
+const pushToken = z.object({
+  token: z.string().regex(/^Expo(nent)?PushToken\[.+\]$/),
+});
+
 const requestLine = z
   .object({
     name: z.string().trim().min(1),
@@ -436,6 +440,16 @@ export const appRouter = router({
     list: protectedProcedure.query(() => data.listMyNotifications()),
 
     markRead: protectedProcedure.mutation(() => data.markNotificationsRead()),
+
+    /** This phone's Expo push token: push notifications go to it from now on. */
+    registerPushToken: protectedProcedure
+      .input(pushToken)
+      .mutation(({ input }) => data.registerPushToken(input.token)),
+
+    /** Called before logging out, so the next person on this phone gets none. */
+    unregisterPushToken: protectedProcedure
+      .input(pushToken)
+      .mutation(({ input }) => data.unregisterPushToken(input.token)),
   }),
 
   orders: router({

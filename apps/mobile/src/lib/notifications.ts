@@ -1,11 +1,21 @@
+import { authClient } from "@mobile/lib/auth-client";
+import { useTRPC } from "@mobile/lib/trpc";
+import { useMutation } from "@tanstack/react-query";
+import Constants from "expo-constants";
 import {
   AndroidImportance,
+  addNotificationResponseReceivedListener,
+  clearLastNotificationResponse,
+  getExpoPushTokenAsync,
+  getLastNotificationResponse,
   getPermissionsAsync,
   IosAuthorizationStatus,
+  type Notification,
   type NotificationPermissionsStatus,
   requestPermissionsAsync,
   setNotificationChannelAsync,
 } from "expo-notifications";
+import { type Href, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 
@@ -64,4 +74,51 @@ export function useNotificationStatus() {
   }, []);
 
   return [status, setStatus] as const;
+}
+
+/** This phone's Expo push token. Throws when it can't get one, e.g. offline. */
+export async function getPushToken() {
+  const projectId =
+    Constants.expoConfig?.extra?.eas?.projectId ??
+    Constants.easConfig?.projectId;
+  return (await getExpoPushTokenAsync({ projectId })).data;
+}
+
+/**
+ * Push notifications: tells the server this phone's token while someone is
+ * logged in with notifications on, and a tapped notification opens the
+ * screen it is about.
+ */
+export function usePushNotifications() {
+  const trpc = useTRPC();
+  const loggedIn = !!authClient.useSession().data?.user;
+  const [status] = useNotificationStatus();
+  const { mutate: register } = useMutation(
+    trpc.notifications.registerPushToken.mutationOptions(),
+  );
+
+  useEffect(() => {
+    if (!loggedIn || status !== "granted") return;
+    // Tried again the next time the app comes to the front.
+    getPushToken()
+      .then((token) => register({ token }))
+      .catch(() => {});
+  }, [loggedIn, status, register]);
+
+  useEffect(() => {
+    const open = (notification: Notification) => {
+      const url = notification.request.content.data?.url;
+      if (typeof url === "string") {
+        router.push(url as Href);
+        clearLastNotificationResponse();
+      }
+    };
+    // Tapped while the app was closed: it opened the app.
+    const response = getLastNotificationResponse();
+    if (response?.notification) open(response.notification);
+    const subscription = addNotificationResponseReceivedListener((r) =>
+      open(r.notification),
+    );
+    return () => subscription.remove();
+  }, []);
 }

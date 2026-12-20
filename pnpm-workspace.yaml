@@ -16,6 +16,14 @@ allowBuilds:
   heroui-pro: true
   heroui-native-pro: true
 
+# heroui-native-pro imports tailwind-variants without declaring it, so it
+# picked up whichever copy pnpm hoisted, sometimes the web app's v4, which
+# crashes the mobile app. As a peer it gets the mobile app's own copy.
+packageExtensions:
+  heroui-native-pro:
+    peerDependencies:
+      tailwind-variants: "*"
+
 permissions:
   "@trpc/client":
     skills: [client-setup, links, superjson]

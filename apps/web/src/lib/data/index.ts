@@ -33,6 +33,7 @@ import {
   makerProfiles,
   makerStock,
 } from "@web/db/schema/makers";
+import { pushTokens } from "@web/db/schema/notifications";
 import {
   orderCandidates,
   orderChatMessages,
@@ -62,6 +63,7 @@ import {
   payoutsFromRow,
   syncPayouts,
 } from "@web/lib/payouts";
+import { notify } from "@web/lib/push";
 import {
   and,
   count,
@@ -458,7 +460,7 @@ const readSnapshot = cache(loadSnapshot);
 
 /** Requests nobody accepted in 24 h become Expired. Safe to run on every read. */
 async function sweepExpired() {
-  await postgres.transaction(async (tx) => {
+  const expired = await postgres.transaction(async (tx) => {
     const expired = await tx
       .update(orderTable)
       .set({ status: "expired", updatedAt: sql`${orderTable.expiresAt}` })
@@ -472,8 +474,9 @@ async function sweepExpired() {
         id: orderTable.id,
         at: orderTable.expiresAt,
         round: orderTable.round,
+        customerId: orderTable.customerUserId,
       });
-    if (expired.length === 0) return;
+    if (expired.length === 0) return [];
     await tx.insert(orderEvents).values(
       expired.map((e) => ({
         orderId: e.id,
@@ -492,7 +495,14 @@ async function sweepExpired() {
             inArray(orderCandidates.state, ["waiting", "declined"]),
           ),
         );
+    return expired;
   });
+  for (const e of expired)
+    notify([e.customerId], {
+      title: `Order ${e.id}`,
+      body: "No one accepted in 24 h. Choose other Makers.",
+      url: `/orders/${e.id}`,
+    });
 }
 
 // ---------- shaping rows for each viewer ----------
@@ -909,6 +919,11 @@ export async function sendOrderMessage(
           eq(orderChats.makerUserId, chat.ownerId),
         ),
       );
+  });
+  notify([chat.ownerId], {
+    title: userRow(s, s.me).firstName,
+    body: text.trim() || "Sent a photo",
+    url: `/jobs/chat/${id}`,
   });
   return ok;
 }
@@ -1980,6 +1995,13 @@ export async function listNearbyMakers(
   );
 }
 
+/** "New request: 2 models in Tampines", for the Makers it went to. */
+const newRequestPush = (id: string, models: number, area: string) => ({
+  title: "New request",
+  body: `${plural(models, "model")} in ${area}. Reply within 24 h.`,
+  url: `/jobs/request/${id}`,
+});
+
 /** Sends the whole cart as one request to up to 3 owners. */
 export async function sendRequest(input: {
   lines: NewRequestLine[];
@@ -2062,6 +2084,7 @@ export async function sendRequest(input: {
 
     return order.id;
   });
+  notify(ownerIds, newRequestPush(id, lines.length, area));
   return { ok: true, data: { id } };
 }
 
@@ -2122,6 +2145,7 @@ export async function chooseMakersAgain(
     );
     return true;
   });
+  if (sent) notify(chosen, newRequestPush(id, row.lines.length, area));
   return sent
     ? ok
     : fail("invalid_state", "This order is already with a Maker.");
@@ -2173,6 +2197,11 @@ export async function cancelOrder(id: string): Promise<ActionResult> {
   });
   if (!cancelled)
     return fail("invalid_state", "This order can't be cancelled now.");
+  notify([row.ownerId], {
+    title: `Order ${id}`,
+    body: `${userRow(s, row.customerId).firstName} cancelled the order.`,
+    url: `/jobs/${id}`,
+  });
   await settlePayments(id);
   return ok;
 }
@@ -2487,6 +2516,27 @@ export async function markNotificationsRead(): Promise<ActionResult> {
       target: customerProfiles.userId,
       set: { notificationsReadAt: now },
     });
+  return ok;
+}
+
+/** This phone gets push notifications for the signed-in account. */
+export async function registerPushToken(token: string): Promise<ActionResult> {
+  const user = await signedInUser();
+  await postgres
+    .insert(pushTokens)
+    .values({ token, userId: user.id })
+    .onConflictDoUpdate({ target: pushTokens.token, set: { userId: user.id } });
+  return ok;
+}
+
+/** This phone stops getting them, e.g. on logging out. */
+export async function unregisterPushToken(
+  token: string,
+): Promise<ActionResult> {
+  const user = await signedInUser();
+  await postgres
+    .delete(pushTokens)
+    .where(and(eq(pushTokens.token, token), eq(pushTokens.userId, user.id)));
   return ok;
 }
 
@@ -3003,7 +3053,14 @@ export async function acceptRequest(
     });
     return true;
   });
-  if (won) return { ok: true, data: { id } };
+  if (won) {
+    notify([row.customerId], {
+      title: `Order ${id}`,
+      body: `${userRow(s, s.me).firstName} accepted, total ${formatSgd(quote.totalCents)}`,
+      url: `/orders/${id}`,
+    });
+    return { ok: true, data: { id } };
+  }
   // Someone got there first: say what happened
   const [now] = await postgres
     .select({ status: orderTable.status, expiresAt: orderTable.expiresAt })
@@ -3223,9 +3280,14 @@ export async function markReady(
       "invalid_state",
       `Tick all ${plural(row.lines.length, "model")} as printed first.`,
     );
-  return ready
-    ? ok
-    : fail("invalid_state", "Start printing before marking it ready.");
+  if (!ready)
+    return fail("invalid_state", "Start printing before marking it ready.");
+  notify([row.customerId], {
+    title: `Order ${id}`,
+    body: `Ready to collect from ${userRow(s, s.me).firstName} in ${ownerSummary(s, s.me).area} · ${pickupWindow}`,
+    url: `/orders/${id}`,
+  });
+  return ok;
 }
 
 /** Longest pickup window text. */
@@ -3382,7 +3444,14 @@ export async function releaseJob(
     );
     return ok;
   });
-  if (result.ok) await settlePayments(id);
+  if (result.ok) {
+    await settlePayments(id);
+    notify([row.customerId], {
+      title: `Order ${id}`,
+      body: `${userRow(s, s.me).firstName} released the order. Choose other Makers.`,
+      url: `/orders/${id}`,
+    });
+  }
   return result;
 }
 
@@ -3417,6 +3486,11 @@ export async function sendChatMessage(
       .update(orderChats)
       .set({ makerLastReadAt: at })
       .where(and(eq(orderChats.orderId, id), eq(orderChats.makerUserId, s.me)));
+  });
+  notify([row.customerId], {
+    title: userRow(s, s.me).firstName,
+    body: text.trim() || "Sent a photo",
+    url: `/orders/chat/${id}`,
   });
   return ok;
 }

@@ -28,7 +28,7 @@ export default function IncomingShare() {
     clearSharedPayloads();
 
     // Back to Saved, with the result on top of it.
-    router.dismissTo("/saved");
+    router.dismissTo("/home/saved");
     if (!text) return;
 
     const link = parseModelLink(text);

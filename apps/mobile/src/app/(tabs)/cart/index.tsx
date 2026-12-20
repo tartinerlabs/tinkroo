@@ -73,7 +73,7 @@ export default function CartScreen() {
                 variant="filled"
                 label="Go to Saved"
                 modifiers={largeButton}
-                onPress={() => router.push("/saved")}
+                onPress={() => router.push("/home/saved")}
               />
             </Host>
           </EmptyState.Content>

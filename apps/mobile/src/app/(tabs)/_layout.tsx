@@ -22,11 +22,11 @@ export default function TabsLayout() {
 
   return (
     <NativeTabs tintColor={tint}>
-      <NativeTabs.Trigger name="saved">
-        <NativeTabs.Trigger.Label>Saved</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="home">
+        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: "bookmark", selected: "bookmark.fill" }}
-          md="bookmark"
+          sf={{ default: "house", selected: "house.fill" }}
+          md="home"
         />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="cart">

@@ -241,7 +241,7 @@ export default function OrdersScreen() {
                 variant="filled"
                 label="Start an order"
                 modifiers={largeButton}
-                onPress={() => router.push("/saved")}
+                onPress={() => router.push("/home")}
               />
             </Host>
           </EmptyState.Content>

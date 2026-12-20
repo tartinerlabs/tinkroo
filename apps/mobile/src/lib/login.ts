@@ -18,7 +18,7 @@ export function useGoogleLogin(onLoggedIn?: () => void) {
       try {
         const { error } = await authClient.signIn.social({
           provider: "google",
-          callbackURL: "/saved",
+          callbackURL: "/home",
         });
         if (error) {
           toast.show({ label: error.message ?? "Couldn't log in" });

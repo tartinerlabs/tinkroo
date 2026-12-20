@@ -13,7 +13,7 @@ export async function redirectSystemPath({ path }: { path: string }) {
       return null;
     }
   } catch {
-    // Not a full URL (e.g. "/saved"): open it as it is.
+    // Not a full URL (e.g. "/home"): open it as it is.
   }
   return path;
 }

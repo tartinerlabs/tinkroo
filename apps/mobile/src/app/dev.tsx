@@ -35,7 +35,7 @@ const screens: { label: string; href: Href }[] = [
 ];
 
 export default function DevScreen() {
-  if (!__DEV__) return <Redirect href="/saved" />;
+  if (!__DEV__) return <Redirect href="/home" />;
   return <DevTools />;
 }
 

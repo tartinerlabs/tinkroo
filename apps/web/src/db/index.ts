@@ -6,8 +6,13 @@ import { customerRelations } from "./schema/customers";
 import { makerRelations } from "./schema/makers";
 import { orderRelations } from "./schema/orders";
 
+// Neon's settings for Vercel Fluid: attachDatabasePool keeps the instance
+// alive until idle connections close, so a short idle timeout matters.
+// https://neon.com/docs/guides/serverless-connection-pooling
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  max: 2,
+  idleTimeoutMillis: 5000,
 });
 
 attachDatabasePool(pool);

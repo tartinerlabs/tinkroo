@@ -23,7 +23,7 @@ function Detail({ value }: { value?: string }) {
   const muted = useThemeColor("muted");
 
   return (
-    <View className="flex-row items-center gap-1.5">
+    <View className="flex-row items-center gap-2">
       {value ? (
         <Typography color="muted" style={{ fontVariant: ["tabular-nums"] }}>
           {value}
@@ -232,7 +232,7 @@ export default function ProfileScreen() {
                 : "Print for people near you. You stay a customer too."
             }
             trailing={
-              <View accessible={false} className="flex-row gap-1.5 pl-2">
+              <View accessible={false} className="flex-row gap-2 pl-2">
                 {tiles.map((model) => (
                   <ModelTile
                     key={model.id}

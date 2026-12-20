@@ -113,6 +113,7 @@ function RequestList({ requests }: { requests: Request[] }) {
                 <ModelTile
                   hex={open ? (r.lines[0]?.colour.hex ?? "#e7e5e4") : "#e7e5e4"}
                   size={48}
+                  kind={r.lines[0]?.sourceUrl ? "link" : "file"}
                 />
               </ListGroup.ItemPrefix>
               <ListGroup.ItemContent className="gap-1">
@@ -199,6 +200,7 @@ function JobList({ jobs, label }: { jobs: Job[]; label: string }) {
               <ModelTile
                 hex={job.lines[0]?.colour.hex ?? "#e7e5e4"}
                 size={48}
+                kind={job.lines[0]?.sourceUrl ? "link" : "file"}
               />
             </ListGroup.ItemPrefix>
             <ListGroup.ItemContent className="gap-1">
@@ -307,7 +309,7 @@ export default function JobsScreen() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       className="bg-background"
-      contentContainerClassName="w-full max-w-2xl self-center p-4 gap-5"
+      contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
     >
       <AccountToolbar />
 

@@ -177,7 +177,7 @@ export default function ModelDetailScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="bg-background"
-        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-5"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
       >
         <View
           accessible={false}
@@ -304,8 +304,8 @@ export default function ModelDetailScreen() {
       </ScrollView>
 
       <View
-        className="w-full border-t border-border bg-background px-4 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
+        className="w-full border-t border-border bg-background px-4 pt-4"
+        style={{ paddingBottom: insets.bottom + 16 }}
       >
         <View className="w-full max-w-2xl self-center">
           <Host

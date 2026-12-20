@@ -76,7 +76,7 @@ export function RequestDetail({
         <Breadcrumbs.Item href="/dashboard/requests">Requests</Breadcrumbs.Item>
         <Breadcrumbs.Item>Request from {r.customerArea}</Breadcrumbs.Item>
       </Breadcrumbs>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-2">
         <header className="flex flex-col gap-1">
           <h1 className="font-semibold text-2xl">
             <span className="tabular-nums">{plural(r.models, "model")}</span>,{" "}
@@ -119,7 +119,7 @@ export function RequestDetail({
                 {r.lines.map((line) => (
                   <Table.Row key={line.id} id={line.id}>
                     <Table.Cell>
-                      <span className="flex items-center gap-3">
+                      <span className="flex items-center gap-2">
                         <span
                           aria-hidden="true"
                           className="size-9 shrink-0 rounded-lg border border-border"
@@ -244,7 +244,7 @@ export function RequestDetail({
           </Card>
 
           <Card role="region" aria-label="Decide">
-            <Card.Content className="gap-3">
+            <Card.Content className="gap-4">
               {r.state === "open" ? (
                 <>
                   <p className="text-sm text-default-soft-foreground">
@@ -322,13 +322,13 @@ function CheckText({
     return <span className="text-warning">Not in your stock</span>;
   if (linked)
     return (
-      <span className="inline-flex items-center gap-1.5 text-default-soft-foreground">
+      <span className="inline-flex items-center gap-2 text-default-soft-foreground">
         <LinkIcon aria-hidden="true" className="size-3.5 text-warning" />
         In stock, check the link
       </span>
     );
   return (
-    <span className="inline-flex items-center gap-1.5 text-success">
+    <span className="inline-flex items-center gap-2 text-success">
       <Check aria-hidden="true" className="size-3.5" />
       Fits, in stock
     </span>

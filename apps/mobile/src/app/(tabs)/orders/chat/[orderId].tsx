@@ -258,7 +258,7 @@ export default function OrderChatScreen() {
           ref={scrollRef}
           contentInsetAdjustmentBehavior="automatic"
           className="flex-1 bg-background"
-          contentContainerClassName="w-full max-w-2xl self-center p-4 gap-3"
+          contentContainerClassName="w-full max-w-2xl self-center p-4 gap-4"
           keyboardDismissMode="interactive"
           onContentSizeChange={() =>
             scrollRef.current?.scrollToEnd({ animated: false })
@@ -277,7 +277,7 @@ export default function OrderChatScreen() {
           </Typography.Paragraph>
           {chat.state === "ending" ? (
             <Card>
-              <Card.Body className="flex-row items-center gap-3">
+              <Card.Body className="flex-row items-center gap-2">
                 <Typography.Paragraph type="body-sm" className="flex-1">
                   Order complete. This chat and its photos are deleted on{" "}
                   <Typography type="body-sm" weight="medium">
@@ -326,10 +326,10 @@ export default function OrderChatScreen() {
             if (m.kind === "system") {
               const ready = m.text?.startsWith("Ready to collect") ?? false;
               return (
-                <View key={m.id} className="gap-3">
+                <View key={m.id} className="gap-4">
                   {dividerRow}
                   <View
-                    className={`max-w-[90%] self-center rounded-full px-3 py-1.5 ${ready ? "bg-success-soft" : "bg-default"}`}
+                    className={`max-w-[90%] self-center rounded-full px-4 py-2 ${ready ? "bg-success-soft" : "bg-default"}`}
                   >
                     <Typography.Paragraph
                       type="body-sm"
@@ -356,10 +356,10 @@ export default function OrderChatScreen() {
               .filter(Boolean)
               .join(", ");
             return (
-              <View key={m.id} className="gap-3">
+              <View key={m.id} className="gap-4">
                 {dividerRow}
                 <View
-                  className={`max-w-[80%] gap-1.5 ${mine ? "items-end self-end" : "items-start self-start"}`}
+                  className={`max-w-[80%] gap-1 ${mine ? "items-end self-end" : "items-start self-start"}`}
                   accessible
                   accessibilityLabel={bubbleLabel}
                 >
@@ -378,7 +378,7 @@ export default function OrderChatScreen() {
                   ) : null}
                   {m.text ? (
                     <View
-                      className={`rounded-3xl px-3.5 py-2.5 ${mine ? "rounded-br-md bg-accent" : "rounded-bl-md border border-border bg-surface"}`}
+                      className={`rounded-3xl px-4 py-2 ${mine ? "rounded-br-md bg-accent" : "rounded-bl-md border border-border bg-surface"}`}
                     >
                       <Typography.Paragraph
                         className={mine ? "text-accent-foreground" : undefined}
@@ -399,11 +399,11 @@ export default function OrderChatScreen() {
         </ScrollView>
 
         <View
-          className="border-t border-border bg-background px-3 pt-2"
+          className="border-t border-border bg-background px-4 pt-2"
           style={{ paddingBottom: (keyboardShown ? 0 : insets.bottom) + 8 }}
         >
           {photo ? (
-            <View className="w-full max-w-2xl self-center flex-row items-center gap-3 pb-2">
+            <View className="w-full max-w-2xl self-center flex-row items-center gap-2 pb-2">
               <View className="size-12 overflow-hidden rounded-xl bg-surface-secondary">
                 <Image
                   source={photo}

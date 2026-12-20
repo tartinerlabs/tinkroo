@@ -78,7 +78,7 @@ export default function PrivacyPage() {
         <section key={s.title} className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{s.title}</h2>
           {"list" in s ? (
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-muted">
+            <ul className="flex list-disc flex-col gap-1 pl-6 text-muted">
               {s.body.map((p) => (
                 <li key={p}>{p}</li>
               ))}

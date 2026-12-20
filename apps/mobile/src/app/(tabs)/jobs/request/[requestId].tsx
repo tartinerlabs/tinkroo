@@ -239,9 +239,9 @@ export default function RequestScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1"
-        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-5"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
       >
-        <View className="gap-1.5 px-1">
+        <View className="gap-1 px-1">
           {open ? (
             <View className="items-start">
               <Chip
@@ -276,7 +276,7 @@ export default function RequestScreen() {
                         kind={line.sourceUrl ? "link" : "file"}
                       />
                     </ListGroup.ItemPrefix>
-                    <ListGroup.ItemContent className="gap-0.5">
+                    <ListGroup.ItemContent className="gap-1">
                       {/* One model: the heading already names it */}
                       {r.models > 1 ? (
                         <ListGroup.ItemTitle>{line.name}</ListGroup.ItemTitle>
@@ -301,7 +301,7 @@ export default function RequestScreen() {
                             .join(" · ")}
                         </ListGroup.ItemDescription>
                       ) : null}
-                      <View className="flex-row items-center gap-1.5">
+                      <View className="flex-row items-center gap-2">
                         <SymbolView
                           name={
                             toneSymbol[check.tone as keyof typeof toneSymbol]
@@ -388,7 +388,7 @@ export default function RequestScreen() {
         </ListGroup>
 
         {open && linked > 0 ? (
-          <View className="flex-row gap-2.5 px-1">
+          <View className="flex-row gap-2 px-1">
             <SymbolView
               name="exclamationmark.triangle"
               size={18}
@@ -402,7 +402,7 @@ export default function RequestScreen() {
         ) : null}
 
         {open ? (
-          <View className="gap-3">
+          <View className="gap-4">
             <Typography type="body-sm" color="muted" className="px-1">
               Accepting takes the whole request: one pickup, one chat. If one
               model doesn't suit you, decline and the customer's other Makers
@@ -414,7 +414,7 @@ export default function RequestScreen() {
             {decision}
           </View>
         ) : (
-          <View className="gap-3">
+          <View className="gap-4">
             <Card>
               <Card.Body className="gap-1">
                 <Card.Title>{closedTitle}</Card.Title>

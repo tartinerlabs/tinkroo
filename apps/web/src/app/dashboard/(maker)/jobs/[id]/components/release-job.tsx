@@ -69,7 +69,7 @@ export function ReleaseJob({ jobId, models, firstName }: Props) {
           to {firstName} to choose another maker. You can't release part of it.
         </Card.Description>
       </Card.Header>
-      <Card.Content className="gap-3">
+      <Card.Content className="gap-4">
         <Select
           fullWidth
           placeholder="Choose a reason"
@@ -125,7 +125,7 @@ export function ReleaseJob({ jobId, models, firstName }: Props) {
             <Modal.Header>
               <Modal.Heading>Release the whole order?</Modal.Heading>
             </Modal.Header>
-            <Modal.Body className="flex flex-col gap-3">
+            <Modal.Body className="flex flex-col gap-4">
               <p>
                 {firstName} sees your reason, "{message}", and chooses another
                 maker. You won't be asked for this order again, and the chat

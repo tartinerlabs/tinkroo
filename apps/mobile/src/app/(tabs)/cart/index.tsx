@@ -95,15 +95,15 @@ export default function CartScreen() {
         </Typography.Paragraph>
 
         <Card accessibilityLabel="Models in your cart">
-          <Card.Body className="gap-3">
+          <Card.Body className="gap-4">
             {items.map(({ line, model, colour }, index) => (
-              <View key={line.modelId} className="gap-3">
+              <View key={line.modelId} className="gap-4">
                 {index > 0 ? <Separator /> : null}
-                <View className="flex-row gap-3">
+                <View className="flex-row gap-2">
                   <ModelTile image={model.image} hex={colour.hex} size={84} />
                   <View className="flex-1 gap-1">
                     <Typography weight="semibold">{model.name}</Typography>
-                    <View className="flex-row items-center gap-1.5">
+                    <View className="flex-row items-center gap-2">
                       <View
                         accessible={false}
                         className="size-2.5 rounded-full border border-border"
@@ -189,13 +189,13 @@ export default function CartScreen() {
           accessible
           accessibilityLabel="Price comes from the maker. They quote one total when they accept, plus a S$ 1.30 service fee. You pay only if you agree, before they start printing."
         >
-          <Card.Body className="flex-row gap-3">
+          <Card.Body className="flex-row gap-2">
             <SymbolView
               name={{ ios: "doc.plaintext", android: "receipt_long" }}
               size={20}
               tintColor={foreground}
             />
-            <View className="flex-1 gap-0.5">
+            <View className="flex-1 gap-1">
               <Card.Title>Price comes from the maker</Card.Title>
               <Card.Description>
                 They quote one total when they accept, plus a S$ 1.30 service
@@ -207,8 +207,8 @@ export default function CartScreen() {
       </ScrollView>
 
       <View
-        className="border-t border-border bg-background px-4 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
+        className="border-t border-border bg-background px-4 pt-4"
+        style={{ paddingBottom: insets.bottom + 16 }}
       >
         <View className="w-full max-w-2xl self-center gap-2">
           <Typography

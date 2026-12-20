@@ -58,8 +58,8 @@ export default function LoginScreen() {
       className="gap-4 bg-background px-4 pt-4"
       style={{ paddingBottom: insets.bottom + 8 }}
     >
-      <View className="flex-row items-start gap-3">
-        <View className="flex-1 gap-1.5">
+      <View className="flex-row items-start gap-2">
+        <View className="flex-1 gap-1">
           <Typography.Heading type="h3" accessibilityRole="header">
             {isCart ? "Log in to send requests" : `Log in to ${brand.name}`}
           </Typography.Heading>

@@ -179,7 +179,7 @@ export function AcceptRequestButton({
                 </span>
               </p>
             </Modal.Header>
-            <Modal.Body className="flex flex-col gap-5">
+            <Modal.Body className="flex flex-col gap-6">
               <ul
                 aria-label="Models in this order"
                 className="flex flex-col divide-y divide-separator"
@@ -187,7 +187,7 @@ export function AcceptRequestButton({
                 {request.lines.map((line) => (
                   <li
                     key={line.id}
-                    className="flex items-center gap-3 py-2 text-sm"
+                    className="flex items-center gap-2 py-2 text-sm"
                   >
                     <span
                       aria-hidden="true"
@@ -254,7 +254,7 @@ export function AcceptRequestButton({
               <div className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-4 text-sm">
                 {prices ? (
                   <>
-                    <div className="flex items-baseline justify-between gap-3">
+                    <div className="flex items-baseline justify-between gap-2">
                       <h3 className="font-medium">Your rates</h3>
                       <Link
                         href={serializeOnboarding("/dashboard/onboarding", {
@@ -265,7 +265,7 @@ export function AcceptRequestButton({
                         Edit rates
                       </Link>
                     </div>
-                    <dl className="grid gap-x-5 gap-y-1 text-sm sm:grid-cols-2">
+                    <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                       {rateRows(prices).map(([k, v]) => (
                         <div
                           key={k}
@@ -350,9 +350,9 @@ export function AcceptRequestButton({
                 </Description>
               </RadioButtonGroup>
 
-              <ul className="flex flex-col gap-2.5 text-muted text-sm">
+              <ul className="flex flex-col gap-2 text-muted text-sm">
                 {linked && (
-                  <li className="flex items-start gap-2.5">
+                  <li className="flex items-start gap-2">
                     <LinkIcon
                       aria-hidden="true"
                       className="mt-0.5 size-4 shrink-0"
@@ -363,7 +363,7 @@ export function AcceptRequestButton({
                     </span>
                   </li>
                 )}
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <Wallet
                     aria-hidden="true"
                     className="mt-0.5 size-4 shrink-0"
@@ -373,7 +373,7 @@ export function AcceptRequestButton({
                     chooses another maker. You start printing once they've paid.
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <Users
                     aria-hidden="true"
                     className="mt-0.5 size-4 shrink-0"
@@ -388,7 +388,7 @@ export function AcceptRequestButton({
                     .
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <MapPin
                     aria-hidden="true"
                     className="mt-0.5 size-4 shrink-0"
@@ -401,7 +401,7 @@ export function AcceptRequestButton({
                 </li>
               </ul>
 
-              <div aria-live="polite" className="empty:-mt-5">
+              <div aria-live="polite" className="empty:-mt-6">
                 {error && (
                   <Alert status="danger">
                     <Alert.Indicator />

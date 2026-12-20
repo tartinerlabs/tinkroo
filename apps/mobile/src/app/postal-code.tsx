@@ -141,7 +141,7 @@ function PostalCodeForm({
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         className="bg-background"
-        contentContainerClassName="p-4 gap-5"
+        contentContainerClassName="p-4 gap-6"
       >
         <View className="gap-2">
           <Typography.Heading type="h3" accessibilityRole="header">
@@ -263,8 +263,8 @@ function PostalCodeForm({
       </ScrollView>
 
       <View
-        className="bg-background px-4 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
+        className="bg-background px-4 pt-4"
+        style={{ paddingBottom: insets.bottom + 16 }}
       >
         <Host
           matchContents={{ vertical: true }}

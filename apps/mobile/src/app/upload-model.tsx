@@ -123,7 +123,7 @@ export default function UploadModelScreen() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         className="bg-background"
-        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-5"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
       >
         <TextField isRequired>
           <Label>Name</Label>
@@ -136,7 +136,7 @@ export default function UploadModelScreen() {
           />
         </TextField>
 
-        <View className="gap-1.5">
+        <View className="gap-1">
           <Typography type="body-xs" color="muted" className="px-4">
             From your file
           </Typography>

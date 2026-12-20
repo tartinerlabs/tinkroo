@@ -88,7 +88,7 @@ async function ComingUp() {
               <NextLink
                 key={job.id}
                 href={`/dashboard/jobs/${job.id}`}
-                className="flex items-center justify-between gap-3 text-foreground text-sm no-underline hover:underline"
+                className="flex items-center justify-between gap-2 text-foreground text-sm no-underline hover:underline"
               >
                 <span className="truncate font-medium">{job.title}</span>
                 <span className="shrink-0 font-mono text-muted tabular-nums">

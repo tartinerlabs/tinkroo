@@ -114,7 +114,7 @@ export function CartView({
               Summary
             </Card.Title>
           </Card.Header>
-          <Card.Content className="gap-3 text-sm">
+          <Card.Content className="gap-4 text-sm">
             <dl className="grid grid-cols-2 gap-y-2">
               <dt className="text-muted">Models</dt>
               <dd className="text-right tabular-nums">{cart.length}</dd>
@@ -190,9 +190,9 @@ function CartRow({
   return (
     <li className="flex flex-wrap items-center gap-4 p-4">
       <ModelTile model={line.model} className="size-16" />
-      <div className="flex min-w-0 grow basis-48 flex-col gap-0.5">
+      <div className="flex min-w-0 grow basis-48 flex-col gap-1">
         <p className="truncate font-medium">{line.model.name}</p>
-        <p className="flex items-center gap-1.5 text-sm text-muted">
+        <p className="flex items-center gap-2 text-sm text-muted">
           <span
             aria-hidden="true"
             className="size-3 shrink-0 rounded-full border border-border"

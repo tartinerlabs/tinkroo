@@ -134,7 +134,7 @@ export function PayButton({
             <Modal.Header>
               <Modal.Heading>Pay {total}</Modal.Heading>
             </Modal.Header>
-            <Modal.Body className="flex flex-col gap-5">
+            <Modal.Body className="flex flex-col gap-6">
               <dl className="grid grid-cols-2 gap-y-2 text-sm">
                 <dt className="text-muted">{makerName}'s price</dt>
                 <dd className="text-right tabular-nums">
@@ -222,7 +222,7 @@ function PayForm({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PaymentElement onReady={() => setIsReady(true)} />
       <p className="text-sm text-muted">
         Paid securely through Stripe. Tinkroo never sees your card details.{" "}
@@ -357,7 +357,7 @@ export function RateButton({
                 Other customers see your stars and tags.
               </p>
             </Modal.Header>
-            <Modal.Body className="flex flex-col gap-5">
+            <Modal.Body className="flex flex-col gap-6">
               <ToggleButtonGroup
                 aria-label="Stars"
                 selectionMode="single"
@@ -469,7 +469,7 @@ export function ReportButton({ orderId }: { orderId: string }) {
                 We hold the Maker's payment until it's sorted out.
               </p>
             </Modal.Header>
-            <Modal.Body className="flex flex-col gap-5">
+            <Modal.Body className="flex flex-col gap-6">
               <RadioGroup
                 name="reason"
                 value={reason ?? null}
@@ -567,7 +567,7 @@ export function ReceiptButton({ order }: { order: Order }) {
             <Modal.Body className="flex flex-col gap-4 text-sm">
               <ul className="flex flex-col gap-1">
                 {order.lines.map((l) => (
-                  <li key={l.id} className="flex justify-between gap-3">
+                  <li key={l.id} className="flex justify-between gap-2">
                     <span>{l.name}</span>
                     <span className="tabular-nums text-muted">
                       ×{l.quantity}
@@ -575,7 +575,7 @@ export function ReceiptButton({ order }: { order: Order }) {
                   </li>
                 ))}
               </ul>
-              <dl className="grid grid-cols-2 gap-y-2 border-t border-separator pt-3">
+              <dl className="grid grid-cols-2 gap-y-2 border-t border-separator pt-4">
                 {rows.map(([label, value]) => (
                   <div key={label} className="contents">
                     <dt className="text-muted">{label}</dt>
@@ -679,7 +679,7 @@ export function ChangePickupButton({
                 </p>
               ) : null}
             </Modal.Header>
-            <Modal.Body className="flex flex-col gap-5">
+            <Modal.Body className="flex flex-col gap-6">
               <RadioGroup name="day" value={day} onChange={setDay}>
                 <Label>Day</Label>
                 {days.map((d) => (

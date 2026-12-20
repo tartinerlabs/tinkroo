@@ -47,8 +47,8 @@ export default function SharedScreen() {
 
   return (
     <View
-      className="gap-4 bg-background px-4 pt-3"
-      style={{ paddingBottom: insets.bottom + 12 }}
+      className="gap-4 bg-background px-4 pt-4"
+      style={{ paddingBottom: insets.bottom + 16 }}
     >
       <View className="flex-row justify-end">
         <Host matchContents seedColor={link}>
@@ -84,13 +84,13 @@ export default function SharedScreen() {
       </EmptyState>
 
       <Card>
-        <Card.Body className="flex-row items-center gap-3">
+        <Card.Body className="flex-row items-center gap-2">
           <ModelTile
             image={model.image}
             hex={model.hex}
             kind={model.url ? "link" : "file"}
           />
-          <View className="flex-1 gap-0.5">
+          <View className="flex-1 gap-1">
             <Typography weight="semibold">{model.name}</Typography>
             <Typography type="body-sm" color="muted">
               {model.size ? `${model.source} · ${model.size}` : model.source}

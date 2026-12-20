@@ -83,7 +83,7 @@ export function NotificationList({
                     ? `/dashboard/orders/${encodeURIComponent(n.orderId)}/chat`
                     : `/dashboard/orders/${encodeURIComponent(n.orderId)}`
                 }
-                className="flex items-start gap-3 px-4 py-3.5 outline-none hover:bg-default focus-visible:bg-default"
+                className="flex items-start gap-2 px-4 py-4 outline-none hover:bg-default focus-visible:bg-default"
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-default">
                   <Icon className="size-4" />

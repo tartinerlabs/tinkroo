@@ -133,7 +133,7 @@ export function AppShell({
         </Suspense>
       </Sidebar.Mobile>
       <Sidebar.Main className="min-w-0 bg-background">
-        <div className="flex h-14 items-center gap-3 px-4 md:px-6">
+        <div className="flex h-14 items-center gap-2 px-4 md:px-6">
           <Sidebar.Trigger aria-label="Toggle navigation" />
           <div className="md:hidden">
             <Brand side={side} />
@@ -187,7 +187,7 @@ function AccountMenu({ user }: { user: Promise<User> }) {
   return (
     <Sidebar.Footer className="px-2 pt-0 pb-2">
       <Dropdown>
-        <Dropdown.Trigger className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left outline-none hover:bg-default">
+        <Dropdown.Trigger className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left outline-none hover:bg-default">
           <Avatar size="sm">
             {image && <Avatar.Image alt={name} src={image} />}
             <Avatar.Fallback>{initials(name)}</Avatar.Fallback>

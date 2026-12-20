@@ -79,7 +79,7 @@ export function OrdersTable({ orders }: { orders: OrderRow[] }) {
 
   return (
     <Card className="gap-0 overflow-hidden p-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 md:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 md:px-6">
         <Segment
           aria-label="Filter orders"
           selectedKey={filter}
@@ -169,7 +169,7 @@ function renderCell(o: OrderRow, column: ColumnId) {
   switch (column) {
     case "order":
       return (
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
             className="size-10 shrink-0 rounded-xl border border-border"

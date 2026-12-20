@@ -151,7 +151,7 @@ async function Onboarding({ searchParams }: Props) {
         cancelHref={profile.printers.length > 0 ? printersHref : cancelHref}
       />
     ) : (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <PrintersList printers={profile.printers} />
         <div>
           <NextLink
@@ -228,7 +228,7 @@ async function Onboarding({ searchParams }: Props) {
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
         <Intro />
         <section aria-labelledby="setup-h" className="flex flex-col gap-4">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 id="setup-h" className="font-semibold text-lg">
                 Set up six things
@@ -265,7 +265,7 @@ async function Onboarding({ searchParams }: Props) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <header className="mb-2 flex flex-col gap-3">
+      <header className="mb-2 flex flex-col gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 id="setup-h" className="font-semibold text-2xl">
             Set up six things

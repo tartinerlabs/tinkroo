@@ -120,7 +120,7 @@ export default function PayScreen() {
       className="gap-4 bg-background px-4 pt-6"
       style={{ paddingBottom: insets.bottom + 8 }}
     >
-      <View className="flex-row items-center justify-between gap-3">
+      <View className="flex-row items-center justify-between gap-2">
         <Typography.Heading type="h3" accessibilityRole="header">
           Pay {ownerFirstName}
         </Typography.Heading>

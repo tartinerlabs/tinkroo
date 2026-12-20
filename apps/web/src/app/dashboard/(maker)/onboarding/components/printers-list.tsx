@@ -47,7 +47,7 @@ export function PrintersList({ printers, fromProfile }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {printers.length > 0 && (
         <ul className="flex flex-col divide-y divide-separator">
           {printers.map((p) => {
@@ -55,7 +55,7 @@ export function PrintersList({ printers, fromProfile }: Props) {
             const [w, d, h] = p.buildVolumeMm;
             const photo = p.photos?.printer;
             return (
-              <li key={p.id} className="flex items-center gap-3 py-3">
+              <li key={p.id} className="flex items-center gap-2 py-4">
                 <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-default-soft">
                   {/* The list has only SAVED_PHOTO, not the photo itself */}
                   {photo ? (

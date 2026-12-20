@@ -27,14 +27,14 @@ export function MakerProfileCard({ profile }: Props) {
           Edit
         </NextLink>
       </Card.Header>
-      <Card.Content className="gap-5">
+      <Card.Content className="gap-6">
         {profile ? (
           <>
-            <section aria-labelledby="public-h" className="flex flex-col gap-3">
+            <section aria-labelledby="public-h" className="flex flex-col gap-4">
               <h3 id="public-h" className="text-sm font-semibold">
                 Customers see
               </h3>
-              <dl className="grid gap-3 sm:grid-cols-3">
+              <dl className="grid gap-4 sm:grid-cols-3">
                 <Detail label="Name" value={profile.displayName} />
                 <Detail
                   label="Experience"
@@ -49,12 +49,12 @@ export function MakerProfileCard({ profile }: Props) {
             </section>
             <section
               aria-labelledby="private-h"
-              className="flex flex-col gap-3"
+              className="flex flex-col gap-4"
             >
               <h3 id="private-h" className="text-sm font-semibold">
                 Only Tinkroo sees
               </h3>
-              <dl className="grid gap-3 sm:grid-cols-3">
+              <dl className="grid gap-4 sm:grid-cols-3">
                 <Detail
                   label="You print as"
                   value={
@@ -81,7 +81,7 @@ export function MakerProfileCard({ profile }: Props) {
 
 function Detail({ label, value }: { label: string; value?: string }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-1">
       <dt className="text-muted text-sm">{label}</dt>
       <dd className={value ? "font-medium" : "text-muted"}>
         {value || "Not added"}

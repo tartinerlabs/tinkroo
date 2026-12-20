@@ -260,7 +260,7 @@ export default function OrdersScreen() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       className="bg-background"
-      contentContainerClassName="w-full max-w-2xl self-center p-4 gap-5"
+      contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
     >
       <AccountToolbar>{bell}</AccountToolbar>
       {[

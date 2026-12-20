@@ -113,7 +113,7 @@ export default function RescheduleScreen() {
         className="flex-1"
         contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
       >
-        <View className="gap-1.5">
+        <View className="gap-1">
           <Typography.Heading type="h3" accessibilityRole="header">
             Pick another time
           </Typography.Heading>
@@ -199,8 +199,8 @@ export default function RescheduleScreen() {
       </ScrollView>
 
       <View
-        className="gap-3 border-t border-border bg-background px-4 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
+        className="gap-4 border-t border-border bg-background px-4 pt-4"
+        style={{ paddingBottom: insets.bottom + 16 }}
       >
         <Typography type="body-sm" color="muted" align="center">
           Nothing changes until {firstName} says yes in chat.

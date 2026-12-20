@@ -68,7 +68,7 @@ export async function OrderDetail({
       <OrderBreadcrumbs id={order.id} />
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <header className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-semibold text-2xl">{order.title}</h1>
             <StatusChip status={order.status} />
           </div>
@@ -150,7 +150,7 @@ function WaitingCard({ order }: { order: Order }) {
       <Card.Content>
         <ul className="flex flex-col divide-y divide-separator">
           {order.candidates.map(({ maker, state, note }) => (
-            <li key={maker.id} className="flex items-center gap-3 py-3">
+            <li key={maker.id} className="flex items-center gap-2 py-4">
               <Avatar size="sm">
                 <Avatar.Fallback>{maker.initials}</Avatar.Fallback>
               </Avatar>
@@ -232,7 +232,7 @@ function PriceCard({ order, makerName }: { order: Order; makerName: string }) {
           ) : null}
         </Card.Description>
       </Card.Header>
-      <Card.Content className="gap-3 text-sm">
+      <Card.Content className="gap-4 text-sm">
         <dl className="grid grid-cols-2 gap-y-2">
           <dt className="text-muted">{makerName}'s price</dt>
           <dd className="text-right tabular-nums">
@@ -248,8 +248,8 @@ function PriceCard({ order, makerName }: { order: Order; makerName: string }) {
           </dd>
         </dl>
         {quote.note ? (
-          <div className="rounded-xl bg-surface-secondary px-3.5 py-3">
-            <p className="mb-0.5 text-muted">Note from {makerName}</p>
+          <div className="rounded-xl bg-surface-secondary px-4 py-4">
+            <p className="mb-1 text-muted">Note from {makerName}</p>
             <p>{quote.note}</p>
           </div>
         ) : null}
@@ -278,7 +278,7 @@ function CollectedCard({
     <Card
       role="status"
       aria-labelledby="done-h"
-      className="items-center gap-2.5 text-center"
+      className="items-center gap-2 text-center"
     >
       <span className="flex size-14 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
         <Check />
@@ -359,8 +359,8 @@ function PickupCard({ order, makerName }: { order: Order; makerName: string }) {
             Ready to collect
           </Card.Title>
         </Card.Header>
-        <Card.Content className="gap-3">
-          <div className="flex gap-3">
+        <Card.Content className="gap-4">
+          <div className="flex gap-2">
             <MapPin />
             <div>
               <p className="font-medium font-mono tabular-nums">
@@ -370,7 +370,7 @@ function PickupCard({ order, makerName }: { order: Order; makerName: string }) {
             </div>
           </div>
           {order.pickup.window ? (
-            <div className="flex gap-3">
+            <div className="flex gap-2">
               <Clock />
               <div>
                 <p className="font-medium tabular-nums">
@@ -408,7 +408,7 @@ function PickupCard({ order, makerName }: { order: Order; makerName: string }) {
 
   return (
     <Card aria-labelledby="pickup-h">
-      <Card.Header className="flex-row items-start gap-3">
+      <Card.Header className="flex-row items-start gap-2">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-default">
           <MapPin />
         </span>
@@ -420,7 +420,7 @@ function PickupCard({ order, makerName }: { order: Order; makerName: string }) {
             The postal code, a pickup window and your collection code show here
             once your order is ready.
           </Card.Description>
-          <span className="mt-2 flex items-center gap-1.5 text-sm text-muted">
+          <span className="mt-2 flex items-center gap-2 text-sm text-muted">
             <Lock />
             Hidden until ready
           </span>
@@ -442,7 +442,7 @@ function MakerCard({ order, makerName }: { order: Order; makerName: string }) {
           Your Maker
         </Card.Title>
       </Card.Header>
-      <Card.Content className="flex-row items-center gap-3">
+      <Card.Content className="flex-row items-center gap-2">
         <Avatar className="size-11">
           <Avatar.Fallback>{owner.initials}</Avatar.Fallback>
         </Avatar>
@@ -514,14 +514,14 @@ function LinesCard({ order }: { order: Order }) {
       <Card.Content>
         <ul className="flex flex-col divide-y divide-separator">
           {order.lines.map((line) => (
-            <li key={line.id} className="flex flex-col gap-1 py-3 text-sm">
-              <div className="flex items-start justify-between gap-3">
+            <li key={line.id} className="flex flex-col gap-1 py-4 text-sm">
+              <div className="flex items-start justify-between gap-2">
                 <span className="font-medium">{line.name}</span>
                 <span className="font-mono text-muted tabular-nums">
                   ×{line.quantity}
                 </span>
               </div>
-              <span className="flex items-center gap-1.5 text-muted">
+              <span className="flex items-center gap-2 text-muted">
                 <span
                   aria-hidden="true"
                   className="size-3 shrink-0 rounded-full border border-border"

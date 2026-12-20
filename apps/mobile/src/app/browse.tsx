@@ -93,14 +93,14 @@ export default function BrowseScreen() {
           </TagGroup.List>
         </TagGroup>
 
-        <View className="gap-5 px-4">
+        <View className="gap-6 px-4">
           {shown.length === 0 ? (
             <Typography.Paragraph color="muted" className="py-8 text-center">
               No ideas match “{query.trim()}”.
             </Typography.Paragraph>
           ) : null}
           {rows.map((row) => (
-            <View key={row[0].modelId} className="flex-row gap-3">
+            <View key={row[0].modelId} className="flex-row gap-2">
               {row.map(({ model, category: c }) => {
                 const isSaved = saved.has(model.id);
                 return (
@@ -119,7 +119,7 @@ export default function BrowseScreen() {
                       hex={model.hex}
                       size="fill"
                     />
-                    <View className="gap-0.5 px-0.5">
+                    <View className="gap-1 px-1">
                       <Typography
                         type="body-sm"
                         weight="semibold"

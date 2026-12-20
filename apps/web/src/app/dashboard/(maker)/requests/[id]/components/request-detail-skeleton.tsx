@@ -12,9 +12,9 @@ export function RequestDetailSkeleton() {
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <Card className="min-w-0 lg:col-span-2">
-          <Card.Content className="gap-3">
+          <Card.Content className="gap-4">
             {["a", "b", "c", "d"].map((k) => (
-              <div key={k} className="flex items-center gap-3">
+              <div key={k} className="flex items-center gap-2">
                 <Skeleton className="size-9 shrink-0 rounded-lg" />
                 <Skeleton className="h-4 grow rounded" />
               </div>
@@ -23,14 +23,14 @@ export function RequestDetailSkeleton() {
         </Card>
         <div className="flex min-w-0 flex-col gap-6">
           <Card>
-            <Card.Content className="gap-3">
+            <Card.Content className="gap-4">
               <Skeleton className="h-4 w-3/4 rounded" />
               <Skeleton className="h-4 w-2/3 rounded" />
               <Skeleton className="h-4 w-4/5 rounded" />
             </Card.Content>
           </Card>
           <Card>
-            <Card.Content className="gap-3">
+            <Card.Content className="gap-4">
               <Skeleton className="h-10 rounded-xl" />
               <Skeleton className="h-10 rounded-xl" />
             </Card.Content>

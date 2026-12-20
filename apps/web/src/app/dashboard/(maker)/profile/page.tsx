@@ -141,7 +141,7 @@ async function CustomerPreview() {
         </Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className="flex size-11 shrink-0 items-center justify-center rounded-full bg-default font-semibold"
@@ -168,12 +168,12 @@ async function CustomerPreview() {
           </div>
         </dl>
         {profile.printers.length > 0 && (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <p className="text-xs font-medium text-muted">Printers</p>
             {profile.printers.map((printer) => (
               <p
                 key={printer.id}
-                className="flex justify-between gap-3 text-sm"
+                className="flex justify-between gap-2 text-sm"
               >
                 <span className="truncate">
                   {printer.brand} {printer.model}
@@ -185,7 +185,7 @@ async function CustomerPreview() {
             ))}
           </div>
         )}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1">
           <p className="text-xs font-medium text-muted">In stock</p>
           {stocked.length === 0 ? (
             <p className="text-sm text-muted">No filament yet</p>
@@ -193,7 +193,7 @@ async function CustomerPreview() {
             stocked.map((s) => (
               <div
                 key={s.material}
-                className="flex items-center justify-between gap-3 text-sm"
+                className="flex items-center justify-between gap-2 text-sm"
               >
                 <span>
                   {options.materials.find((m) => m.id === s.material)?.name ??

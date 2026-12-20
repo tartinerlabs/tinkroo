@@ -131,7 +131,7 @@ function Row<T extends string>({
     <li>
       <Link
         href={href}
-        className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-default focus-visible:bg-default"
+        className="flex items-center gap-2 px-4 py-4 outline-none hover:bg-default focus-visible:bg-default"
       >
         <span className="flex min-w-0 grow flex-col">{children}</span>
         <ChevronRight className="size-4 shrink-0 text-muted" />

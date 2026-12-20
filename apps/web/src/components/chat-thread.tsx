@@ -107,7 +107,7 @@ export function ChatThread({
         initial="instant"
         className="min-h-0 flex-1"
       >
-        <ChatConversation.Content className="max-w-none gap-3 p-6">
+        <ChatConversation.Content className="max-w-none gap-4 p-6">
           {shown.length === 0 && (
             <p className="my-auto text-center text-sm text-muted">
               {emptyText}
@@ -116,7 +116,7 @@ export function ChatThread({
           {shown.map((m, i) => (
             <div key={m.id} className="contents">
               {i === unreadAt && unreadCount > 0 && (
-                <div className="flex items-center gap-3 text-xs font-medium text-muted">
+                <div className="flex items-center gap-2 text-xs font-medium text-muted">
                   <Separator className="flex-1" />
                   <span className="font-mono tabular-nums">
                     {unreadCount} new
@@ -132,7 +132,7 @@ export function ChatThread({
       </ChatConversation>
 
       {canSend && (
-        <div className="shrink-0 border-t border-separator px-4 pt-3 pb-4">
+        <div className="shrink-0 border-t border-separator px-4 pt-4 pb-4">
           <PromptInput
             layout="inline"
             value={draft}

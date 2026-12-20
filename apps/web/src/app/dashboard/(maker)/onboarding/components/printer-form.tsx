@@ -324,7 +324,7 @@ export function PrinterForm({
 
       <Fieldset>
         <Fieldset.Legend>Build volume</Fieldset.Legend>
-        <Fieldset.Group className="flex flex-row flex-wrap gap-3">
+        <Fieldset.Group className="flex flex-row flex-wrap gap-2">
           {DIMENSIONS.map((label, i) => (
             <NumberField
               key={label}
@@ -403,7 +403,7 @@ export function PrinterForm({
           </RadioGroup>
 
           {multiColour && (
-            <div className="flex flex-row flex-wrap items-start gap-3">
+            <div className="flex flex-row flex-wrap items-start gap-2">
               <Select
                 name="colourSystem"
                 placeholder="Choose one"
@@ -540,7 +540,7 @@ export function PrinterForm({
           </RadioGroup>
 
           <div className="flex flex-col gap-2">
-            <div className="flex flex-row flex-wrap gap-3">
+            <div className="flex flex-row flex-wrap gap-2">
               {(
                 [
                   ["Thinnest layer", layerMin, setLayerMin],

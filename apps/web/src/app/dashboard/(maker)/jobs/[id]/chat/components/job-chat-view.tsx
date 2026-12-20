@@ -36,7 +36,7 @@ export async function JobChatView({
       </Breadcrumbs>
 
       <header className="mb-6 flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-semibold text-2xl">{job.title}</h1>
           <StatusChip status={job.status} />
         </div>
@@ -100,7 +100,7 @@ export async function JobChatView({
           aria-labelledby="chat-heading"
           className="h-192 min-w-0 gap-0 overflow-hidden p-0 lg:col-span-2"
         >
-          <Card.Header className="flex-row items-center gap-3 border-b border-separator px-6 py-3.5">
+          <Card.Header className="flex-row items-center gap-4 border-b border-separator px-6 py-4">
             <Avatar>
               <Avatar.Fallback>{chat.customer.initials}</Avatar.Fallback>
             </Avatar>
@@ -135,13 +135,13 @@ export async function JobChatView({
           />
 
           {!canSend && (
-            <Card.Footer className="flex-wrap gap-x-4 gap-y-1.5 border-t border-separator px-6 pt-3.5 pb-4">
+            <Card.Footer className="flex-wrap gap-x-4 gap-y-1 border-t border-separator px-6 pt-4 pb-4">
               <p className="flex items-center gap-2 font-medium">
                 <Lock aria-hidden className="size-4 shrink-0" />
                 Messages are closed for this order
               </p>
               {chat.state === "read_only" && (
-                <p className="flex flex-wrap items-center gap-1.5 text-sm text-default-soft-foreground">
+                <p className="flex flex-wrap items-center gap-2 text-sm text-default-soft-foreground">
                   {chat.disputeOpen ? (
                     "Your report is open. We keep this chat until it's sorted."
                   ) : (
@@ -174,7 +174,7 @@ function ChatBanner({ job, chat }: { job: Job; chat: JobChat }) {
         ? `${chat.customer.firstName} cancelled this order.`
         : "You released this order.";
     return (
-      <p className="flex shrink-0 items-center justify-center gap-2 border-b border-separator bg-default px-6 py-2.5 text-center text-sm text-default-soft-foreground">
+      <p className="flex shrink-0 items-center justify-center gap-2 border-b border-separator bg-default px-6 py-2 text-center text-sm text-default-soft-foreground">
         <Lock aria-hidden className="size-4 shrink-0" />
         <span>
           {lead}{" "}
@@ -193,7 +193,7 @@ function ChatBanner({ job, chat }: { job: Job; chat: JobChat }) {
   }
   if (chat.state === "deleted") return null;
   return (
-    <p className="flex shrink-0 items-center justify-center gap-1.5 border-b border-separator px-6 py-2 text-center text-sm text-muted">
+    <p className="flex shrink-0 items-center justify-center gap-2 border-b border-separator px-6 py-2 text-center text-sm text-muted">
       <Clock aria-hidden className="size-3.5 shrink-0" />
       {chat.state === "ending" && chat.deletesOn ? (
         <span>
@@ -217,9 +217,9 @@ function SummaryCard({ job }: { job: Job }) {
         </Card.Title>
       </Card.Header>
       <Card.Content className="gap-4">
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-4">
           {job.lines.map((line) => (
-            <li key={line.id} className="flex items-center gap-3">
+            <li key={line.id} className="flex items-center gap-2">
               <span
                 aria-hidden
                 className="size-9 shrink-0 rounded-lg border border-separator"
@@ -309,7 +309,7 @@ function ProgressCard({ job }: { job: Job }) {
             <Num>{job.lines.length}</Num>{" "}
             {job.lines.length === 1 ? "model" : "models"}
           </div>
-          <ul className="flex flex-col gap-1.5 text-sm">
+          <ul className="flex flex-col gap-1 text-sm">
             {job.lines.map((line) => {
               const printed = job.printedLineIds.includes(line.id);
               return (
@@ -360,7 +360,7 @@ function EndedCard({ job, chat }: { job: Job; chat: JobChat }) {
       </Card.Header>
       <Card.Content className="gap-4">
         {!cancelled && job.release && (
-          <div className="flex flex-col gap-0.5 text-sm">
+          <div className="flex flex-col gap-1 text-sm">
             <span className="text-muted">Your reason</span>
             {job.release.reason}
           </div>

@@ -12,7 +12,7 @@ const SECTIONS = [
 export function SiteHeader() {
   return (
     <header className="mg-header sticky top-0 z-40 bg-surface shadow-[0_1px_0_var(--separator)]">
-      <div className="mx-auto flex min-h-[72px] w-full max-w-[1184px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-3 md:px-8">
+      <div className="mx-auto flex min-h-[72px] w-full max-w-[1184px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-6 py-4 md:px-8">
         <a href="#main" className="block">
           <BrandLogo />
         </a>

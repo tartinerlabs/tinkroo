@@ -43,7 +43,7 @@ export function PrintedChecklist({ jobId, lines, printedLineIds }: Props) {
           {lines.length === 1 ? "model" : "models"} done
         </span>
       </legend>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {lines.map((line) => {
           const isSelected = printed.includes(line.id);
           return (
@@ -67,7 +67,7 @@ export function PrintedChecklist({ jobId, lines, printedLineIds }: Props) {
       </div>
       <div aria-live="polite">
         {error && (
-          <Alert status="danger" className="mt-3">
+          <Alert status="danger" className="mt-4">
             <Alert.Indicator />
             <Alert.Content>
               <Alert.Title>{error}</Alert.Title>

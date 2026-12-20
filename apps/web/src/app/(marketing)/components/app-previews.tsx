@@ -50,10 +50,10 @@ const SAVED: {
 /** The app's Saved tab inside a phone frame, for the hero. */
 export function SavedPhone() {
   return (
-    <div className="h-[600px] w-[300px] rounded-[46px] bg-foreground p-2.5 shadow-[0_24px_60px_rgba(28,25,23,0.28)]">
+    <div className="h-[600px] w-[300px] rounded-[46px] bg-foreground p-2 shadow-[0_24px_60px_rgba(28,25,23,0.28)]">
       <div className="relative size-full overflow-hidden rounded-[36px] bg-background leading-[1.3]">
         <span className="absolute top-2.5 left-1/2 h-6 w-[84px] -translate-x-1/2 rounded-full bg-foreground" />
-        <div className="flex flex-col gap-2 px-3 pt-12">
+        <div className="flex flex-col gap-2 px-4 pt-12">
           <div className="flex items-center justify-between">
             <span className="text-2xl font-bold tracking-[-0.02em]">Saved</span>
             <span className="flex size-8 items-center justify-center rounded-full bg-[#ffedd5] text-link">
@@ -63,7 +63,7 @@ export function SavedPhone() {
           <span className="text-[13px] text-muted">
             Models you shared from Printables, MakerWorld or Thingiverse.
           </span>
-          <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-3">
+          <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-4">
             {SAVED.map((m) => (
               <div key={m.name} className="flex flex-col gap-1">
                 <div className="relative aspect-square overflow-hidden rounded-2xl bg-border">
@@ -72,7 +72,7 @@ export function SavedPhone() {
                     className="size-full object-cover"
                   />
                   {m.isNew ? (
-                    <span className="mg-rise absolute top-1.5 left-1.5 rounded-full bg-foreground [--d:1200ms] px-2 py-0.5 text-[13px] font-semibold text-background">
+                    <span className="mg-rise absolute top-1.5 left-1.5 rounded-full bg-foreground [--d:1200ms] px-2 py-1 text-[13px] font-semibold text-background">
                       New
                     </span>
                   ) : null}
@@ -127,7 +127,7 @@ function TabItem({
 /** A cart line, for step 1. */
 export function CartLine() {
   return (
-    <div className="flex w-[224px] rotate-[-2deg] items-center gap-3 rounded-[18px] bg-surface p-2 shadow-[0_1px_2px_rgba(28,25,23,0.08),0_8px_24px_rgba(28,25,23,0.08)]">
+    <div className="flex w-[224px] rotate-[-2deg] items-center gap-2 rounded-[18px] bg-surface p-2 shadow-[0_1px_2px_rgba(28,25,23,0.08),0_8px_24px_rgba(28,25,23,0.08)]">
       <ModelTile model="shelf" className="size-[72px] shrink-0 rounded-xl" />
       <div className="flex min-w-0 flex-col gap-1">
         <span className="text-[15px] font-semibold">Hex wall shelf</span>
@@ -175,11 +175,11 @@ const MAKERS = [
 /** Choose makers, for step 2. */
 export function MakerList() {
   return (
-    <div className="w-[248px] rotate-[1.5deg] rounded-[18px] bg-surface px-3 py-1 shadow-[0_1px_2px_rgba(28,25,23,0.08),0_8px_24px_rgba(28,25,23,0.08)]">
+    <div className="w-[248px] rotate-[1.5deg] rounded-[18px] bg-surface px-4 py-1 shadow-[0_1px_2px_rgba(28,25,23,0.08),0_8px_24px_rgba(28,25,23,0.08)]">
       {MAKERS.map((m, i) => (
         <div
           key={m.name}
-          className={`flex items-center gap-3 py-2 ${i < MAKERS.length - 1 ? "border-b border-separator" : ""}`}
+          className={`flex items-center gap-2 py-2 ${i < MAKERS.length - 1 ? "border-b border-separator" : ""}`}
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-border text-[13px] font-semibold text-default-soft-foreground">
             {m.initials}
@@ -220,7 +220,7 @@ export function ReadyCard() {
   return (
     <div className="flex w-[248px] rotate-[-1.5deg] flex-col gap-1 rounded-[22px] bg-success-soft p-4 shadow-[0_8px_24px_rgba(28,25,23,0.08)]">
       <span className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-success">
+        <span className="flex items-center gap-2 text-[13px] font-semibold text-success">
           <span className="mg-ping size-1.5 rounded-full bg-success" />
           Ready to collect
         </span>
@@ -231,7 +231,7 @@ export function ReadyCard() {
       <span className="text-[15px] leading-snug font-bold">
         Your prints are waiting with Wei Ling
       </span>
-      <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-surface p-3">
+      <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-surface p-4">
         <span className="text-[13px] leading-tight text-muted">
           Show this
           <br />

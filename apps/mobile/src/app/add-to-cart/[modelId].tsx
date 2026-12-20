@@ -136,7 +136,7 @@ export default function AddToCartScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="bg-background"
-        contentContainerClassName="p-4 gap-5"
+        contentContainerClassName="p-4 gap-6"
       >
         <View className="flex-row items-center gap-4">
           <ModelTile image={model.image} hex={colour.hex} size={112} />
@@ -219,12 +219,12 @@ export default function AddToCartScreen() {
           </Typography.Paragraph>
         </View>
 
-        <View className="gap-3">
+        <View className="gap-4">
           <Typography type="body-sm" color="muted">
             Colour · {colour.name}
           </Typography>
           <RadioGroup
-            className="flex-row flex-wrap gap-3"
+            className="flex-row flex-wrap gap-2"
             value={colourId}
             onValueChange={setColourId}
           >
@@ -320,8 +320,8 @@ export default function AddToCartScreen() {
       </ScrollView>
 
       <View
-        className="gap-2 border-t border-border bg-background px-4 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
+        className="gap-2 border-t border-border bg-background px-4 pt-4"
+        style={{ paddingBottom: insets.bottom + 16 }}
       >
         <Typography type="body-xs" color="muted" align="center">
           {model.grams != null && model.minutes != null

@@ -73,9 +73,9 @@ export function PickupForm({
   const areaError = error && askArea && !pickArea ? error : null;
 
   return (
-    <Form onSubmit={submit} className="flex flex-col gap-5">
+    <Form onSubmit={submit} className="flex flex-col gap-6">
       <div className="grid items-start gap-6 md:grid-cols-2">
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           <TextField
             name="postalCode"
             autoComplete="postal-code"

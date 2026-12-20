@@ -21,8 +21,8 @@ export default function HowToShareScreen() {
 
   return (
     <View
-      className="gap-5 bg-background px-4 pt-8"
-      style={{ paddingBottom: insets.bottom + 12 }}
+      className="gap-6 bg-background px-4 pt-8"
+      style={{ paddingBottom: insets.bottom + 16 }}
     >
       <Typography.Heading type="h3" accessibilityRole="header">
         How to add models

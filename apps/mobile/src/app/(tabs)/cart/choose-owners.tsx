@@ -8,12 +8,7 @@ import {
 import { ModelTile } from "@mobile/components/model-tile";
 import { colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
 import { toOwner } from "@mobile/data/orders";
-import {
-  sizeMm,
-  useCart,
-  useOrders,
-  useProfile,
-} from "@mobile/data/store";
+import { sizeMm, useCart, useOrders, useProfile } from "@mobile/data/store";
 import type { Material, Owner } from "@mobile/data/types";
 import {
   requestNotifications,
@@ -298,7 +293,7 @@ export default function ChooseOwnersScreen() {
     return (
       <View
         className="flex-1 bg-background"
-        style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 12 }}
+        style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 16 }}
       >
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
         <ScrollView contentContainerClassName="w-full max-w-2xl self-center flex-grow justify-center gap-4 p-4">
@@ -337,14 +332,14 @@ export default function ChooseOwnersScreen() {
 
           {canAsk || isDenied ? (
             <Card accessibilityLabel="Notifications">
-              <Card.Body className="flex-row items-start gap-3">
+              <Card.Body className="flex-row items-start gap-2">
                 <SymbolView
                   name={{ ios: "bell", android: "notifications" }}
                   size={20}
                   tintColor={foreground}
                   accessible={false}
                 />
-                <View className="flex-1 gap-0.5">
+                <View className="flex-1 gap-1">
                   <Typography weight="semibold">
                     Know when a maker accepts
                   </Typography>
@@ -386,7 +381,7 @@ export default function ChooseOwnersScreen() {
           ) : null}
         </ScrollView>
 
-        <View className="w-full max-w-2xl self-center gap-1 px-4 pt-3">
+        <View className="w-full max-w-2xl self-center gap-1 px-4 pt-4">
           <Host
             matchContents={{ vertical: true }}
             seedColor={accent}
@@ -806,8 +801,8 @@ export default function ChooseOwnersScreen() {
 
         {order ? (
           <Card accessibilityLabel="Order summary">
-            <Card.Body className="gap-3">
-              <View className="flex-row items-center gap-3">
+            <Card.Body className="gap-4">
+              <View className="flex-row items-center gap-2">
                 <ModelTile
                   image={items[0]?.image}
                   hex={items[0]?.hex ?? colours[0].hex}
@@ -846,7 +841,7 @@ export default function ChooseOwnersScreen() {
           </Card>
         ) : null}
 
-        <View className="gap-3">
+        <View className="gap-4">
           {order ? (
             <View className="gap-1">
               <Typography.Heading type="h5">
@@ -955,8 +950,8 @@ export default function ChooseOwnersScreen() {
       </ScrollView>
 
       <View
-        className="border-t border-border bg-background px-4 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
+        className="border-t border-border bg-background px-4 pt-4"
+        style={{ paddingBottom: insets.bottom + 16 }}
       >
         <Host
           matchContents={{ vertical: true }}

@@ -20,7 +20,7 @@ export function AcceptedBanner({
 
   return (
     <Card role="status" aria-label="Accepted and cleared" className="gap-4">
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-wrap items-start gap-2">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
           <Check aria-hidden="true" className="size-4" />
         </span>
@@ -68,7 +68,7 @@ export function AcceptedBanner({
           <h3 className="mb-2 font-medium text-muted text-sm">In this order</h3>
           <ul className="flex flex-col gap-2">
             {job.lines.map((line) => (
-              <li key={line.id} className="flex items-center gap-2.5">
+              <li key={line.id} className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
                   className="size-8 shrink-0 rounded-lg border border-border"
@@ -90,7 +90,7 @@ export function AcceptedBanner({
 
         <section>
           <h3 className="mb-2 font-medium text-muted text-sm">What changed</h3>
-          <ul className="flex flex-col gap-2.5 text-muted [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted">
+          <ul className="flex flex-col gap-2 text-muted [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted">
             <li className="flex items-start gap-2">
               <User aria-hidden="true" />
               <span>
@@ -131,13 +131,13 @@ export function AcceptedBanner({
 
         <section>
           <h3 className="mb-2 font-medium text-muted text-sm">Next steps</h3>
-          <ol className="flex flex-col gap-2.5 text-muted">
+          <ol className="flex flex-col gap-2 text-muted">
             {[
               `Print ${job.pieces === 1 ? "the piece" : `all ${plural(job.pieces, "piece")}`}. Tick each model off in the job as you go.`,
               "Mark the order Ready only when everything is done.",
               `Hand over all pieces together. ${customer.name} shows one 4-digit collection code.`,
             ].map((step, i) => (
-              <li key={step} className="flex items-start gap-2.5">
+              <li key={step} className="flex items-start gap-2">
                 <span className="flex size-5.5 shrink-0 items-center justify-center rounded-full bg-default font-mono text-foreground text-xs tabular-nums">
                   {i + 1}
                 </span>

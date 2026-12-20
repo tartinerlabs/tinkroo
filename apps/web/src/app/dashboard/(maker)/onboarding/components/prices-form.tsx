@@ -217,7 +217,7 @@ export function PricesForm({ materials, prices, next }: Props) {
           One price for many copies of the same model. Leave empty if you don't
           offer one.
         </Description>
-        <Fieldset.Group className="flex flex-row flex-wrap items-start gap-3">
+        <Fieldset.Group className="flex flex-row flex-wrap items-start gap-2">
           <NumberField
             name="bulkPieces"
             value={values.bulkPieces}
@@ -257,7 +257,7 @@ export function PricesForm({ materials, prices, next }: Props) {
         )}
       </Fieldset>
 
-      <div className="flex flex-col gap-2 rounded-xl bg-default-soft px-4 py-3 text-sm text-default-soft-foreground">
+      <div className="flex flex-col gap-2 rounded-xl bg-default-soft px-4 py-4 text-sm text-default-soft-foreground">
         <p className="font-semibold">Not set here yet</p>
         <p>
           <span className="font-medium">

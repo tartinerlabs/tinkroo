@@ -171,7 +171,7 @@ export default function NotificationsScreen() {
                       className={`size-2 rounded-full ${item.read ? "bg-transparent" : "bg-link"}`}
                     />
                   </ListGroup.ItemPrefix>
-                  <ListGroup.ItemContent className="gap-0.5">
+                  <ListGroup.ItemContent className="gap-1">
                     <ListGroup.ItemDescription className="font-mono text-xs">
                       {item.code}
                     </ListGroup.ItemDescription>
@@ -181,7 +181,7 @@ export default function NotificationsScreen() {
                       {item.text}
                     </ListGroup.ItemTitle>
                   </ListGroup.ItemContent>
-                  <ListGroup.ItemSuffix className="self-start pt-0.5">
+                  <ListGroup.ItemSuffix className="self-start pt-1">
                     <Typography type="body-xs" color="muted">
                       {time}
                     </Typography>
@@ -198,7 +198,7 @@ export default function NotificationsScreen() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       className="bg-background"
-      contentContainerClassName="w-full max-w-2xl self-center p-4 gap-5"
+      contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
     >
       {section("Today", today)}
       {section("Earlier", earlier)}

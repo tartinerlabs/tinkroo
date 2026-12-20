@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     "Save a model from Printables, MakerWorld or Thingiverse, send it to up to three Makers nearby, and collect the print with a 4-digit code. Join the waitlist.",
 };
 
-const WRAP = "mx-auto w-full max-w-[1184px] px-5 md:px-8";
+const WRAP = "mx-auto w-full max-w-[1184px] px-6 md:px-8";
 const SECTION = "py-16 md:py-24";
 const H2 =
   "text-[clamp(2rem,3.2vw,2.5rem)] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance";
@@ -217,7 +217,7 @@ export default function MarketingPage() {
                 part with a 4-digit code. You don't need a printer, or to know
                 how one works.
               </p>
-              <div className="mg-rise flex flex-wrap items-center gap-x-8 gap-y-3 [--d:580ms]">
+              <div className="mg-rise flex flex-wrap items-center gap-x-8 gap-y-4 [--d:580ms]">
                 <a
                   href="#waitlist"
                   className={`${buttonVariants({ size: "lg" })} h-13 px-8 text-[1.0625rem] font-semibold md:h-13`}
@@ -311,7 +311,7 @@ export default function MarketingPage() {
                     {step.preview}
                   </div>
                   <div className="flex flex-col gap-2 px-2">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
                         className="mg-pop flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-[15px] font-bold text-background"
@@ -328,7 +328,7 @@ export default function MarketingPage() {
                 </li>
               ))}
             </ol>
-            <div className="mg-reveal flex flex-col gap-3">
+            <div className="mg-reveal flex flex-col gap-4">
               <h3 className="text-[1.0625rem] font-semibold">
                 Every order shows where it is
               </h3>
@@ -343,7 +343,7 @@ export default function MarketingPage() {
                     style={{ "--i": i } as CSSProperties}
                   >
                     <Chip
-                      className={`mg-step px-3 py-1 text-[15px] font-semibold ${"className" in s ? s.className : ""}`}
+                      className={`mg-step px-4 py-1 text-[15px] font-semibold ${"className" in s ? s.className : ""}`}
                       color={s.color}
                       variant="soft"
                     >
@@ -408,7 +408,7 @@ export default function MarketingPage() {
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
                 <a
                   href={`#${MAKER_ANCHOR}`}
                   className={`${buttonVariants({ size: "lg" })} h-13 px-8 text-[1.0625rem] font-semibold md:h-13`}
@@ -448,7 +448,7 @@ export default function MarketingPage() {
           className={`${SECTION} scroll-mt-24 border-y border-separator bg-surface`}
         >
           <div className={`${WRAP} flex flex-col gap-12`}>
-            <div className="mg-reveal-kids flex max-w-[760px] flex-col gap-3">
+            <div className="mg-reveal-kids flex max-w-[760px] flex-col gap-4">
               <h2 id="privacy-h" className={H2}>
                 No street addresses. Ever.
               </h2>
@@ -514,7 +514,7 @@ export default function MarketingPage() {
               </table>
             </div>
             <ul className="mg-reveal grid gap-x-8 gap-y-4 md:grid-cols-2">
-              <li className="flex items-start gap-3">
+              <li className="flex items-start gap-2">
                 <Tag
                   aria-hidden="true"
                   className="mg-pop size-[22px] shrink-0"
@@ -527,7 +527,7 @@ export default function MarketingPage() {
                   Your Maker confirms it before printing. Nothing is paid now.
                 </span>
               </li>
-              <li className="flex items-start gap-3">
+              <li className="flex items-start gap-2">
                 <MessageCircle
                   aria-hidden="true"
                   className="mg-pop size-[22px] shrink-0"
@@ -562,7 +562,7 @@ export default function MarketingPage() {
                   key={f.q}
                   className="group border-b border-separator last:border-b-0"
                 >
-                  <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[1.0625rem] font-semibold [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[1.0625rem] font-semibold [&::-webkit-details-marker]:hidden">
                     <span className="underline-offset-4 group-hover:underline">
                       {f.q}
                     </span>
@@ -597,24 +597,24 @@ export default function MarketingPage() {
                 Tell us which side you're on and where to reach you. It opens in
                 Singapore first.
               </p>
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-4">
                 <h3 className="text-[1.0625rem] font-semibold">
                   After you join
                 </h3>
-                <ol className="flex flex-col gap-3">
+                <ol className="flex flex-col gap-4">
                   {[
                     `We email you when ${brand.name} opens near you.`,
                     "Customers get a link to the app for iOS or Android.",
                     "Makers get a link to the Maker website to add a printer, filament and pickup postal code.",
                   ].map((text, i) => (
-                    <li key={text} className="flex items-start gap-3">
+                    <li key={text} className="flex items-start gap-2">
                       <span
                         aria-hidden="true"
                         className="mg-pop flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-[15px] font-bold text-background"
                       >
                         {i + 1}
                       </span>
-                      <span className="pt-0.5">{text}</span>
+                      <span className="pt-1">{text}</span>
                     </li>
                   ))}
                 </ol>
@@ -671,11 +671,11 @@ function PrivacyRow({
     <tr className="mg-reveal border-t border-separator max-md:block max-md:border-t-0 max-md:py-4">
       <th
         scope="row"
-        className="p-6 align-top font-bold max-md:block max-md:px-5 max-md:py-2"
+        className="p-6 align-top font-bold max-md:block max-md:px-6 max-md:py-2"
       >
         {who}
       </th>
-      <td className="p-6 align-top text-muted max-md:block max-md:px-5 max-md:py-2">
+      <td className="p-6 align-top text-muted max-md:block max-md:px-6 max-md:py-2">
         <span
           aria-hidden="true"
           className="mb-1 block text-[13px] font-semibold md:hidden"
@@ -684,7 +684,7 @@ function PrivacyRow({
         </span>
         {before}
       </td>
-      <td className="p-6 align-top text-muted max-md:block max-md:px-5 max-md:py-2">
+      <td className="p-6 align-top text-muted max-md:block max-md:px-6 max-md:py-2">
         <span
           aria-hidden="true"
           className="mb-1 block text-[13px] font-semibold md:hidden"

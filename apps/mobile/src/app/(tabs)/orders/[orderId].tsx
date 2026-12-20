@@ -390,7 +390,7 @@ export default function OrderDetailScreen() {
         ) : null}
 
         {awaiting ? (
-          <View className="gap-1.5">
+          <View className="gap-1">
             <View className="items-start">
               <StatusChip status={order.status} awaitingPayment />
             </View>
@@ -403,9 +403,9 @@ export default function OrderDetailScreen() {
         ) : null}
 
         {inProgress ? (
-          <View className="gap-1.5">
+          <View className="gap-1">
             {order.payment ? (
-              <View className="flex-row items-center gap-1.5">
+              <View className="flex-row items-center gap-2">
                 <SymbolView
                   name="checkmark.circle.fill"
                   size={16}
@@ -439,7 +439,7 @@ export default function OrderDetailScreen() {
         ) : null}
 
         {ready && owner ? (
-          <View className="gap-1.5">
+          <View className="gap-1">
             <View className="items-start">
               <StatusChip status={order.status} />
             </View>
@@ -453,7 +453,7 @@ export default function OrderDetailScreen() {
             ) : null}
             {order.pickup?.collectionCode ? (
               <Card className="mt-2">
-                <Card.Body className="flex-row items-center justify-between gap-3">
+                <Card.Body className="flex-row items-center justify-between gap-2">
                   <Typography type="body-sm" color="muted" className="flex-1">
                     Show this pickup code
                   </Typography>
@@ -706,7 +706,7 @@ export default function OrderDetailScreen() {
                 </ListGroup.ItemSuffix>
               </ListGroup.Item>
             </ListGroup>
-            <View className="flex-row gap-2.5 px-1">
+            <View className="flex-row gap-2 px-1">
               <SymbolView
                 name="checkmark.shield"
                 size={18}
@@ -873,7 +873,7 @@ export default function OrderDetailScreen() {
                     </ListGroup.ItemTitle>
                   </ListGroup.ItemContent>
                   <ListGroup.ItemSuffix>
-                    <View className="flex-row items-center gap-0.5">
+                    <View className="flex-row items-center gap-1">
                       <Typography weight="medium" className="text-link">
                         Open in Maps
                       </Typography>
@@ -933,7 +933,7 @@ export default function OrderDetailScreen() {
                   </>
                 ) : null}
                 <Separator className="mx-4" />
-                <View className="px-4 py-3">
+                <View className="px-4 py-4">
                   <Typography.Paragraph type="body-sm" color="muted">
                     Agree the exact spot and time in chat. {ownerFirstName}{" "}
                     never sees your address.
@@ -1018,7 +1018,7 @@ export default function OrderDetailScreen() {
             {order.price.note ? (
               <>
                 <Separator className="mx-4" />
-                <View className="gap-1 px-4 py-3">
+                <View className="gap-1 px-4 py-4">
                   <Typography type="body-sm" color="muted">
                     Note from {ownerFirstName ?? "the maker"}
                   </Typography>
@@ -1067,7 +1067,7 @@ export default function OrderDetailScreen() {
         ) : null}
 
         {collected && owner ? (
-          <View className="gap-3">
+          <View className="gap-4">
             <Typography type="body-sm" color="muted" className="px-1">
               Printed by {owner.name}, {owner.area}
               {order.rating
@@ -1118,8 +1118,8 @@ export default function OrderDetailScreen() {
 
       {footer ? (
         <View
-          className="border-t border-border bg-background px-4 pt-3"
-          style={{ paddingBottom: insets.bottom + 12 }}
+          className="border-t border-border bg-background px-4 pt-4"
+          style={{ paddingBottom: insets.bottom + 16 }}
         >
           <View className="w-full max-w-2xl self-center">{footer}</View>
         </View>

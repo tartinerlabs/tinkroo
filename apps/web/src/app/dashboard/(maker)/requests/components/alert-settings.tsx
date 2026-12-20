@@ -67,19 +67,19 @@ export function AlertSettings({
   }
 
   return (
-    <section aria-labelledby="alerts-h" className="flex flex-col gap-3">
+    <section aria-labelledby="alerts-h" className="flex flex-col gap-4">
       <div>
         <h3 id="alerts-h" className="font-semibold">
           How you'll hear about new requests
         </h3>
-        <p className="mt-0.5 text-muted text-sm">
+        <p className="mt-1 text-muted text-sm">
           Requests expire after{" "}
           <span className="font-mono tabular-nums">24</span> hours, so we tell
           you as soon as one arrives. Only about requests and your jobs.
         </p>
       </div>
       <ul className="flex flex-col">
-        <li className="flex items-center gap-3 border-t border-separator py-3">
+        <li className="flex items-center gap-2 border-t border-separator py-4">
           <Mail aria-hidden="true" className="size-5 shrink-0 text-muted" />
           <div className="min-w-0 flex-1">
             <div id="alerts-email" className="text-sm font-medium">
@@ -101,7 +101,7 @@ export function AlertSettings({
             </Switch.Content>
           </Switch>
         </li>
-        <li className="flex items-center gap-3 border-t border-separator py-3">
+        <li className="flex items-center gap-2 border-t border-separator py-4">
           {permission === "granted" ? (
             <Bell aria-hidden="true" className="size-5 shrink-0 text-muted" />
           ) : (
@@ -155,7 +155,7 @@ export function AlertsBar({ emailAlerts }: { emailAlerts: boolean }) {
       <Alert.Content>
         <Alert.Description>{text}</Alert.Description>
       </Alert.Content>
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2">
         {permission === "default" && (
           <Button size="sm" variant="outline" onPress={turnOn}>
             Turn on

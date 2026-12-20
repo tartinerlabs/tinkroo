@@ -169,9 +169,9 @@ function EndedCard({ job }: { job: Job }) {
             : "Stop printing. The order is closed and nothing is handed over."}
         </Card.Description>
       </Card.Header>
-      <Card.Content className="gap-3.5">
+      <Card.Content className="gap-4">
         {isReleased && job.release && (
-          <div className="flex flex-col gap-0.5 text-sm">
+          <div className="flex flex-col gap-1 text-sm">
             <span className="text-muted">Your reason</span>
             {job.release.reason}
           </div>
@@ -222,7 +222,7 @@ export async function JobDetail({
       </Breadcrumbs>
 
       <header className="mb-6 flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-semibold text-2xl">{job.title}</h1>
           <StatusChip status={job.status} />
         </div>

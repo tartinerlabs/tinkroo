@@ -9,7 +9,7 @@ export function JobGroupsSkeleton() {
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder
           key={group}
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-4"
         >
           <Skeleton className="h-5 w-40 rounded-md" />
           <Card className="gap-4">
@@ -17,7 +17,7 @@ export function JobGroupsSkeleton() {
               <div
                 // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder
                 key={row}
-                className="flex items-center gap-3"
+                className="flex items-center gap-2"
               >
                 <Skeleton className="size-10 shrink-0 rounded-xl" />
                 <div className="flex-1 space-y-2">

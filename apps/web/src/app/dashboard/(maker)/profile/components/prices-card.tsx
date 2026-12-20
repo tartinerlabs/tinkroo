@@ -63,11 +63,11 @@ export function PricesCard({ prices, materials }: Props) {
           </Link>
         )}
       </Card.Header>
-      <Card.Content className="gap-3.5">
+      <Card.Content className="gap-4">
         {prices ? (
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
             {rows.map((r) => (
-              <div key={r.label} className="flex flex-col gap-0.5">
+              <div key={r.label} className="flex flex-col gap-1">
                 <dt className="text-muted text-sm">{r.label}</dt>
                 <dd className="font-mono font-medium tabular-nums">
                   {r.value}

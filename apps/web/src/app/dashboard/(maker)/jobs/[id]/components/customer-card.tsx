@@ -16,7 +16,7 @@ export function CustomerCard({ job }: { job: Job }) {
     <Card
       role="region"
       aria-label="Customer"
-      className="flex-row flex-wrap items-center gap-3"
+      className="flex-row flex-wrap items-center gap-2"
     >
       <Avatar>
         <Avatar.Fallback>{customer.initials}</Avatar.Fallback>

@@ -7,7 +7,7 @@ export function RequestsSkeleton() {
       <p className="sr-only">Loading requests</p>
       <Card aria-hidden="true" className="gap-4">
         {["a", "b", "c", "d"].map((k) => (
-          <div key={k} className="flex items-center gap-3">
+          <div key={k} className="flex items-center gap-2">
             <Skeleton className="size-10 shrink-0 rounded-xl" />
             <div className="grow space-y-2">
               <Skeleton className="h-4 w-2/5 rounded" />

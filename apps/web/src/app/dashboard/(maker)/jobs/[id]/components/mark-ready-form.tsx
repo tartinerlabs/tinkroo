@@ -94,7 +94,7 @@ export function MarkReadyForm({
             </ListBox>
           </Select.Popover>
         </Select>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1">
           <Button
             fullWidth
             isDisabled={!pickupWindow || modelsLeft > 0}

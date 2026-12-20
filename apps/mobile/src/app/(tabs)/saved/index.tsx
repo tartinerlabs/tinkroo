@@ -99,7 +99,7 @@ export default function SavedScreen() {
         ) : (
           <View className="gap-4">
             {rows.map((row) => (
-              <View key={row[0].id} className="flex-row gap-3">
+              <View key={row[0].id} className="flex-row gap-2">
                 {row.map((model) => {
                   const isInCart = inCart.has(model.id);
                   return (
@@ -124,7 +124,7 @@ export default function SavedScreen() {
                             size="fill"
                             kind={model.url ? "link" : "file"}
                           />
-                          <View className="gap-0.5 px-0.5">
+                          <View className="gap-1 px-1">
                             <Typography type="body-sm" weight="semibold">
                               {model.name}
                             </Typography>

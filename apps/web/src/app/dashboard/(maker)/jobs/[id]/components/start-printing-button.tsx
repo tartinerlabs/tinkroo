@@ -43,7 +43,7 @@ export function StartPrintingButton({ jobId }: { jobId: string }) {
       </Button>
       <div aria-live="polite">
         {error && (
-          <Alert status="danger" className="mt-3">
+          <Alert status="danger" className="mt-4">
             <Alert.Indicator />
             <Alert.Content>
               <Alert.Title>{error}</Alert.Title>

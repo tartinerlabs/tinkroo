@@ -24,7 +24,7 @@ export function PayoutsStep({
   // Stripe's form starts from "About you", so that comes first
   if (!state.profile)
     return (
-      <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col items-start gap-4">
         <p className="text-muted text-sm">
           Add your details first. We use your name and phone to start your
           payouts form.
@@ -57,7 +57,7 @@ export function PayoutsStep({
         ];
 
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex flex-col items-start gap-4">
       {error && (
         <Alert status="danger">
           <Alert.Indicator />

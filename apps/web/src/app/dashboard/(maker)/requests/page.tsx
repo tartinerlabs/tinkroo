@@ -33,7 +33,7 @@ export default function RequestsPage({
 }: PageProps<"/dashboard/requests">) {
   return (
     <div className="flex flex-col gap-6 pt-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-semibold text-2xl">Requests</h1>
           <p className="text-muted text-sm">
@@ -112,16 +112,16 @@ async function SetupSummary() {
   ];
   return (
     <Card>
-      <Card.Header className="flex-row items-center justify-between gap-3">
+      <Card.Header className="flex-row items-center justify-between gap-2">
         <Card.Title>You get requests for</Card.Title>
         <Link href="/dashboard/profile" className="text-sm">
           Edit
         </Link>
       </Card.Header>
       <Card.Content>
-        <dl className="flex flex-col gap-3 text-sm">
+        <dl className="flex flex-col gap-4 text-sm">
           {rows.map(([label, value]) => (
-            <div key={label} className="flex flex-col gap-0.5">
+            <div key={label} className="flex flex-col gap-1">
               <dt className="text-muted">{label}</dt>
               <dd>{value}</dd>
             </div>
@@ -142,7 +142,7 @@ async function AcceptingStatus() {
       </Chip>
     );
   return (
-    <span className="flex items-center gap-3">
+    <span className="flex items-center gap-2">
       <Chip variant="soft">Not accepting requests</Chip>
       <Link href={canGoLive ? "/dashboard/profile" : "/dashboard/onboarding"}>
         {canGoLive ? "Turn on" : "Finish setup"}

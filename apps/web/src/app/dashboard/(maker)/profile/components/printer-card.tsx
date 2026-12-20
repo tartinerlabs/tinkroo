@@ -14,9 +14,9 @@ export function PrinterCard({ printers, printsDone }: Props) {
           which only Tinkroo sees.
         </Card.Description>
       </Card.Header>
-      <Card.Content className="gap-3.5">
+      <Card.Content className="gap-4">
         <PrintersList printers={printers} fromProfile />
-        <dl className="flex flex-col gap-0.5">
+        <dl className="flex flex-col gap-1">
           <dt className="text-muted text-sm">Prints done</dt>
           <dd className="font-medium font-mono tabular-nums">{printsDone}</dd>
         </dl>

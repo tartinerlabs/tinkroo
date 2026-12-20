@@ -130,7 +130,7 @@ function steps(order: Order): Step[] {
               Started <Num>{formatDateTime(printingAt)}</Num>
             </p>
           ) : null}
-          <p className="mt-0.5 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted">
             {owner ?? "The Maker"} marks it ready when it's done.
           </p>
         </>

@@ -51,7 +51,7 @@ async function OrderChat({
         aria-labelledby="chat-heading"
         className="h-192 max-w-3xl min-w-0 gap-0 overflow-hidden p-0"
       >
-        <Card.Header className="flex-row items-center gap-3 border-b border-separator px-6 py-3.5">
+        <Card.Header className="flex-row items-center gap-4 border-b border-separator px-6 py-4">
           <Avatar>
             <Avatar.Fallback>{owner.initials}</Avatar.Fallback>
           </Avatar>

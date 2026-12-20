@@ -60,7 +60,7 @@ const MAKER_ANCHOR = "become-maker";
 const STEP = "text-[13px] font-semibold text-muted";
 const STEP_TITLE = "text-[1.1875rem] font-bold";
 const NOTE =
-  "rounded-xl bg-default px-4 py-3 text-[15px] text-default-soft-foreground";
+  "rounded-xl bg-default px-4 py-4 text-[15px] text-default-soft-foreground";
 const TEXT_BUTTON =
   "min-h-11 cursor-pointer text-[1.0625rem] font-semibold text-link underline underline-offset-4 hover:text-[#9a3412]";
 const FIELD_INPUT = "h-12 text-[1.0625rem]";
@@ -204,8 +204,8 @@ export function Waitlist() {
           aria-busy={isPending}
           className="flex flex-col gap-6"
         >
-          <fieldset className="flex min-w-0 flex-col gap-3">
-            <legend className="mb-3 flex flex-col gap-1">
+          <fieldset className="flex min-w-0 flex-col gap-4">
+            <legend className="mb-4 flex flex-col gap-1">
               <span aria-hidden="true" className={STEP}>
                 Step 1 of 2
               </span>
@@ -214,7 +214,7 @@ export function Waitlist() {
                 Which side are you on?
               </span>
             </legend>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(208px,100%),1fr))] gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(208px,100%),1fr))] gap-4">
               {ROLES.map((r) => {
                 const checked = role === r.value;
                 return (
@@ -394,7 +394,7 @@ export function Waitlist() {
                   You're already on the list. This updates your details.
                 </p>
               ) : null}
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-4">
                 {saveError ? (
                   <p role="alert" className="font-medium text-danger">
                     {saveError}
@@ -490,8 +490,8 @@ function Success({
   ];
   return (
     <div className="mg-enter flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <span className="flex items-center gap-3 text-[15px] font-semibold text-success">
+      <div className="flex flex-col gap-4">
+        <span className="flex items-center gap-2 text-[15px] font-semibold text-success">
           <span
             aria-hidden="true"
             className="mg-pop-in flex size-8 items-center justify-center rounded-full bg-success-soft"
@@ -516,7 +516,7 @@ function Success({
         {rows.map((r) => (
           <div
             key={r.label}
-            className="grid grid-cols-[128px_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-separator px-4 py-3 last:border-b-0"
+            className="grid grid-cols-[128px_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-separator px-4 py-4 last:border-b-0"
           >
             <dt className="text-[15px] text-muted">{r.label}</dt>
             <dd className="[overflow-wrap:anywhere]">{r.value}</dd>

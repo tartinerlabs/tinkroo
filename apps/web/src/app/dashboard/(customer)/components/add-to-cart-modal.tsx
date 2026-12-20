@@ -85,7 +85,7 @@ export function AddToCartModal({
       <Modal.Container size="md" scroll="inside">
         <Modal.Dialog>
           <Modal.CloseTrigger />
-          <Modal.Header className="flex-row items-center gap-3">
+          <Modal.Header className="flex-row items-center gap-2">
             <ModelTile model={model} className="size-12" />
             <div className="min-w-0">
               <Modal.Heading className="truncate">{model.name}</Modal.Heading>
@@ -119,7 +119,7 @@ export function AddToCartModal({
               ))}
             </RadioButtonGroup>
 
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               <div>
                 <span id="colour-label" className="text-sm font-semibold">
                   Colour

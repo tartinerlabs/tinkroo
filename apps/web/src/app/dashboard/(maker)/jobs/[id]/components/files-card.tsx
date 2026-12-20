@@ -23,7 +23,7 @@ export function FilesCard({
   );
   return (
     <Card role="region" aria-labelledby="files-heading">
-      <Card.Header className="flex-row items-center justify-between gap-3">
+      <Card.Header className="flex-row items-center justify-between gap-2">
         <Card.Title id="files-heading">
           {files.length > 0 && (
             <>
@@ -53,7 +53,7 @@ export function FilesCard({
       <Card.Content className="gap-2">
         <ul className="flex flex-col divide-y divide-separator">
           {files.map((f) => (
-            <li key={f.name} className="flex items-center gap-3 py-2">
+            <li key={f.name} className="flex items-center gap-2 py-2">
               <FileIcon
                 aria-hidden="true"
                 className="size-4 shrink-0 text-muted"
@@ -81,7 +81,7 @@ export function FilesCard({
             </li>
           ))}
           {linked.map((l) => (
-            <li key={l.id} className="flex items-center gap-3 py-2">
+            <li key={l.id} className="flex items-center gap-2 py-2">
               <LinkIcon
                 aria-hidden="true"
                 className="size-4 shrink-0 text-muted"

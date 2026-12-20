@@ -333,14 +333,14 @@ function MakerList({
               {makers.eligible.map((maker) => {
                 const isSelected = chosen.includes(maker.id);
                 return (
-                  <li key={maker.id} className="flex items-center gap-3 p-4">
+                  <li key={maker.id} className="flex items-center gap-2 p-4">
                     <Checkbox
                       isSelected={isSelected}
                       isDisabled={!isSelected && chosen.length >= max}
                       onChange={(on) => toggle(maker.id, on)}
                       className="min-w-0 grow"
                     >
-                      <Checkbox.Content className="w-full items-center gap-3">
+                      <Checkbox.Content className="w-full items-center gap-4">
                         <Checkbox.Control>
                           <Checkbox.Indicator />
                         </Checkbox.Control>
@@ -417,7 +417,7 @@ function MakerList({
           </p>
           <p>They see your area, not your address or name, until then.</p>
         </Card.Content>
-        <Card.Footer className="flex-col gap-3">
+        <Card.Footer className="flex-col gap-4">
           <div aria-live="polite" className="w-full empty:hidden">
             {error ? (
               <Alert status="danger">
@@ -486,13 +486,13 @@ function MakerProfileModal({
       <Modal.Container size="md" scroll="inside">
         <Modal.Dialog>
           <Modal.CloseTrigger />
-          <Modal.Header className="flex-row items-center gap-3">
+          <Modal.Header className="flex-row items-center gap-2">
             <Avatar size="lg">
               <Avatar.Fallback>{maker.initials}</Avatar.Fallback>
             </Avatar>
             <Modal.Heading>{maker.displayName}</Modal.Heading>
           </Modal.Header>
-          <Modal.Body className="flex flex-col gap-5 text-sm">
+          <Modal.Body className="flex flex-col gap-6 text-sm">
             <dl className="grid grid-cols-2 gap-y-2">
               {rows.map(([label, value]) => (
                 <div key={label} className="contents">
@@ -508,7 +508,7 @@ function MakerProfileModal({
                   {maker.printers.map((p) => (
                     <li
                       key={`${p.brand}-${p.model}`}
-                      className="flex justify-between gap-3"
+                      className="flex justify-between gap-2"
                     >
                       <span>
                         {p.brand} {p.model}
@@ -526,11 +526,11 @@ function MakerProfileModal({
                 <h3 className="font-medium">In stock</h3>
                 <ul className="flex flex-col gap-2">
                   {maker.stock.map((s) => (
-                    <li key={s.material} className="flex items-center gap-3">
+                    <li key={s.material} className="flex items-center gap-2">
                       <span className="w-14 shrink-0">
                         {MATERIAL_NAME[s.material]}
                       </span>
-                      <span className="flex flex-wrap gap-1.5">
+                      <span className="flex flex-wrap gap-2">
                         {s.colours.map((c) => (
                           <span
                             key={c.id}

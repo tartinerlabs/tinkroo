@@ -45,7 +45,7 @@ export function SavedView({
 
   return (
     <div className="flex flex-col gap-6 pt-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-semibold text-2xl">Saved</h1>
           <p className="text-muted text-sm">
@@ -137,7 +137,7 @@ function SavedCard({
   };
 
   return (
-    <Card className="h-full gap-3 p-3">
+    <Card className="h-full gap-4 p-4">
       <ModelTile model={model} className="aspect-square w-full" />
       <div className="flex items-start gap-2 px-1">
         <div className="flex min-w-0 grow flex-col">

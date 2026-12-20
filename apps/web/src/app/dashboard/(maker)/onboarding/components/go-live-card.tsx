@@ -49,7 +49,7 @@ export function GoLiveCard({
 
   return (
     <Card>
-      <section aria-labelledby="live-h" className="flex flex-col gap-3">
+      <section aria-labelledby="live-h" className="flex flex-col gap-4">
         <div className="flex items-center gap-4">
           <div className="min-w-0 flex-1">
             <h2 id="live-h" className="font-semibold text-lg">
@@ -87,7 +87,7 @@ export function GoLiveCard({
         )}
       </section>
       {emailAlerts !== null && (
-        <div className="mt-5 border-t border-separator pt-5">
+        <div className="mt-6 border-t border-separator pt-6">
           <AlertSettings
             emailAlerts={emailAlerts}
             footnote="Turn on opens your browser's permission prompt. Change either one any time in Profile."

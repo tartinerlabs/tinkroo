@@ -74,9 +74,9 @@ export default function ReportScreen() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         className="flex-1"
-        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-5"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
       >
-        <View className="gap-1.5">
+        <View className="gap-1">
           <Typography
             type="body-xs"
             color="muted"
@@ -93,7 +93,7 @@ export default function ReportScreen() {
               {reasons.map((r, index) => (
                 <Fragment key={r.id}>
                   {index > 0 ? <Separator /> : null}
-                  <RadioGroup.Item value={r.id} className="py-2.5">
+                  <RadioGroup.Item value={r.id} className="py-2">
                     <Radio />
                     <Label className="flex-1">{r.label}</Label>
                   </RadioGroup.Item>
@@ -115,8 +115,8 @@ export default function ReportScreen() {
       </ScrollView>
 
       <View
-        className="gap-3 border-t border-border bg-background px-4 pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
+        className="gap-4 border-t border-border bg-background px-4 pt-4"
+        style={{ paddingBottom: insets.bottom + 16 }}
       >
         <Typography type="body-sm" color="muted" align="center">
           We reply within 1 working day. {ownerFirstName} isn’t paid while this

@@ -38,7 +38,7 @@ export function ProfileHeader({ initialOn, canGoLive }: Props) {
             Changes save automatically.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <SaveStatus isPending={isPending} saved={saved} />
           <Switch
             isSelected={on}

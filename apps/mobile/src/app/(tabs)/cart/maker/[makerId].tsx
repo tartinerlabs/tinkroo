@@ -135,11 +135,11 @@ export default function MakerProfileScreen() {
         className="bg-background"
         contentContainerClassName="w-full max-w-2xl self-center gap-4 p-4 pt-6"
       >
-        <View className="flex-row items-center gap-3.5">
+        <View className="flex-row items-center gap-4">
           <Avatar size="lg" alt={name}>
             <Avatar.Fallback>{owner.initials}</Avatar.Fallback>
           </Avatar>
-          <View className="flex-1 gap-0.5">
+          <View className="flex-1 gap-1">
             <Typography.Heading type="h3" accessibilityRole="header">
               {name}
             </Typography.Heading>
@@ -236,8 +236,8 @@ export default function MakerProfileScreen() {
 
       {state === "locked" ? null : (
         <View
-          className="gap-2 border-t border-border bg-background px-4 pt-3"
-          style={{ paddingBottom: insets.bottom + 12 }}
+          className="gap-2 border-t border-border bg-background px-4 pt-4"
+          style={{ paddingBottom: insets.bottom + 16 }}
         >
           {state === "full" ? (
             <Typography type="body-sm" color="muted" align="center">

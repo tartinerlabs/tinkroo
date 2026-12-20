@@ -94,7 +94,7 @@ export default function RateScreen() {
   if (!order || !canRate) {
     return (
       <View
-        className="gap-4 bg-background px-4 pt-3"
+        className="gap-4 bg-background px-4 pt-4"
         style={{ paddingBottom: insets.bottom + 8 }}
       >
         {notNow}
@@ -118,16 +118,16 @@ export default function RateScreen() {
 
   return (
     <View
-      className="gap-6 bg-background px-4 pt-3"
+      className="gap-6 bg-background px-4 pt-4"
       style={{ paddingBottom: insets.bottom + 8 }}
     >
       {notNow}
 
-      <View className="flex-row items-center gap-3 px-2">
+      <View className="flex-row items-center gap-2 px-2">
         {lead ? (
           <ModelTile image={lead.image} hex={lead.hex} size={72} />
         ) : null}
-        <View className="min-w-0 flex-1 gap-0.5">
+        <View className="min-w-0 flex-1 gap-1">
           <Typography type="body-sm" color="muted">
             Collected from {ownerFirstName}
           </Typography>
@@ -172,7 +172,7 @@ export default function RateScreen() {
         />
       </TextField>
 
-      <View className="gap-3">
+      <View className="gap-4">
         <Typography type="body-sm" color="muted" align="center">
           Only the Tinkroo team sees this.
         </Typography>

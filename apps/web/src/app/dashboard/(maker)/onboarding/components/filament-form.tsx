@@ -71,7 +71,7 @@ export function FilamentForm({ materials, stock, palette, next }: Props) {
   }
 
   return (
-    <Form onSubmit={submit} className="flex flex-col gap-5">
+    <Form onSubmit={submit} className="flex flex-col gap-6">
       <Fieldset>
         <Fieldset.Legend>Materials</Fieldset.Legend>
         <ul className="flex flex-col divide-y divide-separator">
@@ -80,7 +80,7 @@ export function FilamentForm({ materials, stock, palette, next }: Props) {
             return (
               <li
                 key={m.id}
-                className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0"
+                className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0"
               >
                 <Checkbox
                   isSelected={row.on}

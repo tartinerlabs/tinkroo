@@ -27,7 +27,7 @@ export function LinesCard({ job }: { job: Job }) {
               {job.lines.map((line) => (
                 <Table.Row key={line.id} id={line.id}>
                   <Table.Cell>
-                    <span className="flex items-center gap-3">
+                    <span className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
                         className="size-9 shrink-0 rounded-lg border border-foreground/12"

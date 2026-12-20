@@ -70,7 +70,7 @@ function JobRow({ job }: { job: Job }) {
   return (
     <Table.Row id={job.id} href={`/dashboard/jobs/${job.id}`}>
       <Table.Cell>
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
             className="size-10 shrink-0 rounded-xl border border-border"
@@ -142,7 +142,7 @@ export async function JobGroups() {
           <section
             key={group.key}
             aria-labelledby={headingId}
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-4"
           >
             <h2
               id={headingId}

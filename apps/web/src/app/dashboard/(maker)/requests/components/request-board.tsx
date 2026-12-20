@@ -224,7 +224,7 @@ function RequestCell({
   switch (column) {
     case "request":
       return (
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
             className="size-10 shrink-0 rounded-xl border border-border bg-default"

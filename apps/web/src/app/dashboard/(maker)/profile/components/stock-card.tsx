@@ -112,7 +112,7 @@ export function StockCard({ materials, stock, palette }: Props) {
             return (
               <li
                 key={m.id}
-                className="flex flex-wrap items-center gap-4 border-t border-separator py-3.5"
+                className="flex flex-wrap items-center gap-4 border-t border-separator py-4"
               >
                 <Switch
                   aria-label={`${m.name} in stock`}

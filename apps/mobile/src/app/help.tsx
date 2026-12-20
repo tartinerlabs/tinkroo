@@ -61,7 +61,7 @@ export default function HelpScreen() {
       className="bg-background"
       contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
     >
-      <View className="gap-1.5">
+      <View className="gap-1">
         <Typography
           type="body-xs"
           color="muted"
@@ -87,7 +87,7 @@ export default function HelpScreen() {
         </Accordion>
       </View>
 
-      <View className="gap-1.5">
+      <View className="gap-1">
         <Typography
           type="body-xs"
           color="muted"

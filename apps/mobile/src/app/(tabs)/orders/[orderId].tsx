@@ -173,10 +173,11 @@ export default function OrderDetailScreen() {
     " and ",
   );
   // Timelines after an expiry or release have two extra steps before "Accepted".
-  // A paid order that isn't printing yet is at "Paid".
+  // A paid order that isn't printing yet has "Paid" done and is at "Printing",
+  // as on the web.
   const step =
     currentStep[order.status] +
-    (order.status === "accepted" && order.payment ? 1 : 0) +
+    (order.status === "accepted" && order.payment ? 2 : 0) +
     Math.max(0, order.timeline.length - 6);
   const owner = order.owner;
   const ownerFirstName = owner?.name.replace(/\s+\S\.$/, "");

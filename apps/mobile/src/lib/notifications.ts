@@ -1,9 +1,10 @@
 import { authClient } from "@mobile/lib/auth-client";
 import { useTRPC } from "@mobile/lib/trpc";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import {
   AndroidImportance,
+  addNotificationReceivedListener,
   addNotificationResponseReceivedListener,
   clearLastNotificationResponse,
   getExpoPushTokenAsync,
@@ -86,11 +87,13 @@ export async function getPushToken() {
 
 /**
  * Push notifications: tells the server this phone's token while someone is
- * logged in with notifications on, and a tapped notification opens the
+ * logged in with notifications on, a notification that arrives while the app
+ * is open fetches what's on screen again, and a tapped notification opens the
  * screen it is about.
  */
 export function usePushNotifications() {
   const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const loggedIn = !!authClient.useSession().data?.user;
   const [status] = useNotificationStatus();
   const { mutate: register } = useMutation(
@@ -121,4 +124,13 @@ export function usePushNotifications() {
     );
     return () => subscription.remove();
   }, []);
+
+  // Something about this user changed: refetch the queries on screen; the
+  // rest refetch when next shown.
+  useEffect(() => {
+    const subscription = addNotificationReceivedListener(() =>
+      queryClient.invalidateQueries(),
+    );
+    return () => subscription.remove();
+  }, [queryClient]);
 }

@@ -20,14 +20,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import posthog from "posthog-js";
-import {
-  type ReactNode,
-  Suspense,
-  use,
-  useEffect,
-  useState,
-  useTransition,
-} from "react";
+import { type ReactNode, Suspense, use, useEffect, useTransition } from "react";
 
 type Side = "customer" | "owner";
 
@@ -82,28 +75,18 @@ export function AppShell({
     router.prefetch(NAV[other][0].href);
   }, [router, side]);
 
-  // Anything this user sees that changes, on any device or tab, arrives as it
-  // happens: /api/events says so and the page fetches its data again.
-  const [isPending, startTransition] = useTransition();
-  const [changed, setChanged] = useState(false);
+  // Coming back to this tab fetches the page's data again, so changes made
+  // elsewhere (another device, a Maker's reply) show up. Moving to another
+  // page fetches fresh data anyway.
+  const [, startTransition] = useTransition();
   useEffect(() => {
-    const events = new EventSource("/api/events");
-    let opened = false;
-    events.onopen = () => {
-      // After a reconnect, catch up on anything sent while it was down.
-      if (opened) setChanged(true);
-      opened = true;
+    const onVisible = () => {
+      if (document.visibilityState === "visible")
+        startTransition(() => router.refresh());
     };
-    events.onmessage = () => setChanged(true);
-    return () => events.close();
-  }, []);
-  // One refresh at a time: changes that arrive during one refresh once more
-  // when it's done, so a burst of saves doesn't refresh for each.
-  useEffect(() => {
-    if (!changed || isPending) return;
-    setChanged(false);
-    startTransition(() => router.refresh());
-  }, [changed, isPending, router]);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [router]);
 
   return (
     <Sidebar.Provider navigate={(href) => router.push(href as Route)}>

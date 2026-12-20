@@ -309,7 +309,7 @@ export default function OrderDetailScreen() {
   );
 
   const footer = awaiting ? (
-    <View className="gap-1">
+    <View className="gap-2">
       <Host
         matchContents={{ vertical: true }}
         seedColor={accent}
@@ -326,7 +326,7 @@ export default function OrderDetailScreen() {
         seedColor={linkColor}
         style={{ width: "100%" }}
       >
-        <Button variant="text" onPress={confirmDecline}>
+        <Button variant="outlined" onPress={confirmDecline} modifiers={large}>
           <Text style={{ width: "100%" }} modifiers={fullWidth}>
             Decline and choose another maker
           </Text>

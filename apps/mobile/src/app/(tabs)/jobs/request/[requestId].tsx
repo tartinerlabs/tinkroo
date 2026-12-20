@@ -193,7 +193,7 @@ export default function RequestScreen() {
   const [closedTitle, closedBody] = closedText(r);
 
   const decision = open ? (
-    <View className="gap-1">
+    <View className="gap-2">
       <Host
         matchContents={{ vertical: true }}
         seedColor={accent}
@@ -220,15 +220,12 @@ export default function RequestScreen() {
         style={{ width: "100%" }}
       >
         <Button
-          variant="text"
+          variant="outlined"
+          modifiers={largeButton}
           disabled={isPending}
           onPress={() => run(decline, "Couldn't decline it. Try again.")}
         >
-          <Text
-            style={{ width: "100%" }}
-            modifiers={fullWidth}
-            textStyle={{ color: link, fontWeight: "600" }}
-          >
+          <Text style={{ width: "100%" }} modifiers={fullWidth}>
             Decline
           </Text>
         </Button>

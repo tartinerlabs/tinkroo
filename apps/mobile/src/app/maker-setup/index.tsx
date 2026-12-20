@@ -347,7 +347,11 @@ function Overview({ setup }: { setup: MakerSetup }) {
   );
 }
 
-/** Step 6. Opens Stripe's hosted payouts page in the app's browser. */
+/**
+ * Step 6. Opens Stripe's hosted payouts page in the app's browser: setup
+ * until payouts are on, then the Express Dashboard to see payouts and bank
+ * details.
+ */
 function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -359,6 +363,8 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
     trpc.maker.refreshPayouts.mutationOptions(),
   );
   const [isOpeningStripe, startOpeningStripe] = useTransition();
+  const kind =
+    state.payouts && !state.payoutsActionNeeded ? "dashboard" : "setup";
 
   // Payouts are set up on Stripe's own page. Stripe sends the Maker back to
   // this screen; the status is then read from Stripe, never assumed.
@@ -373,7 +379,7 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
       }
       try {
         const returnUrl = createURL("maker-setup");
-        const result = await payoutsLink({ kind: "setup", returnUrl });
+        const result = await payoutsLink({ kind, returnUrl });
         if (!result.ok) {
           Alert.alert("Couldn't open Stripe", result.error);
           return;
@@ -390,9 +396,7 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
 
   return (
     <ListItem
-      onPress={
-        state.payouts && !state.payoutsActionNeeded ? undefined : openStripe
-      }
+      onPress={openStripe}
       leading={
         <SymbolView
           name={
@@ -412,7 +416,7 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
         state.payoutsActionNeeded
           ? "Stripe needs a few more details from you."
           : state.payouts
-            ? "Payouts on. Earnings go to your bank account."
+            ? "Payouts on. See payouts and bank details on Stripe."
             : state.payoutsStarted
               ? "Stripe is checking your details. This usually takes a few minutes."
               : "Not set up. Your bank account and ID, so we can pay you. Opens Stripe."

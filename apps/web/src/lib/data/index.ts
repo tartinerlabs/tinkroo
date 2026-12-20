@@ -475,6 +475,7 @@ async function sweepExpired() {
         at: orderTable.expiresAt,
         round: orderTable.round,
         customerId: orderTable.customerUserId,
+        title: orderTable.title,
       });
     if (expired.length === 0) return [];
     await tx.insert(orderEvents).values(
@@ -499,8 +500,8 @@ async function sweepExpired() {
   });
   for (const e of expired)
     notify([e.customerId], {
-      title: `Order ${e.id}`,
-      body: "No one accepted in 24 h. Choose other Makers.",
+      title: `Request expired · ${e.title}`,
+      body: "No one accepted your request within 24 hours. Want to try other Makers?",
       url: `/orders/${e.id}`,
     });
 }
@@ -921,8 +922,8 @@ export async function sendOrderMessage(
       );
   });
   notify([chat.ownerId], {
-    title: userRow(s, s.me).firstName,
-    body: text.trim() || "Sent a photo",
+    title: `${userRow(s, s.me).firstName} · ${row.title}`,
+    body: text.trim() || "Sent you a photo",
     url: `/jobs/chat/${id}`,
   });
   return ok;
@@ -1995,10 +1996,9 @@ export async function listNearbyMakers(
   );
 }
 
-/** "New request: 2 models in Tampines", for the Makers it went to. */
 const newRequestPush = (id: string, models: number, area: string) => ({
-  title: "New request",
-  body: `${plural(models, "model")} in ${area}. Reply within 24 h.`,
+  title: `New print request in ${area}`,
+  body: `Someone needs ${plural(models, "model")} printed. Reply within 24 hours.`,
   url: `/jobs/request/${id}`,
 });
 
@@ -2198,8 +2198,8 @@ export async function cancelOrder(id: string): Promise<ActionResult> {
   if (!cancelled)
     return fail("invalid_state", "This order can't be cancelled now.");
   notify([row.ownerId], {
-    title: `Order ${id}`,
-    body: `${userRow(s, row.customerId).firstName} cancelled the order.`,
+    title: `${userRow(s, row.customerId).firstName} cancelled the order · ${row.title}`,
+    body: "You can stop the print if it’s already running.",
     url: `/jobs/${id}`,
   });
   await settlePayments(id);
@@ -3055,8 +3055,8 @@ export async function acceptRequest(
   });
   if (won) {
     notify([row.customerId], {
-      title: `Order ${id}`,
-      body: `${userRow(s, s.me).firstName} accepted, total ${formatSgd(quote.totalCents)}`,
+      title: `${maker(s, s.me, 0).displayName} accepted your order · ${row.title}`,
+      body: `Your total is ${formatSgd(quote.totalCents)}. Printing can start once you’ve paid.`,
       url: `/orders/${id}`,
     });
     return { ok: true, data: { id } };
@@ -3283,8 +3283,8 @@ export async function markReady(
   if (!ready)
     return fail("invalid_state", "Start printing before marking it ready.");
   notify([row.customerId], {
-    title: `Order ${id}`,
-    body: `Ready to collect from ${userRow(s, s.me).firstName} in ${ownerSummary(s, s.me).area} · ${pickupWindow}`,
+    title: `Ready for pickup · ${row.title}`,
+    body: `${ownerSummary(s, s.me).area} · ${pickupWindow}`,
     url: `/orders/${id}`,
   });
   return ok;
@@ -3447,8 +3447,8 @@ export async function releaseJob(
   if (result.ok) {
     await settlePayments(id);
     notify([row.customerId], {
-      title: `Order ${id}`,
-      body: `${userRow(s, s.me).firstName} released the order. Choose other Makers.`,
+      title: `${maker(s, s.me, 0).displayName} can’t complete your order · ${row.title}`,
+      body: "You can now choose another Maker.",
       url: `/orders/${id}`,
     });
   }
@@ -3488,8 +3488,8 @@ export async function sendChatMessage(
       .where(and(eq(orderChats.orderId, id), eq(orderChats.makerUserId, s.me)));
   });
   notify([row.customerId], {
-    title: userRow(s, s.me).firstName,
-    body: text.trim() || "Sent a photo",
+    title: `${maker(s, s.me, 0).displayName} · ${row.title}`,
+    body: text.trim() || "Sent you a photo",
     url: `/orders/chat/${id}`,
   });
   return ok;

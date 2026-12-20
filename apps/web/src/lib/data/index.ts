@@ -1376,7 +1376,10 @@ const isUuid = (id: string) =>
  * one; on the web, a missing or expired session goes to log in.
  */
 const signedInUser = cache(async () => {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  // Better Auth reads the clock to check the session: do it at request time
+  await io();
+  const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) redirect("/login");
   return session.user;
 });

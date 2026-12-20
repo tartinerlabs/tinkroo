@@ -9,7 +9,6 @@ import {
   km,
   materialName,
   plural,
-  sentTo,
 } from "@mobile/data/jobs";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -173,14 +172,14 @@ export default function RequestScreen() {
 
   const facts: [string, string][] = [
     ["Customer in", `${r.customerArea} · ${km(r.distanceKm)}`],
-    ["Sent to", sentTo(r.otherOwners)],
+    [
+      "Sent to",
+      r.otherOwners > 0
+        ? `You and ${plural(r.otherOwners, "other Maker")}`
+        : "Only you",
+    ],
     ...(r.fileCount > 0
-      ? ([
-          [
-            "Files",
-            `${r.fileCount}, you get them from the customer after you accept`,
-          ],
-        ] as [string, string][])
+      ? ([["Files", plural(r.fileCount, "file")]] as [string, string][])
       : []),
     ...(linked > 0
       ? ([
@@ -274,17 +273,26 @@ export default function RequestScreen() {
                   {index > 0 ? <Separator className="mx-4" /> : null}
                   <ListGroup.Item>
                     <ListGroup.ItemPrefix>
-                      <ModelTile hex={line.colour.hex} size={56} />
+                      <ModelTile
+                        hex={line.colour.hex}
+                        size={56}
+                        kind={line.sourceUrl ? "link" : "file"}
+                      />
                     </ListGroup.ItemPrefix>
                     <ListGroup.ItemContent className="gap-0.5">
-                      <ListGroup.ItemTitle>{line.name}</ListGroup.ItemTitle>
-                      <ListGroup.ItemDescription>
+                      {/* One model: the heading already names it */}
+                      {r.models > 1 ? (
+                        <ListGroup.ItemTitle>{line.name}</ListGroup.ItemTitle>
+                      ) : null}
+                      <ListGroup.ItemDescription
+                        className={r.models > 1 ? undefined : "text-foreground"}
+                      >
                         {`${materialName(line.material)} · ${line.colour.name} · ×${line.quantity}`}
                       </ListGroup.ItemDescription>
                       {line.sizeMm ||
                       line.grams !== undefined ||
                       line.minutes !== undefined ? (
-                        <ListGroup.ItemDescription className="font-mono">
+                        <ListGroup.ItemDescription className="tabular-nums">
                           {[
                             line.sizeMm ? dimensions(line.sizeMm) : null,
                             line.grams !== undefined ? `${line.grams} g` : null,
@@ -357,7 +365,7 @@ export default function RequestScreen() {
               <Typography type="body-sm" color="muted">
                 Filament and print time
               </Typography>
-              <Typography type="body-sm" color="muted" className="font-mono">
+              <Typography type="body-sm" color="muted" className="tabular-nums">
                 {`${r.grams} g · ${duration(r.minutes)}`}
               </Typography>
             </View>
@@ -402,6 +410,9 @@ export default function RequestScreen() {
               Accepting takes the whole request: one pickup, one chat. If one
               model doesn't suit you, decline and the customer's other Makers
               can still take it.
+              {r.fileCount > 0
+                ? " You get the files from the customer after you accept."
+                : ""}
             </Typography>
             {decision}
           </View>

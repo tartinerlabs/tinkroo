@@ -15,7 +15,6 @@ import {
   expiresIn,
   MATERIAL_NAME,
   plural,
-  sentTo,
 } from "@web/app/dashboard/(maker)/requests/components/request-format";
 import { serializeRequests } from "@web/app/dashboard/(maker)/requests/search-params";
 import { ModelLink } from "@web/components/model-link";
@@ -213,15 +212,19 @@ export function RequestDetail({
                   </span>
                 </dd>
                 <dt className="text-muted">Sent to</dt>
-                <dd className="text-right">{sentTo(r.otherOwners)}</dd>
+                <dd className="text-right">
+                  {r.otherOwners > 0
+                    ? `You and ${plural(r.otherOwners, "other Maker")}`
+                    : "Only you"}
+                </dd>
                 {r.fileCount > 0 && (
                   <>
                     <dt className="text-muted">Files</dt>
                     <dd className="text-right">
                       <span className="font-mono tabular-nums">
                         {r.fileCount}
-                      </span>
-                      , you get them from the customer after you accept
+                      </span>{" "}
+                      {r.fileCount === 1 ? "file" : "files"}
                     </dd>
                   </>
                 )}
@@ -248,6 +251,8 @@ export function RequestDetail({
                     You can't accept part of a request. If one model doesn't
                     suit you, decline and the customer's other makers can still
                     take it.
+                    {r.fileCount > 0 &&
+                      " You get the files from the customer after you accept."}
                   </p>
                   {linked > 0 && <LinkedCheck />}
                   <AcceptRequestButton

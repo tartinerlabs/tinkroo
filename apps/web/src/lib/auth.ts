@@ -14,8 +14,8 @@ export const auth = betterAuth({
   appName: brand.name,
   // One allowlist for every host the app runs on. BETTER_AUTH_URL holds the
   // production URL; oAuthProxy uses it so web previews and local logins go
-  // through production's Google callback. The Expo app skips the proxy, so
-  // it logs in against production directly.
+  // through production's Google callback. Expo dev builds use it too (see
+  // apps/mobile/src/lib/auth-client.ts); release builds call tinkroo.com.
   baseURL: {
     allowedHosts: [
       new URL(process.env.BETTER_AUTH_URL as string).host,

@@ -9,4 +9,13 @@ export const authClient = createAuthClient({
     // Reads the app's scheme from app.json and keeps the session in the keychain.
     expoClient({ storage: SecureStore }),
   ],
+  fetchOptions: {
+    // expoClient asks the server to skip oAuthProxy. Against tinkroo.localhost
+    // that sends Google a localhost redirect it blocks, so dev builds let the
+    // login go through tinkroo.com like local web logins do. Against
+    // tinkroo.com the server skips the proxy anyway.
+    onRequest: (context) => {
+      if (__DEV__) context.headers.delete("x-skip-oauth-proxy");
+    },
+  },
 });

@@ -1418,10 +1418,7 @@ export async function sealChatSignal(
     .limit(1)
     .toSQL();
   return realtime.seal({
-    query: rawSql<{ id: string }>(
-      query.sql,
-      query.params as RawSqlParameter[],
-    ),
+    query: rawSql<{ id: string }>(query.sql, query.params as RawSqlParameter[]),
   });
 }
 
@@ -1446,18 +1443,29 @@ const isUuid = (id: string) =>
  * The account the request is from. The tRPC maker procedures already require
  * one; on the web, a missing or expired session goes to log in.
  */
-const signedInUser = cache(async () => {
+/** The logged-in account, or null when logged out. */
+const sessionUser = cache(async () => {
   const requestHeaders = await headers();
   // Better Auth reads the clock to check the session: do it at request time
   await io();
   const session = await auth.api.getSession({ headers: requestHeaders });
-  if (!session) redirect("/login");
-  return session.user;
+  return session?.user ?? null;
 });
 
-/** The signed-in account's name, email and photo, for navigation. */
+const signedInUser = cache(async () => {
+  const user = await sessionUser();
+  if (!user) redirect("/login");
+  return user;
+});
+
+/**
+ * The signed-in account's name, email and photo, for navigation. Null when
+ * logged out: Overview, Saved and the cart open without an account.
+ */
 export const getCurrentUser = cache(async () => {
-  const { id, name, email, image } = await signedInUser();
+  const user = await sessionUser();
+  if (!user) return null;
+  const { id, name, email, image } = user;
   return { id, name, email, image };
 });
 

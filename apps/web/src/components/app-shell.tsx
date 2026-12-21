@@ -10,6 +10,7 @@ import {
   Inbox,
   LayoutDashboard,
   ListChecks,
+  LogIn,
   LogOut,
   type LucideIcon,
   Package,
@@ -74,8 +75,11 @@ export function AppShell({
   children,
 }: {
   side: Side;
-  /** Not awaited, so the frame renders before the session is read. */
-  user: Promise<User>;
+  /**
+   * Not awaited, so the frame renders before the session is read. Null when
+   * logged out.
+   */
+  user: Promise<User | null>;
   /**
    * Whether the account is set up as a Maker, so the switch offers Maker mode
    * or to become one, and how many requests wait for it there.
@@ -209,9 +213,29 @@ function ModeSwitch({
   );
 }
 
-/** The signed-in person, with logout. */
-function AccountMenu({ user }: { user: Promise<User> }) {
-  const { name, image } = use(user);
+/** The signed-in person, with logout, or a way to log in. */
+function AccountMenu({ user }: { user: Promise<User | null> }) {
+  const account = use(user);
+  const { collapsible, isMobile, isOpen } = useSidebar();
+  const compact = collapsible === "icon" && !isMobile && !isOpen;
+  if (!account)
+    return (
+      <Sidebar.Footer className="px-2 pt-0 pb-2">
+        <Link
+          href="/login"
+          aria-label={compact ? "Log in" : undefined}
+          className={buttonVariants({
+            variant: "secondary",
+            fullWidth: !compact,
+            isIconOnly: compact,
+          })}
+        >
+          <LogIn className="size-4" />
+          {compact ? null : "Log in"}
+        </Link>
+      </Sidebar.Footer>
+    );
+  const { name, image } = account;
 
   return (
     <Sidebar.Footer className="px-2 pt-0 pb-2">

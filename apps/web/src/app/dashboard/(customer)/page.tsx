@@ -1,6 +1,6 @@
-import { Card, Skeleton } from "@heroui/react";
+import { buttonVariants, Card, Skeleton } from "@heroui/react";
 import { StatusChip } from "@web/components/status-chip";
-import { listMyOrders, type Order } from "@web/lib/data";
+import { getCurrentUser, listMyOrders, type Order } from "@web/lib/data";
 import { formatSgd, isActive } from "@web/lib/format";
 import { ChevronRight } from "lucide-react";
 import type { Metadata, Route } from "next";
@@ -56,6 +56,23 @@ function nextStep(
 }
 
 async function Orders() {
+  // Orders need an account; Saved and the cart don't.
+  if (!(await getCurrentUser()))
+    return (
+      <Card>
+        <Card.Header>
+          <Card.Title>Your orders</Card.Title>
+          <Card.Description>
+            Log in to send your cart to Makers and follow your orders.
+          </Card.Description>
+        </Card.Header>
+        <Card.Footer>
+          <Link href="/login" className={buttonVariants()}>
+            Log in
+          </Link>
+        </Card.Footer>
+      </Card>
+    );
   const orders = await listMyOrders();
   const todo = orders.flatMap((o) => {
     const step = nextStep(o);

@@ -12,16 +12,22 @@ import { CartCount, CustomerStoreProvider } from "./components/customer-store";
 export default function CustomerLayout({
   children,
 }: LayoutProps<"/dashboard">) {
+  // Logged out, Saved and the cart stay in this browser until login.
+  const user = getCurrentUser();
   return (
-    <CustomerStoreProvider items={getCustomerItems()}>
+    <CustomerStoreProvider
+      items={user.then((u) => (u ? getCustomerItems() : null))}
+    >
       <AppShell
         side="customer"
-        user={getCurrentUser()}
-        maker={getMakerState()}
+        user={user}
+        maker={user.then((u) =>
+          u ? getMakerState() : { isMaker: false, waiting: 0 },
+        )}
         chips={{ "/dashboard/cart": <CartCount /> }}
         headerEnd={
           <Suspense fallback={<NotificationsBell.Fallback />}>
-            <NotificationsBell />
+            <Bell />
           </Suspense>
         }
       >
@@ -29,6 +35,11 @@ export default function CustomerLayout({
       </AppShell>
     </CustomerStoreProvider>
   );
+}
+
+/** Notifications need an account, so there's no bell logged out. */
+async function Bell() {
+  return (await getCurrentUser()) ? <NotificationsBell /> : null;
 }
 
 /** A Maker sees "Switch to Maker" with the requests waiting there. */

@@ -1,14 +1,45 @@
 "use client";
 
-import { Alert, Button, toast } from "@heroui/react";
+import { Alert, Button, Card, toast } from "@heroui/react";
+import brand from "@tinkroo/brand";
 import { authClient } from "@web/lib/auth-client";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
+import { useQueryStates } from "nuqs";
 import { useTransition } from "react";
+import { loginSearchParams } from "../search-params";
 import googleG from "./google-g.png";
+
+/** The card's title, worded for why they're logging in. */
+export function LoginHeader() {
+  const [{ reason }] = useQueryStates(loginSearchParams);
+  return reason === "cart" ? (
+    <Card.Header>
+      <Card.Title>Log in to send requests</Card.Title>
+      <Card.Description>
+        Your saved models and cart come with you. Makers see your first name
+        only after they accept.
+      </Card.Description>
+    </Card.Header>
+  ) : (
+    <LoginHeader.Default />
+  );
+}
+
+LoginHeader.Default = function DefaultLoginHeader() {
+  return (
+    <Card.Header>
+      <Card.Title>Log in to {brand.name}</Card.Title>
+      <Card.Description>
+        Take print jobs from customers near you.
+      </Card.Description>
+    </Card.Header>
+  );
+};
 
 export function GoogleLogin() {
   const [isPending, startTransition] = useTransition();
+  const [{ reason }] = useQueryStates(loginSearchParams);
 
   return (
     // Google's standard light button, as in the app: white fill, full-colour
@@ -25,7 +56,9 @@ export function GoogleLogin() {
           try {
             const { error } = await authClient.signIn.social({
               provider: "google",
-              callbackURL: "/dashboard",
+              // From the cart, carry on to choosing Makers.
+              callbackURL:
+                reason === "cart" ? "/dashboard/cart/makers" : "/dashboard",
               // Failed Google logins come back here with ?error=<code>.
               errorCallbackURL: "/login",
             });
@@ -41,6 +74,15 @@ export function GoogleLogin() {
     </Button>
   );
 }
+
+GoogleLogin.Fallback = function GoogleLoginFallback() {
+  return (
+    <Button fullWidth variant="outline" isDisabled>
+      <Image src={googleG} alt="" width={20} height={20} />
+      Continue with Google
+    </Button>
+  );
+};
 
 /** Shown when Google sent someone back to /login with ?error. */
 export function LoginError() {

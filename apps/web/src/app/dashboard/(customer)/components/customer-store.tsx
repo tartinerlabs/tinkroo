@@ -79,7 +79,10 @@ const toCustomerLine = (line: CartLine) => ({
   note: line.note,
 });
 
-/** Keys this browser used before Saved and the cart moved to the account. */
+/**
+ * Where this browser keeps Saved, the cart and the pickup postal code while
+ * logged out, until login moves them into the account.
+ */
 const LOCAL_KEYS = {
   saved: "tinkroo:saved",
   cart: "tinkroo:cart",
@@ -96,14 +99,14 @@ function readLocal<T>(key: string): T | undefined {
 }
 
 /**
- * Moves what this browser kept before account sync into the account, once.
- * The keys are removed only after the merge succeeds.
+ * Moves what this browser kept while logged out into the account, the same
+ * merge the app makes at login. The keys are removed only after it succeeds.
  */
 async function mergeLocalItems() {
   const saved = readLocal<SavedModel[]>(LOCAL_KEYS.saved) ?? [];
   const cart = readLocal<CartLine[]>(LOCAL_KEYS.cart) ?? [];
   const pickup = readLocal<Pickup | null>(LOCAL_KEYS.pickup);
-  if (saved.length === 0 && cart.length === 0 && !pickup) return;
+  if (saved.length === 0 && cart.length === 0 && !pickup) return true;
   const result = await mergeCustomerItemsAction({
     saved: saved.map(toCustomerModel),
     cart: cart.map(toCustomerLine),
@@ -111,10 +114,13 @@ async function mergeLocalItems() {
   });
   if (result.ok)
     for (const key of Object.values(LOCAL_KEYS)) localStorage.removeItem(key);
+  return result.ok;
 }
 
 type CustomerStore = {
   isLoaded: boolean;
+  /** Logged out, everything here stays in this browser. */
+  loggedIn: boolean;
   /** Newest first. */
   saved: SavedModel[];
   /** Adds a model to Saved. Returns false when it was already there. */
@@ -141,24 +147,38 @@ const CustomerContext = createContext<CustomerStore | null>(null);
  * and the web show the same. Changes show at once and are saved in the
  * background; every save refreshes the page, which brings the account's copy
  * back, so a failed save is undone. Coming back to the tab refreshes too, to
- * pick up changes made in the app.
+ * pick up changes made in the app. Logged out (items resolve to null), they
+ * stay in this browser and move into the account at login.
  */
 export function CustomerStoreProvider({
   items,
   children,
 }: {
-  items: Promise<CustomerItems>;
+  items: Promise<CustomerItems | null>;
   children: ReactNode;
 }) {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
   const [saved, setSaved] = useState<SavedModel[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [pickup, setPickupState] = useState<Pickup>();
+  // The browser's cart, shown until the merge at login has moved it.
+  const [localCart, setLocalCart] = useState<CartLine[]>([]);
 
   useEffect(() => {
     let active = true;
     items.then((next) => {
       if (!active) return;
+      if (!next) {
+        setSaved(readLocal<SavedModel[]>(LOCAL_KEYS.saved) ?? []);
+        setCart(readLocal<CartLine[]>(LOCAL_KEYS.cart) ?? []);
+        setPickupState(readLocal<Pickup>(LOCAL_KEYS.pickup));
+        setIsLoaded(true);
+        return;
+      }
+      setLoggedIn(true);
+      // Read with the account's copy, so the cart is whole once loaded.
+      setLocalCart(readLocal<CartLine[]>(LOCAL_KEYS.cart) ?? []);
       setSaved(next.saved);
       setCart(
         next.cart.map(({ quantity, ...line }) => ({
@@ -175,24 +195,38 @@ export function CustomerStoreProvider({
     };
   }, [items]);
 
+  // At login, what this browser kept moves into the account.
   useEffect(() => {
-    mergeLocalItems().catch(() => {});
-  }, []);
+    if (!loggedIn) return;
+    mergeLocalItems()
+      // Kept on a failure, to try again at the next visit.
+      .then((ok) => ok && setLocalCart([]))
+      .catch(() => {});
+  }, [loggedIn]);
+
+  // Logged out, every change is kept in this browser.
+  useEffect(() => {
+    if (!isLoaded || loggedIn) return;
+    localStorage.setItem(LOCAL_KEYS.saved, JSON.stringify(saved));
+    localStorage.setItem(LOCAL_KEYS.cart, JSON.stringify(cart));
+    if (pickup) localStorage.setItem(LOCAL_KEYS.pickup, JSON.stringify(pickup));
+  }, [isLoaded, loggedIn, saved, cart, pickup]);
 
   const store: CustomerStore = {
     isLoaded,
+    loggedIn,
     saved,
     save: (model) => {
       if (saved.some((m) => m.id === model.id)) return false;
       setSaved((current) =>
         current.some((m) => m.id === model.id) ? current : [model, ...current],
       );
-      saveModelAction(toCustomerModel(model));
+      if (loggedIn) saveModelAction(toCustomerModel(model));
       return true;
     },
     unsave: (modelId) => {
       setSaved((current) => current.filter((m) => m.id !== modelId));
-      unsaveModelAction(modelId);
+      if (loggedIn) unsaveModelAction(modelId);
     },
     restore: (model, index) => {
       setSaved((current) =>
@@ -200,11 +234,12 @@ export function CustomerStoreProvider({
           ? current
           : [...current.slice(0, index), model, ...current.slice(index)],
       );
-      saveModelAction({
-        ...toCustomerModel(model),
-        savedAt: model.savedAt,
-        photoKey: model.photoKey,
-      });
+      if (loggedIn)
+        saveModelAction({
+          ...toCustomerModel(model),
+          savedAt: model.savedAt,
+          photoKey: model.photoKey,
+        });
     },
     rename: (modelId, name) => {
       const next = name.trim().slice(0, MAX_NAME).trim();
@@ -212,36 +247,40 @@ export function CustomerStoreProvider({
       setSaved((current) =>
         current.map((m) => (m.id === modelId ? { ...m, name: next } : m)),
       );
-      renameSavedModelAction(modelId, next);
+      if (loggedIn) renameSavedModelAction(modelId, next);
     },
-    cart,
+    // Until the merge finishes, lines from this browser still show.
+    cart: [
+      ...cart,
+      ...localCart.filter((p) => !cart.some((l) => l.modelId === p.modelId)),
+    ],
     upsertLine: (line) => {
       setCart((current) =>
         current.some((l) => l.modelId === line.modelId)
           ? current.map((l) => (l.modelId === line.modelId ? line : l))
           : [...current, line],
       );
-      upsertCartLineAction(toCustomerLine(line));
+      if (loggedIn) upsertCartLineAction(toCustomerLine(line));
     },
     setQty: (modelId, qty) => {
       const next = Math.max(1, Math.min(MAX_QTY, qty));
       setCart((current) =>
         current.map((l) => (l.modelId === modelId ? { ...l, qty: next } : l)),
       );
-      setCartQuantityAction(modelId, next);
+      if (loggedIn) setCartQuantityAction(modelId, next);
     },
     removeLine: (modelId) => {
       setCart((current) => current.filter((l) => l.modelId !== modelId));
-      removeCartLineAction(modelId);
+      if (loggedIn) removeCartLineAction(modelId);
     },
     clearCart: () => {
       setCart([]);
-      clearCartAction();
+      if (loggedIn) clearCartAction();
     },
     pickup,
     setPickup: (next) => {
       setPickupState(next);
-      setPickupPostalCodeAction(next.postalCode);
+      if (loggedIn) setPickupPostalCodeAction(next.postalCode);
     },
   };
 

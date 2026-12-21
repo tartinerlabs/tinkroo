@@ -1,12 +1,13 @@
 "use client";
 
 import { buttonVariants, Card, Skeleton } from "@heroui/react";
+import { serializeLogin } from "@web/app/login/search-params";
 import Link from "next/link";
 import { useCustomerStore } from "./customer-store";
 
 /** Cart and Saved, from the customer store the layout loads for every page. */
 export function CartAndSaved() {
-  const { isLoaded, cart, saved } = useCustomerStore();
+  const { isLoaded, loggedIn, cart, saved } = useCustomerStore();
   const pieces = cart.reduce((n, l) => n + l.qty, 0);
 
   return (
@@ -26,7 +27,15 @@ export function CartAndSaved() {
         </Card.Header>
         {isLoaded && cart.length > 0 ? (
           <Card.Footer>
-            <Link href="/dashboard/cart/makers" className={buttonVariants()}>
+            {/* Sending to Makers needs an account; the cart itself doesn't. */}
+            <Link
+              href={
+                loggedIn
+                  ? "/dashboard/cart/makers"
+                  : serializeLogin("/login", { reason: "cart" })
+              }
+              className={buttonVariants()}
+            >
               Choose Makers
             </Link>
           </Card.Footer>

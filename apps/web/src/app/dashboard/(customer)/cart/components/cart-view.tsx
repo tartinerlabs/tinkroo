@@ -17,6 +17,7 @@ import {
   EmptyStateMedia,
   EmptyStateTitle,
 } from "@heroui-pro/react";
+import { serializeLogin } from "@web/app/login/search-params";
 import type { Colour, Material } from "@web/lib/data/types";
 import { formatMinutes } from "@web/lib/format";
 import { ShoppingCart } from "lucide-react";
@@ -41,7 +42,7 @@ export function CartView({
   materials: Material[];
   colours: Colour[];
 }) {
-  const { isLoaded, cart } = useCustomerStore();
+  const { isLoaded, loggedIn, cart } = useCustomerStore();
 
   if (!isLoaded) {
     return (
@@ -137,8 +138,13 @@ export function CartView({
             </p>
           </Card.Content>
           <Card.Footer>
+            {/* Sending to Makers needs an account; the cart itself doesn't. */}
             <Link
-              href="/dashboard/cart/makers"
+              href={
+                loggedIn
+                  ? "/dashboard/cart/makers"
+                  : serializeLogin("/login", { reason: "cart" })
+              }
               className={buttonVariants({ fullWidth: true })}
             >
               Choose Makers

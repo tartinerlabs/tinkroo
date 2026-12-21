@@ -13,6 +13,7 @@ import {
   TextField,
   toast,
 } from "@heroui/react";
+import { DropZone } from "@heroui-pro/react";
 import {
   checkModel,
   formatSize,
@@ -23,7 +24,7 @@ import { formatBytes } from "@web/lib/format";
 import { linkedModel, parseModelLink } from "@web/lib/model-link";
 import { FileUp } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type FormEvent, useRef, useState, useTransition } from "react";
+import { type FormEvent, useState, useTransition } from "react";
 import { MAX_NAME, useCustomerStore } from "../../components/customer-store";
 
 const FILE_TYPES = ".stl,.3mf,.obj,.step,.stp";
@@ -69,7 +70,6 @@ export function AddModelModal({
   const [fileName, setFileName] = useState("");
   const [check, setCheck] = useState<ModelCheck>();
   const [isPending, startTransition] = useTransition();
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const parsed = parseModelLink(link);
 
@@ -208,43 +208,53 @@ export function AddModelModal({
                   ) : null}
                 </Tabs.Panel>
                 <Tabs.Panel id="file" className="flex flex-col gap-4 pt-4">
-                  <input
-                    ref={fileInput}
-                    type="file"
-                    accept={FILE_TYPES}
-                    className="sr-only"
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    onChange={(e) => {
-                      const picked = e.target.files?.[0];
-                      if (!picked) return;
-                      pick(picked);
-                      e.target.value = "";
-                    }}
-                  />
-                  <Button
-                    variant="outline"
-                    fullWidth
-                    onPress={() => fileInput.current?.click()}
-                    className="h-auto flex-col gap-1 py-6"
-                  >
-                    <FileUp className="size-6" />
-                    {file ? (
-                      <>
-                        <span className="break-all">{file.name}</span>
-                        <span className="text-sm font-normal text-muted tabular-nums">
-                          {formatBytes(file.size)} · Choose another
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Choose a file</span>
-                        <span className="text-sm font-normal text-muted">
-                          STL, 3MF, OBJ or STEP
-                        </span>
-                      </>
-                    )}
-                  </Button>
+                  <DropZone>
+                    <DropZone.Area
+                      onDrop={async (e) => {
+                        for (const item of e.items) {
+                          if (
+                            item.kind === "file" &&
+                            FILE_TYPES.split(",").some((ext) =>
+                              item.name.toLowerCase().endsWith(ext),
+                            )
+                          ) {
+                            pick(await item.getFile());
+                            return;
+                          }
+                        }
+                      }}
+                    >
+                      <DropZone.Icon>
+                        <FileUp />
+                      </DropZone.Icon>
+                      {file ? (
+                        <>
+                          <DropZone.Label className="break-all">
+                            {file.name}
+                          </DropZone.Label>
+                          <DropZone.Description className="tabular-nums">
+                            {formatBytes(file.size)}
+                          </DropZone.Description>
+                        </>
+                      ) : (
+                        <>
+                          <DropZone.Label>
+                            Drop your model file here
+                          </DropZone.Label>
+                          <DropZone.Description>
+                            STL, 3MF, OBJ or STEP
+                          </DropZone.Description>
+                        </>
+                      )}
+                      <DropZone.Trigger>
+                        {file ? "Choose another" : "Choose a file"}
+                      </DropZone.Trigger>
+                    </DropZone.Area>
+                    <DropZone.Input
+                      accept={FILE_TYPES}
+                      onSelect={(files) => pick(files[0])}
+                    />
+                  </DropZone>
                   {isPending ? (
                     <p className="flex items-center gap-2 text-sm text-muted">
                       <Spinner color="current" size="sm" />

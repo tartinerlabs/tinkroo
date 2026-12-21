@@ -1,6 +1,6 @@
 "use client";
 
-import { Card } from "@heroui/react";
+import { Badge, Card } from "@heroui/react";
 import { markNotificationsReadAction } from "@web/lib/actions";
 import type { OrderNotification } from "@web/lib/data/types";
 import {
@@ -85,9 +85,12 @@ export function NotificationList({
                 }
                 className="flex items-start gap-2 px-4 py-4 outline-none hover:bg-default focus-visible:bg-default"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-default">
-                  <Icon className="size-4" />
-                </span>
+                <Badge.Anchor>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-default">
+                    <Icon className="size-4" />
+                  </span>
+                  {isUnread ? <Badge color="accent" size="sm" /> : null}
+                </Badge.Anchor>
                 <span className="flex min-w-0 grow flex-col">
                   <span className={isUnread ? "font-medium" : ""}>
                     {n.text}
@@ -96,11 +99,7 @@ export function NotificationList({
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-sm text-muted tabular-nums">
                   {when(n.at, now)}
-                  {isUnread ? (
-                    <span className="size-2 rounded-full bg-accent">
-                      <span className="sr-only">Unread</span>
-                    </span>
-                  ) : null}
+                  {isUnread ? <span className="sr-only">Unread</span> : null}
                 </span>
               </Link>
             </li>

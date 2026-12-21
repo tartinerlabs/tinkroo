@@ -1,4 +1,4 @@
-import { Card, Skeleton } from "@heroui/react";
+import { Avatar, Card, Skeleton } from "@heroui/react";
 import { AlertSettings } from "@web/app/maker/requests/components/alert-settings";
 import { getOnboarding, getOrderOptions, getOwnerProfile } from "@web/lib/data";
 import { formatDimensions } from "@web/lib/format";
@@ -142,12 +142,9 @@ async function CustomerPreview() {
       </Card.Header>
       <Card.Content className="gap-4">
         <div className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-default font-semibold"
-          >
-            {name.slice(0, 1).toUpperCase()}
-          </span>
+          <Avatar aria-hidden="true">
+            <Avatar.Fallback>{name.slice(0, 1).toUpperCase()}</Avatar.Fallback>
+          </Avatar>
           <div className="min-w-0">
             <p className="truncate font-semibold">{name}</p>
             <p className="text-sm text-muted">

@@ -21,7 +21,7 @@ export function ModelTile({
         // Only the sample idea photos are optimised; the customer's own
         // photos are short-lived private links, shown as they are.
         unoptimized={!isIdeaPhoto(model.image)}
-        className={`shrink-0 rounded-xl object-cover ${className}`}
+        className={`shrink-0 rounded-xl border border-border object-cover ${className}`}
       />
     );
   }

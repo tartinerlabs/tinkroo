@@ -20,7 +20,7 @@ export function SavedRow() {
         {saved.length > SHOWN ? (
           <Link
             href="/dashboard/saved"
-            className="text-sm"
+            className="text-link text-sm"
             aria-label={`See all ${saved.length} saved models`}
           >
             See all {saved.length}

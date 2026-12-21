@@ -11,7 +11,6 @@ import {
 } from "@heroui/react";
 import {
   EmptyState,
-  EmptyStateContent,
   EmptyStateDescription,
   EmptyStateHeader,
   EmptyStateMedia,
@@ -20,7 +19,7 @@ import {
 import { serializeLogin } from "@web/app/login/search-params";
 import type { Colour, Material } from "@web/lib/data/types";
 import { formatMinutes } from "@web/lib/format";
-import { Lightbulb, Plus, ShoppingCart } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { AddToCartModal } from "../../components/add-to-cart-modal";
@@ -30,7 +29,7 @@ import {
   useCustomerStore,
 } from "../../components/customer-store";
 import { ModelTile } from "../../components/model-tile";
-import { AddModelModal } from "../../saved/components/add-model-modal";
+import { WaysToAdd } from "../../components/ways-to-add";
 
 /**
  * The cart: every line goes out as ONE request to the Makers the customer
@@ -44,7 +43,6 @@ export function CartView({
   colours: Colour[];
 }) {
   const { isLoaded, loggedIn, cart } = useCustomerStore();
-  const [adding, setAdding] = useState(false);
 
   if (!isLoaded) {
     return (
@@ -55,6 +53,7 @@ export function CartView({
   }
 
   if (cart.length === 0) {
+    // As in the app: the message, then the three ways to add a model.
     return (
       <Shell>
         <Card>
@@ -65,27 +64,13 @@ export function CartView({
               </EmptyStateMedia>
               <EmptyStateTitle>Your cart is empty</EmptyStateTitle>
               <EmptyStateDescription>
-                Paste a link, upload a model file or browse ideas to get
-                started. One Maker prints everything in your cart as one
-                request.
+                Add a model to get started. One Maker prints everything in your
+                cart as one request: one pickup, one chat.
               </EmptyStateDescription>
             </EmptyStateHeader>
-            <EmptyStateContent>
-              <Button onPress={() => setAdding(true)}>
-                <Plus />
-                Add a model
-              </Button>
-              <Link
-                href="/dashboard/browse"
-                className={buttonVariants({ variant: "secondary" })}
-              >
-                <Lightbulb />
-                Browse ideas
-              </Link>
-            </EmptyStateContent>
           </EmptyState>
         </Card>
-        <AddModelModal isOpen={adding} onOpenChange={setAdding} />
+        <WaysToAdd />
       </Shell>
     );
   }

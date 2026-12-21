@@ -1,4 +1,4 @@
-import { buttonVariants, Card, Skeleton } from "@heroui/react";
+import { Card } from "@heroui/react";
 import { StatusChip } from "@web/components/status-chip";
 import { getCurrentUser, listMyOrders, type Order } from "@web/lib/data";
 import { formatSgd, isActive } from "@web/lib/format";
@@ -12,20 +12,16 @@ import { ModelCard } from "./components/model-card";
 import { SavedRow } from "./components/saved-row";
 import { WaysToAdd } from "./components/ways-to-add";
 
-export const metadata: Metadata = { title: "Overview" };
+export const metadata: Metadata = { title: "Home" };
 
-export default function OverviewPage() {
+export default function HomePage() {
   return (
     <div className="flex flex-col gap-6 pt-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-semibold text-2xl">Overview</h1>
-        <p className="text-muted text-sm">
-          What needs you, and where your orders are.
-        </p>
-      </header>
+      <h1 className="font-semibold text-2xl">Home</h1>
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-          <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
+          {/* Like the app, order sections show only when they have something */}
+          <Suspense fallback={null}>
             <Orders />
           </Suspense>
           <SavedRow />
@@ -43,7 +39,7 @@ export default function OverviewPage() {
               <h2 id="home-ideas" className="font-semibold text-lg">
                 Ideas to start with
               </h2>
-              <Link href="/dashboard/browse" className="text-sm">
+              <Link href="/dashboard/browse" className="text-link text-sm">
                 Browse all
               </Link>
             </div>
@@ -88,22 +84,7 @@ function nextStep(
 
 async function Orders() {
   // Orders need an account; Saved and the cart don't.
-  if (!(await getCurrentUser()))
-    return (
-      <Card>
-        <Card.Header>
-          <Card.Title>Your orders</Card.Title>
-          <Card.Description>
-            Log in to send your cart to Makers and follow your orders.
-          </Card.Description>
-        </Card.Header>
-        <Card.Footer>
-          <Link href="/login" className={buttonVariants()}>
-            Log in
-          </Link>
-        </Card.Footer>
-      </Card>
-    );
+  if (!(await getCurrentUser())) return null;
   const orders = await listMyOrders();
   const todo = orders.flatMap((o) => {
     const step = nextStep(o);
@@ -113,15 +94,11 @@ async function Orders() {
 
   return (
     <>
-      <Card className="p-0">
-        <Card.Header className="px-4 pt-4">
-          <Card.Title>Needs you</Card.Title>
-        </Card.Header>
-        {todo.length === 0 ? (
-          <p className="px-4 pb-4 text-muted text-sm">
-            Nothing right now. We'll let you know when a Maker replies.
-          </p>
-        ) : (
+      {todo.length > 0 ? (
+        <Card className="p-0">
+          <Card.Header className="px-4 pt-4">
+            <Card.Title>Needs you</Card.Title>
+          </Card.Header>
           <ul className="flex flex-col divide-y divide-separator">
             {todo.map(({ order, text, href }) => (
               <Row key={order.id} href={href}>
@@ -133,21 +110,17 @@ async function Orders() {
               </Row>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
+      ) : null}
 
-      <Card className="p-0">
-        <Card.Header className="flex-row items-center justify-between px-4 pt-4">
-          <Card.Title>Active orders</Card.Title>
-          <Link href="/dashboard/orders" className="text-sm">
-            All orders
-          </Link>
-        </Card.Header>
-        {active.length === 0 ? (
-          <p className="px-4 pb-4 text-muted text-sm">
-            No active orders. Add a model from Saved to your cart to start one.
-          </p>
-        ) : (
+      {active.length > 0 ? (
+        <Card className="p-0">
+          <Card.Header className="flex-row items-center justify-between px-4 pt-4">
+            <Card.Title>Active orders</Card.Title>
+            <Link href="/dashboard/orders" className="text-link text-sm">
+              All orders
+            </Link>
+          </Card.Header>
           <ul className="flex flex-col divide-y divide-separator">
             {active.slice(0, 5).map((o) => (
               <Row key={o.id} href={orderHref(o)}>
@@ -162,8 +135,8 @@ async function Orders() {
               </Row>
             ))}
           </ul>
-        )}
-      </Card>
+        </Card>
+      ) : null}
     </>
   );
 }

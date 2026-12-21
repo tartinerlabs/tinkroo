@@ -7,8 +7,8 @@ import { authClient } from "@web/lib/auth-client";
 import {
   Bookmark,
   ChevronDown,
+  House,
   Inbox,
-  LayoutDashboard,
   ListChecks,
   LogIn,
   LogOut,
@@ -34,7 +34,7 @@ type NavItem = {
 
 const NAV: Record<Side, NavItem[]> = {
   customer: [
-    { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+    { href: "/dashboard", label: "Home", icon: House },
     { href: "/dashboard/saved", label: "Saved", icon: Bookmark },
     { href: "/dashboard/cart", label: "Cart", icon: ShoppingCart },
     { href: "/dashboard/orders", label: "Orders", icon: Package },

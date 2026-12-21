@@ -19,7 +19,7 @@
 
   --field-background: #ffffff;
   --field-foreground: #1c1917;
-  --field-placeholder: #57534e;
+  --field-placeholder: #78716c;
   --field-border: #8a817a;
 
   --accent: #1c1917;
@@ -51,7 +51,8 @@
   --field-radius: 0.625rem;
   --ring-offset-width: 3px;
   --radius: 0.75rem;
-  --surface-shadow: 0 0 0 0 transparent inset;
+  /* A hairline round cards and lists, as in the app. */
+  --surface-shadow: 0 0 0 1px #e7e5e4;
   --field-shadow: 0 0 0 0 transparent inset;
   --overlay-shadow: 0 24px 48px rgb(28 25 23 / 0.2);
   --backdrop: rgb(28 25 23 / 0.45);

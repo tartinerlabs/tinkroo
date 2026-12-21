@@ -25,7 +25,7 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import type { Stripe } from "@stripe/stripe-js";
+import type { Stripe, StripeError } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js/pure";
 import {
   confirmPaymentAction,
@@ -73,6 +73,30 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   apple_pay: "Apple Pay",
   google_pay: "Google Pay",
 };
+
+/**
+ * A Stripe error in plain words. Only says "you haven't been charged" where
+ * Stripe guarantees it: card errors, a failed bank check and unfinished card
+ * details leave the payment unpaid. A lost connection might not.
+ */
+function paymentErrorMessage({ type, code }: StripeError) {
+  if (code === "payment_intent_authentication_failure")
+    return "Your bank couldn't confirm it's you. You haven't been charged. Try again or use another card.";
+  if (type === "card_error") {
+    if (code === "expired_card")
+      return "Your card has expired. You haven't been charged. Try another card.";
+    if (code === "incorrect_cvc" || code === "invalid_cvc")
+      return "The security code on your card didn't match. You haven't been charged. Check it and try again.";
+    if (code === "incorrect_number" || code === "invalid_number")
+      return "The card number isn't right. You haven't been charged. Check it and try again.";
+    return "Your card was declined. You haven't been charged. Try another card.";
+  }
+  if (type === "validation_error")
+    return "Check your card details above. You haven't been charged.";
+  if (type === "api_connection_error")
+    return "We lost the connection. Check your internet, then reload this page to see if your payment went through.";
+  return "Your payment didn't go through. Try again in a moment.";
+}
 
 /** Stripe.js, loaded once per publishable key and only when someone pays. */
 const stripes = new Map<string, Promise<Stripe | null>>();
@@ -207,12 +231,15 @@ function PayForm({
         redirect: "if_required",
       });
       if (failed) {
-        setError(failed.message ?? "Your payment didn't go through.");
+        setError(paymentErrorMessage(failed));
         return;
       }
       const result = await confirmPaymentAction(orderId);
       if (!result.ok) {
-        setError(result.error);
+        // Stripe already took the payment, so don't suggest paying again.
+        setError(
+          "We couldn't check your payment. Reload this page in a moment before paying again.",
+        );
         return;
       }
       onPaid();

@@ -93,7 +93,7 @@ export default function AddToCartScreen() {
     return () => shown.remove();
   }, [isNoteFocused]);
   const [file, setFile] = useState<UploadedFile | undefined>(existing?.file);
-  const [isUploading, startUpload] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const uploadModelFile = useModelFileUpload();
   const { toast } = useToast();
   const { data: session } = authClient.useSession();
@@ -131,7 +131,7 @@ export default function AddToCartScreen() {
       toast.show({ label: picked.error });
       return;
     }
-    startUpload(async () => {
+    startTransition(async () => {
       const result = await uploadModelFile(picked);
       if ("error" in result) toast.show({ label: result.error });
       else setFile(result.file);
@@ -317,10 +317,10 @@ export default function AddToCartScreen() {
           <View className="gap-2">
             <ListGroup>
               <ListGroup.Item
-                disabled={isUploading}
+                disabled={isPending}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  isUploading
+                  isPending
                     ? "Uploading your model file"
                     : file
                       ? `Model file ${file.name}. Choose another.`
@@ -338,17 +338,17 @@ export default function AddToCartScreen() {
                 </ListGroup.ItemPrefix>
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle numberOfLines={1}>
-                    {isUploading
+                    {isPending
                       ? "Uploading…"
                       : (file?.name ?? "Choose the model file")}
                   </ListGroup.ItemTitle>
                   <ListGroup.ItemDescription>
-                    {file && !isUploading
+                    {file && !isPending
                       ? `${formatBytes(file.sizeBytes)} · Tap to choose another`
                       : "STL, 3MF or OBJ, up to 100 MB"}
                   </ListGroup.ItemDescription>
                 </ListGroup.ItemContent>
-                {isUploading ? (
+                {isPending ? (
                   <ActivityIndicator accessible={false} />
                 ) : (
                   <ListGroup.ItemSuffix />
@@ -444,7 +444,7 @@ export default function AddToCartScreen() {
           >
             <Button
               variant="filled"
-              disabled={isUploading}
+              disabled={isPending}
               onPress={addToCart}
               modifiers={Platform.OS === "ios" ? [controlSize("large")] : []}
             >

@@ -196,7 +196,7 @@ function CartRow({
   const { loggedIn, setQty, removeLine, upsertLine, setLineFile } =
     useCustomerStore();
   const [editing, setEditing] = useState(false);
-  const [isUploading, startUpload] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
   const colour = colours.find((c) => c.id === line.colourId);
   const material =
@@ -211,7 +211,7 @@ function CartRow({
   };
 
   const addFile = (picked: File) =>
-    startUpload(async () => {
+    startTransition(async () => {
       const result = await uploadModelFile(picked);
       if ("error" in result) toast.danger(result.error);
       else {
@@ -293,7 +293,7 @@ function CartRow({
             <Button
               variant="secondary"
               size="sm"
-              isPending={isUploading}
+              isPending={isPending}
               aria-label={`Add file for ${line.model.name}`}
               onPress={() => fileInput.current?.click()}
             >

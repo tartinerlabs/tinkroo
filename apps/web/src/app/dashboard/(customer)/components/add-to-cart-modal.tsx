@@ -68,7 +68,7 @@ export function AddToCartModal({
   const [colourError, setColourError] = useState(false);
   const [file, setFile] = useState<UploadedFile | undefined>(existing?.file);
   const [fileError, setFileError] = useState<string>();
-  const [isUploading, startUpload] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
   const colour = colours.find((c) => c.id === colourId);
 
@@ -101,7 +101,7 @@ export function AddToCartModal({
 
   const pick = (picked: File) => {
     setFileError(undefined);
-    startUpload(async () => {
+    startTransition(async () => {
       const result = await uploadModelFile(picked);
       if ("error" in result) setFileError(result.error);
       else setFile(result.file);
@@ -142,12 +142,12 @@ export function AddToCartModal({
                   <Button
                     variant="outline"
                     fullWidth
-                    isDisabled={isUploading}
+                    isDisabled={isPending}
                     aria-describedby="file-help"
                     onPress={() => fileInput.current?.click()}
                     className="h-auto flex-col gap-1 py-4"
                   >
-                    {isUploading ? (
+                    {isPending ? (
                       <>
                         <Spinner color="current" size="sm" />
                         <span>Uploading your file…</span>
@@ -285,7 +285,7 @@ export function AddToCartModal({
             <Button slot="close" variant="tertiary">
               Cancel
             </Button>
-            <Button onPress={add} isDisabled={isUploading}>
+            <Button onPress={add} isDisabled={isPending}>
               {existing ? "Save changes" : "Add to cart"}
             </Button>
           </Modal.Footer>

@@ -27,8 +27,11 @@ import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import brand from "@tinkroo/brand";
-import type { Job } from "@web/lib/data/types";
+import type { Job, JobFile } from "@web/lib/data/types";
+import { formatBytes } from "@web/lib/format";
+import { Directory, File, Paths } from "expo-file-system";
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import * as Sharing from "expo-sharing";
 import { openBrowserAsync } from "expo-web-browser";
 import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
@@ -90,6 +93,9 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
     trpc.maker.changePickupWindow.mutationOptions(),
   );
   const handover = useMutation(trpc.maker.confirmHandover.mutationOptions());
+  const fileLink = useMutation(trpc.maker.fileLink.mutationOptions());
+  // The file downloading, if any.
+  const [downloading, setDownloading] = useState<string>();
 
   const { customer } = job;
   const ended = job.status === "released" || job.status === "cancelled";
@@ -155,6 +161,35 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
       }
       setPrinted(null);
     });
+  };
+
+  /** Downloads a model file, then opens the share sheet to save or open it. */
+  const download = async (file: JobFile) => {
+    setDownloading(file.id);
+    try {
+      const result = await fileLink.mutateAsync({
+        id: job.id,
+        fileId: file.id,
+      });
+      if (!result.ok) {
+        toast.show({ label: result.error });
+        return;
+      }
+      // A folder per file keeps its own name without clashing.
+      const folder = new Directory(Paths.cache, "model-files", file.id);
+      if (folder.exists) folder.delete();
+      folder.create({ intermediates: true });
+      const saved = await File.downloadFileAsync(
+        result.data.url,
+        // Never a path: only the last part of the name, whatever the customer sent
+        new File(folder, file.name.split(/[\\/]/).pop() || "model"),
+      );
+      await Sharing.shareAsync(saved.uri, { dialogTitle: file.name });
+    } catch {
+      toast.show({ label: "Couldn't download the file. Try again." });
+    } finally {
+      setDownloading(undefined);
+    }
   };
 
   const openLink = (url: string) =>
@@ -547,14 +582,22 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
         {!ended && (job.files.length > 0 || linked.length > 0) ? (
           <FieldGroup.Section title="Files">
             {job.files.map((f) => (
-              <ListItem key={f.name} supportingText={f.modelName}>
-                {f.name}
+              <ListItem
+                key={f.id}
+                supportingText={
+                  downloading === f.id
+                    ? "Downloading…"
+                    : `${f.modelName} · ${formatBytes(f.sizeBytes)}`
+                }
+                onPress={downloading ? undefined : () => download(f)}
+              >
+                <Text textStyle={{ color: link }}>{f.name}</Text>
               </ListItem>
             ))}
             {linked.map((l) => (
               <ListItem
                 key={l.id}
-                supportingText="Sent as a link. Get the files there."
+                supportingText="Sent as a link too."
                 onPress={() => l.sourceUrl && openLink(l.sourceUrl)}
               >
                 <Text textStyle={{ color: link }}>{l.name}</Text>
@@ -562,7 +605,10 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
             ))}
             {job.files.length > 0 ? (
               <FieldGroup.SectionFooter>
-                <Text>{`You can't download files here yet. Ask ${customer.firstName} in chat to send them, for example as a download link.`}</Text>
+                <Text>
+                  Tap a file to download it, then save it or open it in your
+                  slicer.
+                </Text>
               </FieldGroup.SectionFooter>
             ) : null}
           </FieldGroup.Section>

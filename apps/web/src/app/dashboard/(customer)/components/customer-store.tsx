@@ -3,9 +3,11 @@
 import {
   clearCartAction,
   mergeCustomerItemsAction,
+  prepareModelUploadAction,
   removeCartLineAction,
   renameSavedModelAction,
   saveModelAction,
+  setCartLineFileAction,
   setCartQuantityAction,
   setPickupPostalCodeAction,
   unsaveModelAction,
@@ -14,8 +16,10 @@ import {
 import type {
   CustomerItems,
   CustomerModel,
+  LineMeasure,
   MaterialId,
   NewRequestLine,
+  UploadedFile,
 } from "@web/lib/data/types";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { withIdea } from "./ideas";
@@ -53,6 +57,10 @@ export type CartLine = {
   colourId: string;
   qty: number;
   note?: string;
+  /** Unset until the model file is added. Needed to send the order. */
+  file?: UploadedFile;
+  /** How Tinkroo measured the file, for price estimates. From the account only. */
+  measure?: LineMeasure;
 };
 
 export type Pickup = { postalCode: string; area: string };
@@ -78,6 +86,7 @@ const toCustomerLine = (line: CartLine) => ({
   colourId: line.colourId,
   quantity: line.qty,
   note: line.note,
+  file: line.file,
 });
 
 /**
@@ -134,6 +143,7 @@ type CustomerStore = {
   /** Adds a line, or replaces the line for the same model. */
   upsertLine: (line: CartLine) => void;
   setQty: (modelId: string, qty: number) => void;
+  setLineFile: (modelId: string, file: UploadedFile) => void;
   removeLine: (modelId: string) => void;
   clearCart: () => void;
   /** Unset until the customer gives a postal code. */
@@ -271,6 +281,12 @@ export function CustomerStoreProvider({
       );
       if (loggedIn) setCartQuantityAction(modelId, next);
     },
+    setLineFile: (modelId, file) => {
+      setCart((current) =>
+        current.map((l) => (l.modelId === modelId ? { ...l, file } : l)),
+      );
+      setCartLineFileAction(modelId, file);
+    },
     removeLine: (modelId) => {
       setCart((current) => current.filter((l) => l.modelId !== modelId));
       if (loggedIn) removeCartLineAction(modelId);
@@ -308,10 +324,39 @@ export const toRequestLines = (lines: CartLine[]): NewRequestLine[] =>
     sizeMm: model.sizeMm,
     gramsEach: model.gramsEach,
     minutesEach: model.minutesEach,
-    fileCount: model.fileCount ?? 0,
+    file: line.file,
     sourceUrl: model.url,
     note: line.note,
   }));
+
+/** Model files customers can upload, for the file picker. */
+export const MODEL_FILE_TYPES = ".stl,.3mf,.obj";
+
+/**
+ * Uploads a model file straight to storage. Returns the uploaded file, or a
+ * message to show.
+ */
+export async function uploadModelFile(
+  file: File,
+): Promise<{ file: UploadedFile } | { error: string }> {
+  const prepared = await prepareModelUploadAction({
+    name: file.name,
+    sizeBytes: file.size,
+  });
+  if (!prepared.ok) return { error: prepared.error };
+  const response = await fetch(prepared.data.url, {
+    method: "PUT",
+    body: file,
+    headers: prepared.data.headers,
+  }).catch(() => null);
+  if (!response?.ok)
+    return {
+      error: "Your file didn't upload. Check your connection and try again.",
+    };
+  return {
+    file: { key: prepared.data.key, name: file.name, sizeBytes: file.size },
+  };
+}
 
 /** The cart's count in the navigation. Nothing when empty. */
 export function CartCount() {

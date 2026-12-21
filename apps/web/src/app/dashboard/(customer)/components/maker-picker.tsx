@@ -13,17 +13,25 @@ import {
   Label,
   Modal,
   Skeleton,
+  Spinner,
   TextField,
   toast,
 } from "@heroui/react";
+import { Segment } from "@heroui-pro/react";
 import {
   areaForPostalCodeAction,
   chooseMakersAgainAction,
   nearbyMakersAction,
   sendRequestAction,
 } from "@web/lib/actions";
-import type { Maker, MaterialId, NearbyMakers } from "@web/lib/data/types";
-import { formatDimensions } from "@web/lib/format";
+import { SERVICE_FEE_CENTS } from "@web/lib/data/mock-store";
+import type {
+  Maker,
+  MaterialId,
+  NearbyMakers,
+  PriceEstimate,
+} from "@web/lib/data/types";
+import { formatDimensions, formatSgd } from "@web/lib/format";
 import { MapPin } from "lucide-react";
 import { catchError, type ErrorInfo } from "next/error";
 import { useRouter } from "next/navigation";
@@ -32,11 +40,16 @@ import {
   Suspense,
   use,
   useEffect,
+  useRef,
   useState,
   useTransition,
 } from "react";
 import { serializeOrder } from "../orders/[id]/search-params";
-import { toRequestLines, useCustomerStore } from "./customer-store";
+import {
+  type CartLine,
+  toRequestLines,
+  useCustomerStore,
+} from "./customer-store";
 
 const MATERIAL_NAME: Record<MaterialId, string> = {
   pla: "PLA",
@@ -51,6 +64,13 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Whole km, so it can't pinpoint a home: "3 km". */
 const aboutKm = (km: number) => `${Math.max(1, Math.round(km))} km`;
+
+/** "About S$ 36–50": an estimate's range in whole dollars. */
+const aboutRange = (e: PriceEstimate) =>
+  `About S$ ${Math.floor(e.lowCents / 100)}–${Math.ceil(e.highCents / 100)}`;
+
+/** Measuring a file takes up to a minute or two; ask again this often, this many times. */
+const MEASURE_POLL_MS = 3000;
 
 const monthYear = (iso: string) =>
   new Intl.DateTimeFormat("en-SG", {
@@ -203,22 +223,55 @@ function PostalCodeCard({ onDone }: { onDone: () => void }) {
 }
 
 function MakerChoices({ mode }: { mode: PickerMode }) {
+  const router = useRouter();
   const { cart, pickup } = useCustomerStore();
   const postalCode = pickup?.postalCode ?? "";
   const [makers, setMakers] = useState<Promise<NearbyMakers | null>>();
+  // Refetches keep the list on screen, so ticks and the sort stay as they were.
+  const [, startTransition] = useTransition();
+  const polls = useRef(0);
   const orderId = mode.kind === "order" ? mode.orderId : undefined;
+  const fetchMakers = () =>
+    nearbyMakersAction(
+      orderId
+        ? { orderId, postalCode }
+        : { lines: toRequestLines(cart), postalCode },
+    );
 
   // Read once per visit and postal code: the cart can't change on this page.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the cart is read once
   useEffect(() => {
-    setMakers(
-      nearbyMakersAction(
-        orderId
-          ? { orderId, postalCode }
-          : { lines: toRequestLines(cart), postalCode },
-      ),
-    );
+    polls.current = 0;
+    setMakers(fetchMakers());
   }, [orderId, postalCode]);
+
+  // While a file is still being measured, ask again until the estimates are in.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs per result
+  useEffect(() => {
+    if (!makers) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    makers
+      .then((result) => {
+        if (!active) return;
+        if (result?.estimateState === "measuring") {
+          polls.current += 1;
+          timer = setTimeout(
+            () => startTransition(() => setMakers(fetchMakers())),
+            MEASURE_POLL_MS,
+          );
+        } else if (polls.current > 0) {
+          // The cart's own measurements are done too: load them for "How estimates work"
+          polls.current = 0;
+          router.refresh();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [makers]);
 
   if (!makers) return <Skeleton className="h-64 rounded-2xl" />;
   return <MakerResults mode={mode} makers={makers} />;
@@ -246,6 +299,8 @@ function MakerList({
   const postalCode = pickup?.postalCode ?? "";
   const [chosen, setChosen] = useState<string[]>([]);
   const [profile, setProfile] = useState<Maker>();
+  const [sort, setSort] = useState<"nearest" | "price">("nearest");
+  const [isExplaining, setIsExplaining] = useState(false);
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
   const max = mode.kind === "order" ? 5 : 3;
@@ -261,6 +316,27 @@ function MakerList({
       </Alert>
     );
   }
+
+  // Without estimateState (an older server), the list looks as it did before estimates.
+  const estimateState = makers.estimateState;
+  const estimates = makers.estimates ?? {};
+  const byPrice = estimateState === "ready" && sort === "price";
+  const eligible = byPrice
+    ? // Stable, so Makers with the same estimate, and those without one, stay nearest first
+      [...makers.eligible].sort(
+        (a, b) =>
+          (estimates[a.id]?.cents ?? Number.POSITIVE_INFINITY) -
+          (estimates[b.id]?.cents ?? Number.POSITIVE_INFINITY),
+      )
+    : makers.eligible;
+  const unmeasured =
+    mode.kind === "cart"
+      ? cart.find((l) => l.measure?.state === "failed")?.model.name
+      : undefined;
+  const named =
+    chosen.length === 1 && estimates[chosen[0]]
+      ? makers.eligible.find((m) => m.id === chosen[0])
+      : undefined;
 
   const toggle = (id: string, on: boolean) =>
     setChosen((current) =>
@@ -314,6 +390,32 @@ function MakerList({
             Makers you asked before aren't shown: {mode.askedBefore.join(", ")}.
           </p>
         ) : null}
+        {estimateState === "unavailable" && makers.eligible.length > 0 ? (
+          <Alert>
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Description>
+                We couldn’t measure {unmeasured ?? "one of your files"}, so
+                Makers will price your order when they accept. You can still
+                send the request.
+              </Alert.Description>
+            </Alert.Content>
+          </Alert>
+        ) : null}
+        {estimateState === "ready" && makers.eligible.length > 1 ? (
+          <Segment
+            aria-label="Sort Makers"
+            size="sm"
+            selectedKey={sort}
+            onSelectionChange={(key) =>
+              setSort(key === "price" ? "price" : "nearest")
+            }
+            className="self-start"
+          >
+            <Segment.Item id="nearest">Nearest</Segment.Item>
+            <Segment.Item id="price">Lowest price</Segment.Item>
+          </Segment>
+        ) : null}
         {makers.eligible.length === 0 ? (
           <Alert>
             <Alert.Indicator />
@@ -327,11 +429,16 @@ function MakerList({
         ) : (
           <Card className="p-0">
             <ul
-              aria-label="Makers who can print this"
+              aria-label={
+                byPrice
+                  ? "Makers who can print this, lowest estimate first"
+                  : "Makers who can print this, nearest first"
+              }
               className="flex flex-col divide-y divide-separator"
             >
-              {makers.eligible.map((maker) => {
+              {eligible.map((maker) => {
                 const isSelected = chosen.includes(maker.id);
+                const estimate = estimates[maker.id];
                 return (
                   <li key={maker.id} className="flex items-center gap-2 p-4">
                     <Checkbox
@@ -362,6 +469,23 @@ function MakerList({
                             </span>
                           </Description>
                         </span>
+                        {estimateState === "ready" && estimate ? (
+                          <span className="ml-auto flex shrink-0 flex-col items-end">
+                            <span className="font-semibold whitespace-nowrap tabular-nums">
+                              {aboutRange(estimate)}
+                            </span>
+                            <span className="text-xs text-muted">estimate</span>
+                          </span>
+                        ) : estimateState === "measuring" ? (
+                          <span className="ml-auto flex shrink-0 items-center gap-2 text-sm text-muted">
+                            <Spinner size="sm" color="current" />
+                            Working out a price
+                          </span>
+                        ) : estimateState === "unavailable" ? (
+                          <span className="ml-auto shrink-0 text-sm text-muted">
+                            Price when they accept
+                          </span>
+                        ) : null}
                       </Checkbox.Content>
                     </Checkbox>
                     <Button
@@ -416,6 +540,23 @@ function MakerList({
             first one who does prints your whole order.
           </p>
           <p>They see your area, not your address or name, until then.</p>
+          {estimateState === "ready" || estimateState === "measuring" ? (
+            <>
+              <p>
+                Estimates use each Maker’s own prices on the filament and
+                printing time we measured from your files. The Maker confirms
+                the total before you pay.
+              </p>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="self-start"
+                onPress={() => setIsExplaining(true)}
+              >
+                How estimates work
+              </Button>
+            </>
+          ) : null}
         </Card.Content>
         <Card.Footer className="flex-col gap-4">
           <div aria-live="polite" className="w-full empty:hidden">
@@ -441,6 +582,15 @@ function MakerList({
         </Card.Footer>
       </Card>
 
+      {isExplaining ? (
+        <EstimateExplainer
+          lines={mode.kind === "cart" ? cart : undefined}
+          maker={named}
+          estimate={named ? estimates[named.id] : undefined}
+          onClose={() => setIsExplaining(false)}
+        />
+      ) : null}
+
       {profile ? (
         <MakerProfileModal
           maker={profile}
@@ -451,6 +601,122 @@ function MakerList({
         />
       ) : null}
     </div>
+  );
+}
+
+/** "about 15 hours", "about 1 hour", "about 40 minutes" */
+const aboutDuration = (minutes: number) =>
+  minutes < 60
+    ? `about ${plural(Math.max(1, Math.round(minutes)), "minute")}`
+    : `about ${plural(Math.round(minutes / 60), "hour")}`;
+
+/**
+ * "How estimates work": what we measured in the cart and how a Maker's prices
+ * turn it into a range. Names the Maker when exactly one with an estimate is picked.
+ */
+function EstimateExplainer({
+  lines,
+  maker,
+  estimate,
+  onClose,
+}: {
+  /** The cart, when choosing for it; an order's lines aren't on this page. */
+  lines?: CartLine[];
+  maker?: Maker;
+  estimate?: PriceEstimate;
+  onClose: () => void;
+}) {
+  const measured = lines?.every((l) => l.measure?.state === "done")
+    ? lines
+    : undefined;
+  let grams = 0;
+  let minutes = 0;
+  let pieces = 0;
+  for (const l of measured ?? []) {
+    if (l.measure?.state !== "done") continue;
+    grams += l.measure.gramsEach * l.qty;
+    minutes += l.measure.minutesEach * l.qty;
+    pieces += l.qty;
+  }
+  const facts: [string, string][] = measured
+    ? [
+        [
+          "Models",
+          measured.length === pieces
+            ? String(pieces)
+            : `${measured.length}, with ${plural(pieces, "piece")}`,
+        ],
+        ["Filament", `about ${Math.round(grams)} g`],
+        ["Printing time", aboutDuration(minutes)],
+      ]
+    : [];
+  const who = maker && estimate ? maker.displayName : undefined;
+
+  return (
+    <Modal.Backdrop isOpen onOpenChange={(open) => !open && onClose()}>
+      <Modal.Container size="sm" scroll="inside">
+        <Modal.Dialog>
+          <Modal.CloseTrigger />
+          <Modal.Header>
+            <Modal.Heading>How estimates work</Modal.Heading>
+            {who && estimate ? (
+              <p className="text-sm text-muted tabular-nums">
+                {aboutRange(estimate)} with {who}
+              </p>
+            ) : null}
+          </Modal.Header>
+          <Modal.Body className="flex flex-col gap-4 text-sm">
+            {facts.length > 0 ? (
+              <section className="flex flex-col gap-2">
+                <p>We measured the models in your cart:</p>
+                <dl className="flex flex-col">
+                  {facts.map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="flex justify-between gap-2 py-1"
+                    >
+                      <dt className="text-muted">{label}</dt>
+                      <dd className="text-right tabular-nums">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : (
+              <p>
+                We measure the filament and printing time each model in your
+                order needs.
+              </p>
+            )}
+            <p>
+              {who && estimate ? (
+                <>
+                  {who}’s prices turn that into about{" "}
+                  <span className="tabular-nums">
+                    {formatSgd(estimate.cents)}
+                  </span>
+                  .
+                </>
+              ) : (
+                "Each Maker’s own prices turn that into their estimate."
+              )}{" "}
+              A print can take a little more or less than we measure, so we show
+              a range around it.
+            </p>
+            <p>
+              {who ?? "The Maker"} confirms the exact total when accepting. You
+              pay only after you’ve seen it, plus Tinkroo’s{" "}
+              <span className="tabular-nums">
+                {formatSgd(SERVICE_FEE_CENTS)}
+              </span>{" "}
+              service fee.
+            </p>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button slot="close">Got it</Button>
+          </Modal.Footer>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
   );
 }
 

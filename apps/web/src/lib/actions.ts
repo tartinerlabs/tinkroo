@@ -21,6 +21,7 @@ import type {
   Quote,
   RatingInput,
   ReportReason,
+  UploadedFile,
 } from "@web/lib/data/types";
 import type { Route } from "next";
 import { refresh, updateTag } from "next/cache";
@@ -76,6 +77,26 @@ export async function upsertCartLineAction(
   line: Omit<CustomerCartLine, "model"> & { model: CustomerModel },
 ) {
   return done(data.upsertCartLine(line));
+}
+
+/** A short-lived link to upload a model file straight to storage. */
+export async function prepareModelUploadAction(file: {
+  name: string;
+  sizeBytes: number;
+}) {
+  return data.prepareModelUpload(file);
+}
+
+export async function setCartLineFileAction(
+  modelId: string,
+  file: UploadedFile,
+) {
+  return done(data.setCartLineFile(modelId, file));
+}
+
+/** A short-lived link to download one of the job's model files. */
+export async function jobFileLinkAction(id: string, fileId: string) {
+  return data.getJobFileLink(id, fileId);
 }
 
 export async function setCartQuantityAction(modelId: string, quantity: number) {

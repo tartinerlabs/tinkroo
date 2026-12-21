@@ -251,6 +251,7 @@ export type OrderLine = {
 
 /** A print file, only unlocked for the accepted owner. */
 export type JobFile = {
+  id: string;
   name: string;
   sizeBytes: number;
   lineId: string;
@@ -445,6 +446,12 @@ export type Request = OrderTotals & {
   clearedOwners: number;
   sentAt: string;
   expiresAt: string;
+  /**
+   * This maker's estimate as the customer saw it when the request was sent.
+   * Unset when a file couldn't be measured or the maker had no prices then.
+   * A total above highCents needs a note for the customer.
+   */
+  estimate?: MakerEstimate;
 };
 
 /** One of the owner's four steps: Accepted, Printing, Ready, Handed over. */
@@ -665,10 +672,26 @@ export type NewRequestLine = {
   /** Missing when unknown (models sent as a link). */
   gramsEach?: number;
   minutesEach?: number;
-  fileCount: number;
+  /** The uploaded model file. Every line needs one to send the request. */
+  file?: UploadedFile;
   /** Link to the model page (Printables, MakerWorld or Thingiverse). */
   sourceUrl?: string;
   note?: string;
+};
+
+/** A model file uploaded to the private model-files bucket. */
+export type UploadedFile = {
+  key: string;
+  name: string;
+  sizeBytes: number;
+};
+
+/** Where to upload a model file: a short-lived link straight to storage. */
+export type ModelUpload = {
+  key: string;
+  url: string;
+  /** Send these headers with the upload. */
+  headers: Record<string, string>;
 };
 
 /**
@@ -702,6 +725,35 @@ export type CustomerCartLine = {
   colourId: string;
   quantity: number;
   note?: string;
+  /** Unset until the customer adds the model file. */
+  file?: UploadedFile;
+  /** OrcaSlicer's measurement of that file, for price estimates. Unset with no file. */
+  measure?: LineMeasure;
+};
+
+/**
+ * A cart line's file as Tinkroo measured it (sliced with the standard profile
+ * in the line's material), for one piece.
+ */
+export type LineMeasure =
+  | { state: "measuring" }
+  | { state: "done"; gramsEach: number; minutesEach: number }
+  | { state: "failed" };
+
+/**
+ * One maker's price estimate for a whole order, in Singapore cents: their own
+ * rates on the measured grams and hours. The customer sees lowCents–highCents,
+ * cents × 0.85 rounded down and cents × 1.15 rounded up, to whole dollars.
+ */
+export type PriceEstimate = {
+  cents: number;
+  lowCents: number;
+  highCents: number;
+};
+
+/** A maker's own estimate, with how it was worked out from their rates. */
+export type MakerEstimate = PriceEstimate & {
+  breakdown: { label: string; cents: number }[];
 };
 
 /** Saved, the cart and the pickup postal code of the signed-in customer. */
@@ -729,6 +781,14 @@ export type NearbyMakers = {
   /** Nearest first. */
   eligible: Maker[];
   ineligible: { maker: Maker; reason: string }[];
+  /**
+   * ready: every line is measured; estimates has one per eligible maker with
+   * prices. measuring: a file is still being measured. unavailable: a file
+   * couldn't be measured, so makers price the order when they accept.
+   */
+  estimateState?: "ready" | "measuring" | "unavailable";
+  /** By maker id. */
+  estimates?: Record<string, PriceEstimate>;
 };
 
 /** Machine-readable reasons a mutation failed, for UI that reacts to a specific case. */

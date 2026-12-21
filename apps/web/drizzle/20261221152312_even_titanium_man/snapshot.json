@@ -1,0 +1,149 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "77e534f5-a8af-4c62-ab06-eb1684f2cff6",
+  "prevIds": [
+    "3532c192-85da-47aa-8064-ffa7af882c58"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_cart_lines",
+        "measure_state"
+      ],
+      "writes": [
+        "s|col|public.customer_cart_lines.measure_state",
+        "n|col|public.customer_cart_lines.measure_state",
+        "e|col|public.customer_cart_lines.measure_state"
+      ],
+      "reads": [
+        "n|tbl|public.customer_cart_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_cart_lines",
+        "grams_each"
+      ],
+      "writes": [
+        "s|col|public.customer_cart_lines.grams_each",
+        "n|col|public.customer_cart_lines.grams_each",
+        "e|col|public.customer_cart_lines.grams_each"
+      ],
+      "reads": [
+        "n|tbl|public.customer_cart_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_cart_lines",
+        "minutes_each"
+      ],
+      "writes": [
+        "s|col|public.customer_cart_lines.minutes_each",
+        "n|col|public.customer_cart_lines.minutes_each",
+        "e|col|public.customer_cart_lines.minutes_each"
+      ],
+      "reads": [
+        "n|tbl|public.customer_cart_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_candidates",
+        "estimate"
+      ],
+      "writes": [
+        "s|col|public.order_candidates.estimate",
+        "n|col|public.order_candidates.estimate",
+        "e|col|public.order_candidates.estimate"
+      ],
+      "reads": [
+        "n|tbl|public.order_candidates",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_cart_lines",
+        "name": "measure_state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_cart_lines",
+        "name": "grams_each",
+        "type": "real",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_cart_lines",
+        "name": "minutes_each",
+        "type": "real",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_candidates",
+        "name": "estimate",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

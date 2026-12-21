@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgSequence,
   primaryKey,
   real,
@@ -15,6 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type {
+  MakerEstimate,
   OrderStatus,
   PaymentMethod,
   RatingTag,
@@ -112,14 +114,14 @@ export const orderLines = snakeCase.table("order_lines", {
   sizeMm: integer().array(),
   gramsEach: real(),
   minutesEach: real(),
-  /** Link to the model page. Linked lines have no files. */
+  /** Link to the model page, when the model came from one. */
   sourceUrl: text(),
   note: text(),
   /** Ticked off by the Maker while printing. Cleared on release. */
   printedAt: timestamp(),
 });
 
-/** A model file's name and size. Uploads come later, so no key yet. */
+/** A model file the customer uploaded; the key is in the private model-files bucket. */
 export const orderLineFiles = snakeCase.table("order_line_files", {
   id: uuid().primaryKey().defaultRandom(),
   lineId: uuid()
@@ -145,6 +147,8 @@ export const orderCandidates = snakeCase.table(
       enum: ["waiting", "declined", "accepted", "cleared", "expired"],
     }).notNull(),
     distanceKm: real().notNull(),
+    /** This Maker's estimate as the customer saw it when sent. Unset without one. */
+    estimate: jsonb().$type<MakerEstimate>(),
     /** Optional reason given when declining. */
     note: text(),
     /** The Maker dismissed the "accepted by someone else" card. */

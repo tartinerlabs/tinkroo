@@ -1,3 +1,5 @@
+import type { LineMeasure, UploadedFile } from "@web/lib/data/types";
+
 export type Material = "PLA" | "PETG" | "TPU" | "ABS" | "ASA" | "PA-CF";
 
 export type Colour = {
@@ -43,6 +45,10 @@ export type CartLine = {
   colourId: string;
   qty: number;
   note?: string;
+  /** Unset until the model file is added. Needed to send the order. */
+  file?: UploadedFile;
+  /** Tinkroo's measurement of the file, for price estimates. Unset with no file. */
+  measure?: LineMeasure;
 };
 
 export type Owner = {

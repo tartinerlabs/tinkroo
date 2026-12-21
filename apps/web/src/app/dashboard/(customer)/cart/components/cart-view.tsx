@@ -7,6 +7,7 @@ import {
   Label,
   NumberField,
   Skeleton,
+  Spinner,
   toast,
 } from "@heroui/react";
 import {
@@ -18,14 +19,16 @@ import {
 } from "@heroui-pro/react";
 import { serializeLogin } from "@web/app/login/search-params";
 import type { Colour, Material } from "@web/lib/data/types";
-import { formatMinutes } from "@web/lib/format";
-import { ShoppingCart } from "lucide-react";
+import { formatBytes, formatMinutes } from "@web/lib/format";
+import { File as FileIcon, ShoppingCart } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState, useTransition } from "react";
 import { AddToCartModal } from "../../components/add-to-cart-modal";
 import {
   type CartLine,
   MAX_QTY,
+  MODEL_FILE_TYPES,
+  uploadModelFile,
   useCustomerStore,
 } from "../../components/customer-store";
 import { ModelTile } from "../../components/model-tile";
@@ -87,6 +90,7 @@ export function CartView({
     (sum, l) => sum + (l.model.minutesEach ?? 0) * l.qty,
     0,
   );
+  const missingFiles = cart.filter((l) => !l.file).length;
 
   return (
     <Shell>
@@ -134,18 +138,31 @@ export function CartView({
               after they accept, before they print.
             </p>
           </Card.Content>
-          <Card.Footer>
-            {/* Sending to Makers needs an account; the cart itself doesn't. */}
-            <Link
-              href={
-                loggedIn
-                  ? "/dashboard/cart/makers"
-                  : serializeLogin("/login", { reason: "cart" })
-              }
-              className={buttonVariants({ fullWidth: true })}
-            >
-              Choose Makers
-            </Link>
+          <Card.Footer className="flex-col gap-2">
+            {missingFiles > 0 ? (
+              <>
+                <Button fullWidth isDisabled aria-describedby="files-needed">
+                  Choose Makers
+                </Button>
+                <p id="files-needed" className="text-sm text-muted">
+                  {missingFiles === 1
+                    ? "Add the model file for 1 model to continue."
+                    : `Add the model files for ${missingFiles} models to continue.`}
+                </p>
+              </>
+            ) : (
+              /* Sending to Makers needs an account; the cart itself doesn't. */
+              <Link
+                href={
+                  loggedIn
+                    ? "/dashboard/cart/makers"
+                    : serializeLogin("/login", { reason: "cart" })
+                }
+                className={buttonVariants({ fullWidth: true })}
+              >
+                Choose Makers
+              </Link>
+            )}
           </Card.Footer>
         </Card>
       </div>
@@ -176,8 +193,11 @@ function CartRow({
   materials: Material[];
   colours: Colour[];
 }) {
-  const { setQty, removeLine, upsertLine } = useCustomerStore();
+  const { loggedIn, setQty, removeLine, upsertLine, setLineFile } =
+    useCustomerStore();
   const [editing, setEditing] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const fileInput = useRef<HTMLInputElement>(null);
   const colour = colours.find((c) => c.id === line.colourId);
   const material =
     materials.find((m) => m.id === line.material)?.name ??
@@ -189,6 +209,16 @@ function CartRow({
       actionProps: { children: "Undo", onPress: () => upsertLine(line) },
     });
   };
+
+  const addFile = (picked: File) =>
+    startTransition(async () => {
+      const result = await uploadModelFile(picked);
+      if ("error" in result) toast.danger(result.error);
+      else {
+        setLineFile(line.modelId, result.file);
+        toast.success(`Added the file for ${line.model.name}`);
+      }
+    });
 
   return (
     <li className="flex flex-wrap items-center gap-4 p-4">
@@ -206,6 +236,17 @@ function CartRow({
         {line.note ? (
           <p className="truncate text-sm text-muted">Note: {line.note}</p>
         ) : null}
+        {line.file ? (
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <FileIcon aria-hidden="true" className="size-3 shrink-0" />
+            <span className="truncate">{line.file.name}</span>
+            <span className="shrink-0 tabular-nums">
+              {formatBytes(line.file.sizeBytes)}
+            </span>
+          </p>
+        ) : (
+          <p className="text-sm text-warning">Model file needed</p>
+        )}
       </div>
       <NumberField
         value={line.qty}
@@ -225,6 +266,46 @@ function CartRow({
         </NumberField.Group>
       </NumberField>
       <div className="flex gap-1">
+        {line.file ? null : !loggedIn ? (
+          // Files are kept with the account, so log in first.
+          <Link
+            href={serializeLogin("/login", { reason: "cart" })}
+            aria-label={`Log in to add the file for ${line.model.name}`}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+          >
+            Add file
+          </Link>
+        ) : (
+          <>
+            <input
+              ref={fileInput}
+              type="file"
+              accept={MODEL_FILE_TYPES}
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => {
+                const picked = e.target.files?.[0];
+                if (picked) addFile(picked);
+                e.target.value = "";
+              }}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              isPending={isPending}
+              aria-label={`Add file for ${line.model.name}`}
+              onPress={() => fileInput.current?.click()}
+            >
+              {({ isPending }) => (
+                <>
+                  {isPending ? <Spinner color="current" size="sm" /> : null}
+                  {isPending ? "Uploading…" : "Add file"}
+                </>
+              )}
+            </Button>
+          </>
+        )}
         <Button variant="ghost" size="sm" onPress={() => setEditing(true)}>
           Edit
         </Button>

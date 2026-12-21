@@ -4,8 +4,10 @@
  * The sample orders and people were removed when orders moved to Postgres.
  */
 
+import { formatSgd } from "@web/lib/format";
 import type {
   Colour,
+  MakerEstimate,
   MakerPrices,
   MakerProfile,
   Material,
@@ -257,9 +259,14 @@ export type LineRow = {
   sizeMm?: [number, number, number];
   gramsEach?: number;
   minutesEach?: number;
-  /** Link to the model page. Linked lines have no files. */
+  /** Link to the model page, when the model came from one. */
   sourceUrl?: string;
-  files: { name: string; sizeBytes: number }[];
+  files: {
+    id?: string;
+    name: string;
+    sizeBytes: number;
+    storageKey?: string;
+  }[];
   note?: string;
 };
 
@@ -272,6 +279,8 @@ export type CandidateRow = {
   note?: string;
   /** The owner dismissed the "accepted by someone else" card. */
   dismissed?: boolean;
+  /** The estimate the customer saw for this owner when the round was sent. */
+  estimate?: MakerEstimate;
 };
 
 export type OrderRow = {
@@ -353,6 +362,64 @@ export type ChatRow = {
   disputeOpen: boolean;
   deletedOn?: string;
 };
+
+/** Prints longer than this, per piece, add the maker's long-print rate. */
+const LONG_PRINT_MINUTES = 10 * 60;
+
+/**
+ * A maker's estimate for an order from their own rates and the measured
+ * grams and minutes of each piece. Unset when a line isn't measured or the
+ * maker has no per-gram rate for its material. Multi-colour, urgent and bulk
+ * prices aren't counted yet.
+ */
+export function makerEstimate(
+  prices: MakerPrices,
+  lines: Pick<LineRow, "material" | "quantity" | "gramsEach" | "minutesEach">[],
+): MakerEstimate | undefined {
+  const grams = new Map<MaterialId, number>();
+  let longPrintHours = 0;
+  for (const line of lines) {
+    if (line.gramsEach === undefined || line.minutesEach === undefined)
+      return undefined;
+    if (prices.perGramCents[line.material] === undefined) return undefined;
+    grams.set(
+      line.material,
+      (grams.get(line.material) ?? 0) + line.gramsEach * line.quantity,
+    );
+    if (line.minutesEach > LONG_PRINT_MINUTES)
+      longPrintHours += Math.ceil(line.minutesEach / 60) * line.quantity;
+  }
+  const breakdown: MakerEstimate["breakdown"] = [];
+  for (const [material, g] of grams) {
+    const rate = prices.perGramCents[material] ?? 0;
+    const name = MATERIALS.find((m) => m.id === material)?.name ?? material;
+    breakdown.push({
+      label: `${name}, ${Math.round(g)} g at ${formatSgd(rate)} a gram`,
+      cents: Math.round(g * rate),
+    });
+  }
+  if (prices.setupFeeCents > 0)
+    breakdown.push({ label: "Setup fee", cents: prices.setupFeeCents });
+  if (longPrintHours > 0 && prices.longPrintPerHourCents > 0)
+    breakdown.push({
+      label: "Prints over 10 hours",
+      cents: longPrintHours * prices.longPrintPerHourCents,
+    });
+  const sum = breakdown.reduce((total, b) => total + b.cents, 0);
+  if (sum < prices.minOrderCents)
+    breakdown.push({
+      label: "Minimum order",
+      cents: prices.minOrderCents - sum,
+    });
+  const cents = Math.max(sum, prices.minOrderCents);
+  return {
+    cents,
+    // In whole cents, so 1.15 × an exact dollar amount doesn't round up a dollar
+    lowCents: Math.floor((cents * 85) / 10_000) * 100,
+    highCents: Math.ceil((cents * 115) / 10_000) * 100,
+    breakdown,
+  };
+}
 
 /** Tinkroo's fee on every paid order, in cents, paid by the customer. */
 export const SERVICE_FEE_CENTS = 50;

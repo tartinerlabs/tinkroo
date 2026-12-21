@@ -10,6 +10,8 @@ export default defineConfig({
     "chat-photos": { access: "private" },
     // Customers' own photos for saved models; only they see them
     "saved-photos": { access: "private" },
+    // Customers' model files; only the accepted Maker can download them
+    "model-files": { access: "private" },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {

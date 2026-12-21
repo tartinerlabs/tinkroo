@@ -15,6 +15,7 @@ import "server-only";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -72,6 +73,7 @@ import {
   syncPayouts,
 } from "@web/lib/payouts";
 import { notify } from "@web/lib/push";
+import { measureCartLine } from "@web/workflows/measure-cart-line";
 import {
   and,
   count,
@@ -90,12 +92,14 @@ import { cacheLife, cacheTag, io } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { start } from "workflow/api";
 import {
   AREAS,
   type ChatRow,
   COLOURS,
   type LineRow,
   MATERIALS,
+  makerEstimate,
   type OrderRow,
   type OwnerRow,
   POSTAL_SECTOR_AREA,
@@ -117,11 +121,13 @@ import type {
   JobStatus,
   JobStep,
   LineCheck,
+  LineMeasure,
   LocalCustomerItems,
   Maker,
   MakerPrices,
   MakerProfileInput,
   MaterialId,
+  ModelUpload,
   NearbyMakers,
   NewRequestLine,
   Order,
@@ -136,6 +142,7 @@ import type {
   OwnerOnboarding,
   OwnerProfile,
   OwnerSummary,
+  PriceEstimate,
   PrinterInput,
   PrinterModel,
   PrinterPhotos,
@@ -144,6 +151,7 @@ import type {
   ReadyOnOption,
   ReportReason,
   Request,
+  UploadedFile,
 } from "./types";
 import {
   COLOUR_SYSTEMS,
@@ -244,7 +252,12 @@ function orderRow(o: LoadedOrder): OrderRow {
       gramsEach: l.gramsEach ?? undefined,
       minutesEach: l.minutesEach ?? undefined,
       sourceUrl: l.sourceUrl ?? undefined,
-      files: l.files.map((f) => ({ name: f.name, sizeBytes: f.sizeBytes })),
+      files: l.files.map((f) => ({
+        id: f.id,
+        name: f.name,
+        sizeBytes: f.sizeBytes,
+        storageKey: f.storageKey ?? undefined,
+      })),
       note: l.note ?? undefined,
     })),
     pickupArea: o.pickupArea,
@@ -262,6 +275,7 @@ function orderRow(o: LoadedOrder): OrderRow {
         distanceKm: c.distanceKm,
         note: c.note ?? undefined,
         dismissed: !!c.dismissedAt,
+        estimate: c.estimate ?? undefined,
       })),
     askedBefore: [
       ...new Set([
@@ -1110,6 +1124,7 @@ function toRequest(s: Snapshot, row: OrderRow): Request {
     clearedOwners: row.candidates.filter((c) => c.state === "cleared").length,
     sentAt: row.sentAt ?? row.createdAt,
     expiresAt: row.expiresAt ?? row.createdAt,
+    estimate: myCandidate(s, row)?.estimate,
   };
 }
 
@@ -1208,7 +1223,19 @@ function toJob(s: Snapshot, row: OrderRow): Job {
     status,
     lines: row.lines.map(toLine),
     files: row.lines.flatMap((l) =>
-      l.files.map((f) => ({ ...f, lineId: l.id, modelName: l.name })),
+      l.files.flatMap((f) =>
+        f.id
+          ? [
+              {
+                id: f.id,
+                name: f.name,
+                sizeBytes: f.sizeBytes,
+                lineId: l.id,
+                modelName: l.name,
+              },
+            ]
+          : [],
+      ),
     ),
     printedLineIds: [...row.printedLineIds],
     customer: {
@@ -1308,6 +1335,39 @@ export async function listMyJobs(): Promise<JobGroup[]> {
     title,
     jobs: jobs.filter((j) => has.includes(j.status)),
   })).filter((g) => g.jobs.length > 0);
+}
+
+/**
+ * A short-lived link to download one of a job's model files. Only the Maker
+ * who has the order, while it is accepted, printing or ready.
+ */
+export async function getJobFileLink(
+  id: string,
+  fileId: string,
+): Promise<ActionResult<{ url: string }>> {
+  const user = await signedInUser();
+  if (!isUuid(fileId)) return fail("not_found", "This file isn't here.");
+  const order = await postgres.query.orders.findFirst({
+    where: {
+      id,
+      makerUserId: user.id,
+      status: { in: ["accepted", "printing", "ready"] },
+    },
+    with: { lines: { with: { files: { where: { id: fileId } } } } },
+  });
+  const file = order?.lines.flatMap((l) => l.files)[0];
+  if (!file?.storageKey)
+    return fail("not_found", "You can't download this file now.");
+  const url = await getSignedUrl(
+    photoStore,
+    new GetObjectCommand({
+      Bucket: MODEL_FILE_BUCKET,
+      Key: file.storageKey,
+      ResponseContentDisposition: `attachment; filename="${file.name.replace(/[^\x20-\x7e]|["\\]/g, "_")}"`,
+    }),
+    { expiresIn: MODEL_FILE_LINK_SECONDS },
+  );
+  return { ok: true, data: { url } };
 }
 
 /** A job this owner accepted (including released or cancelled ones). */
@@ -1643,6 +1703,103 @@ function chatPhotoLink(key: string) {
   );
 }
 
+// ---------- Model files: the private model-files bucket ----------
+
+const MODEL_FILE_BUCKET = "model-files";
+/** Largest model file a customer can upload. */
+const MODEL_FILE_MAX_BYTES = 100 * 1024 * 1024;
+const MODEL_FILE_TYPES = ["stl", "3mf", "obj"];
+/** Every model file is uploaded and stored as plain bytes. */
+const MODEL_FILE_CONTENT_TYPE = "application/octet-stream";
+/** How long an upload or download link works. */
+const MODEL_FILE_LINK_SECONDS = 10 * 60;
+
+const modelFilePrefix = (userId: string) => `customers/${userId}/models/`;
+const modelFileType = (name: string) =>
+  /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
+
+/** Why this file can't be uploaded, if it can't. */
+function modelFileError(name: string, sizeBytes: number) {
+  const type = modelFileType(name);
+  if (!type || !MODEL_FILE_TYPES.includes(type))
+    return "Choose an STL, 3MF or OBJ file.";
+  if (!Number.isInteger(sizeBytes) || sizeBytes <= 0)
+    return "This file is empty. Choose another one.";
+  if (sizeBytes > MODEL_FILE_MAX_BYTES)
+    return "This file is over 100 MB. Choose a smaller one.";
+  return undefined;
+}
+
+/**
+ * A short-lived link to upload one model file straight to storage, so large
+ * files never pass through this server. The size and type are signed in.
+ */
+export async function prepareModelUpload(file: {
+  name: string;
+  sizeBytes: number;
+}): Promise<ActionResult<ModelUpload>> {
+  const user = await signedInUser();
+  const error = modelFileError(file.name, file.sizeBytes);
+  if (error) return fail("invalid_input", error);
+  const key = `${modelFilePrefix(user.id)}${crypto.randomUUID()}.${modelFileType(file.name)}`;
+  const url = await getSignedUrl(
+    photoStore,
+    new PutObjectCommand({
+      Bucket: MODEL_FILE_BUCKET,
+      Key: key,
+      ContentType: MODEL_FILE_CONTENT_TYPE,
+      ContentLength: file.sizeBytes,
+      // Write-once: the link can't replace the file after it's measured or sent
+      IfNoneMatch: "*",
+    }),
+    { expiresIn: MODEL_FILE_LINK_SECONDS },
+  );
+  return {
+    ok: true,
+    data: {
+      key,
+      url,
+      headers: {
+        "Content-Type": MODEL_FILE_CONTENT_TYPE,
+        "If-None-Match": "*",
+      },
+    },
+  };
+}
+
+/**
+ * The uploaded file as stored, if it is this customer's and passes the checks.
+ * The size comes from storage, not the client; a file over the limit is deleted.
+ */
+async function uploadedFile(
+  userId: string,
+  file: UploadedFile,
+): Promise<UploadedFile | null> {
+  const name = file.name.trim().slice(0, 200);
+  if (
+    !file.key.startsWith(modelFilePrefix(userId)) ||
+    file.key.includes("..") ||
+    !name ||
+    /[\\/]/.test(name) ||
+    modelFileError(name, 1)
+  )
+    return null;
+  const head = await photoStore
+    .send(new HeadObjectCommand({ Bucket: MODEL_FILE_BUCKET, Key: file.key }))
+    .catch(() => null);
+  const sizeBytes = head?.ContentLength;
+  if (!sizeBytes) return null;
+  if (sizeBytes > MODEL_FILE_MAX_BYTES) {
+    await photoStore
+      .send(
+        new DeleteObjectCommand({ Bucket: MODEL_FILE_BUCKET, Key: file.key }),
+      )
+      .catch(() => {});
+    return null;
+  }
+  return { key: file.key, name, sizeBytes };
+}
+
 /** "Ru Chern C." and "RC" from the account's name. */
 function accountName(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -1959,6 +2116,7 @@ async function nearbyMakers(
   lines: LineRow[],
   exclude: string[],
   postalCode: string,
+  estimateState: NearbyMakers["estimateState"] = measuredState(lines),
 ): Promise<NearbyMakers> {
   const from = await locatePostalCode(postalCode);
   if (!from) throw new Error("Pickup postal code not found");
@@ -1992,19 +2150,125 @@ async function nearbyMakers(
           ];
     })
     .sort((a, b) => a.maker.distanceKm - b.maker.distanceKm);
+  const eligible = nearby.filter((n) => !n.reason).map((n) => n.maker);
+  const estimates: Record<string, PriceEstimate> = {};
+  if (estimateState === "ready")
+    for (const m of eligible) {
+      const e = estimateFor(s, m.id, lines);
+      // The customer sees the range, not the maker's rates
+      if (e)
+        estimates[m.id] = {
+          cents: e.cents,
+          lowCents: e.lowCents,
+          highCents: e.highCents,
+        };
+    }
   return {
-    eligible: nearby.filter((n) => !n.reason).map((n) => n.maker),
+    eligible,
     ineligible: nearby.flatMap(({ maker, reason }) =>
       reason ? [{ maker, reason }] : [],
     ),
+    estimateState,
+    estimates: estimateState === "ready" ? estimates : undefined,
   };
 }
 
-const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+/** This maker's estimate for the lines, if they have prices and every line is measured. */
+function estimateFor(s: Snapshot, ownerId: string, lines: LineRow[]) {
+  const prices = ownerRow(s, ownerId).prices;
+  return prices && makerEstimate(prices, lines);
+}
+
+/** Order lines carry their measurements; one without can't be estimated. */
+const measuredState = (lines: LineRow[]): NearbyMakers["estimateState"] =>
+  lines.every(isMeasured) ? "ready" : "unavailable";
+
+/** A cart line's measurement, as the customer sees it. Unset with no file. */
+function lineMeasure(row: {
+  fileKey: string | null;
+  measureState: "measuring" | "done" | "failed" | null;
+  gramsEach: number | null;
+  minutesEach: number | null;
+}): LineMeasure | undefined {
+  if (!row.fileKey) return undefined;
+  if (
+    row.measureState === "done" &&
+    row.gramsEach !== null &&
+    row.minutesEach !== null
+  )
+    return {
+      state: "done",
+      gramsEach: row.gramsEach,
+      minutesEach: row.minutesEach,
+    };
+  // A file added before measuring started counts as not measured
+  return { state: row.measureState === "measuring" ? "measuring" : "failed" };
+}
+
+/**
+ * Each line's measurement, from this customer's cart line with the same file
+ * in the same material. Unset when there is no such line.
+ */
+async function cartMeasures(
+  userId: string,
+  lines: { fileKey?: string; material: MaterialId }[],
+): Promise<(LineMeasure | undefined)[]> {
+  const keys = lines.flatMap((l) => (l.fileKey ? [l.fileKey] : []));
+  const rows =
+    keys.length === 0
+      ? []
+      : await postgres.query.customerCartLines.findMany({
+          where: { userId, fileKey: { in: keys } },
+        });
+  return lines.map((l) => {
+    const row = rows.find(
+      (r) => r.fileKey === l.fileKey && r.material === l.material,
+    );
+    return row && lineMeasure(row);
+  });
+}
+
+function measuresState(
+  measures: (LineMeasure | undefined)[],
+): NearbyMakers["estimateState"] {
+  if (measures.some((m) => !m || m.state === "failed")) return "unavailable";
+  return measures.some((m) => m?.state === "measuring") ? "measuring" : "ready";
+}
+
+const isMeasured = (l: LineRow) =>
+  l.gramsEach !== undefined && l.minutesEach !== undefined;
+
+/**
+ * An order's lines. One sent before its measurement finished takes it from
+ * the cart, if the line is still there and measured now.
+ */
+async function measuredOrderLines(userId: string, lines: LineRow[]) {
+  if (lines.every(isMeasured)) return lines;
+  const measured = await measuredLines(userId, lines);
+  return lines.map((l, i) => (isMeasured(l) ? l : measured.lines[i]));
+}
+
+/** The lines with Tinkroo's measurements in place of whatever was sent. */
+async function measuredLines(userId: string, lines: LineRow[]) {
+  const measures = await cartMeasures(
+    userId,
+    lines.map((l) => ({
+      fileKey: l.files[0]?.storageKey,
+      material: l.material,
+    })),
+  );
+  return {
+    state: measuresState(measures),
+    lines: lines.map((l, i) => {
+      const m = measures[i];
+      return {
+        ...l,
+        gramsEach: m?.state === "done" ? m.gramsEach : undefined,
+        minutesEach: m?.state === "done" ? m.minutesEach : undefined,
+      };
+    }),
+  };
+}
 
 function toLineRow(line: NewRequestLine, index: number): LineRow {
   return {
@@ -2017,14 +2281,15 @@ function toLineRow(line: NewRequestLine, index: number): LineRow {
     gramsEach: line.gramsEach,
     minutesEach: line.minutesEach,
     sourceUrl: line.sourceUrl,
-    // A linked model has no files: the maker gets the link instead.
-    // Names only until uploads are built.
-    files: line.sourceUrl
-      ? []
-      : Array.from({ length: Math.max(1, line.fileCount) }, (_, n) => ({
-          name: `${slug(line.name)}-${n + 1}.stl`,
-          sizeBytes: 0,
-        })),
+    files: line.file
+      ? [
+          {
+            name: line.file.name,
+            sizeBytes: line.file.sizeBytes,
+            storageKey: line.file.key,
+          },
+        ]
+      : [],
     note: line.note,
   };
 }
@@ -2048,15 +2313,17 @@ export async function listNearbyMakers(
     const s = await loadSnapshot(input.orderId);
     const row = myOrderRow(s, input.orderId);
     return row
-      ? nearbyMakers(s, row.lines, alreadyAsked(row), input.postalCode)
+      ? nearbyMakers(
+          s,
+          await measuredOrderLines(s.me, row.lines),
+          alreadyAsked(row),
+          input.postalCode,
+        )
       : null;
   }
-  return nearbyMakers(
-    await baseSnapshot(),
-    input.lines.map(toLineRow),
-    [],
-    input.postalCode,
-  );
+  const s = await baseSnapshot();
+  const measured = await measuredLines(s.me, input.lines.map(toLineRow));
+  return nearbyMakers(s, measured.lines, [], input.postalCode, measured.state);
 }
 
 const newRequestPush = (id: string, models: number, area: string) => ({
@@ -2082,8 +2349,33 @@ export async function sendRequest(input: {
   const area = areaFor(postalCode);
   if (!area) return fail("invalid_input", "Enter your 6-digit postal code.");
   const s = await baseSnapshot();
-  const lines = input.lines.map(toLineRow);
-  const { eligible } = await nearbyMakers(s, lines, [], postalCode);
+  if (input.lines.some((l) => !l.file))
+    return fail(
+      "invalid_input",
+      "Add the model file for every model in your cart.",
+    );
+  const files = await Promise.all(
+    input.lines.map((l) => l.file && uploadedFile(s.me, l.file)),
+  );
+  if (files.some((f) => !f))
+    return fail(
+      "invalid_input",
+      "One of your model files didn't upload. Add it again from your cart.",
+    );
+  const measured = await measuredLines(
+    s.me,
+    input.lines
+      .map((l, i) => ({ ...l, file: files[i] ?? undefined }))
+      .map(toLineRow),
+  );
+  const lines = measured.lines;
+  const { eligible, estimateState } = await nearbyMakers(
+    s,
+    lines,
+    [],
+    postalCode,
+    measured.state,
+  );
   if (ownerIds.some((id) => !eligible.some((m) => m.id === id)))
     return fail(
       "invalid_input",
@@ -2131,9 +2423,14 @@ export async function sendRequest(input: {
         })
         .returning({ id: orderLines.id });
       if (line.files.length > 0)
-        await tx
-          .insert(orderLineFiles)
-          .values(line.files.map((f) => ({ lineId: saved.id, ...f })));
+        await tx.insert(orderLineFiles).values(
+          line.files.map((f) => ({
+            lineId: saved.id,
+            name: f.name,
+            sizeBytes: f.sizeBytes,
+            storageKey: f.storageKey ?? null,
+          })),
+        );
     }
     await tx.insert(orderCandidates).values(
       ownerIds.map((makerUserId) => ({
@@ -2142,6 +2439,10 @@ export async function sendRequest(input: {
         makerUserId,
         state: "waiting" as const,
         distanceKm: kmTo(makerUserId),
+        estimate:
+          estimateState === "ready"
+            ? (estimateFor(s, makerUserId, lines) ?? null)
+            : null,
       })),
     );
 
@@ -2168,9 +2469,10 @@ export async function chooseMakersAgain(
   const code = postalCode.trim();
   const area = areaFor(code);
   if (!area) return fail("invalid_input", "Enter your 6-digit postal code.");
-  const { eligible } = await nearbyMakers(
+  const lines = await measuredOrderLines(s.me, row.lines);
+  const { eligible, estimateState } = await nearbyMakers(
     s,
-    row.lines,
+    lines,
     alreadyAsked(row),
     code,
   );
@@ -2197,6 +2499,12 @@ export async function chooseMakersAgain(
       eq(orderTable.round, row.round),
     );
     if (!moved) return false;
+    for (const [i, line] of lines.entries())
+      if (line.id && isMeasured(line) && !isMeasured(row.lines[i]))
+        await tx
+          .update(orderLines)
+          .set({ gramsEach: line.gramsEach, minutesEach: line.minutesEach })
+          .where(eq(orderLines.id, line.id));
     await tx.insert(orderCandidates).values(
       chosen.map((makerUserId) => ({
         orderId: id,
@@ -2204,6 +2512,10 @@ export async function chooseMakersAgain(
         makerUserId,
         state: "waiting" as const,
         distanceKm: eligible.find((m) => m.id === makerUserId)?.distanceKm ?? 0,
+        estimate:
+          estimateState === "ready"
+            ? (estimateFor(s, makerUserId, lines) ?? null)
+            : null,
       })),
     );
     return true;
@@ -2764,6 +3076,15 @@ export async function getCustomerItems(): Promise<CustomerItems> {
       colourId: row.colourId,
       quantity: row.quantity,
       note: row.note ?? undefined,
+      file:
+        row.fileKey && row.fileName && row.fileSizeBytes
+          ? {
+              key: row.fileKey,
+              name: row.fileName,
+              sizeBytes: row.fileSizeBytes,
+            }
+          : undefined,
+      measure: lineMeasure(row),
     })),
     pickup:
       profile?.postalCode && area
@@ -2881,12 +3202,33 @@ export async function upsertCartLine(
   if ("error" in checked) return fail("invalid_input", checked.error);
   const error = cartLineError(line);
   if (error) return fail("invalid_input", error);
+  const file = line.file && (await uploadedFile(user.id, line.file));
+  if (line.file && !file)
+    return fail(
+      "invalid_input",
+      "Your model file didn't upload. Choose it again.",
+    );
+  const before = await postgres.query.customerCartLines.findFirst({
+    where: { userId: user.id, modelId: checked.columns.id },
+    columns: { fileKey: true, material: true },
+  });
+  // A line saved without a file keeps the one it has
+  const fileKey = file?.key ?? before?.fileKey ?? undefined;
+  const remeasure =
+    fileKey !== undefined &&
+    (fileKey !== before?.fileKey || line.material !== before.material);
   const values = {
     ...toModelRow(checked.columns),
     material: line.material,
     colourId: line.colourId,
     quantity: line.quantity,
     note: line.note?.trim() || null,
+    ...(file && {
+      fileKey: file.key,
+      fileName: file.name,
+      fileSizeBytes: file.sizeBytes,
+    }),
+    ...(remeasure && measuring),
   };
   await postgres
     .insert(customerCartLines)
@@ -2895,7 +3237,87 @@ export async function upsertCartLine(
       target: [customerCartLines.userId, customerCartLines.modelId],
       set: values,
     });
+  if (remeasure)
+    await startMeasuring({
+      userId: user.id,
+      modelId: checked.columns.id,
+      fileKey,
+      material: line.material,
+    });
   return ok;
+}
+
+/** Cart-line columns while a new file or material is being measured. */
+const measuring = {
+  measureState: "measuring",
+  gramsEach: null,
+  minutesEach: null,
+} as const;
+
+/**
+ * Measures a cart line's file in its material, in the background. The line
+ * says it couldn't be measured if the run can't start.
+ */
+async function startMeasuring(line: {
+  userId: string;
+  modelId: string;
+  fileKey: string;
+  material: MaterialId;
+}) {
+  try {
+    await start(measureCartLine, [line]);
+  } catch (error) {
+    console.error("Couldn't start measuring a model file", error);
+    await postgres
+      .update(customerCartLines)
+      .set({ measureState: "failed" })
+      .where(
+        and(
+          eq(customerCartLines.userId, line.userId),
+          eq(customerCartLines.modelId, line.modelId),
+          eq(customerCartLines.fileKey, line.fileKey),
+          eq(customerCartLines.material, line.material),
+        ),
+      );
+  }
+}
+
+/** Adds the uploaded model file to a cart line, or replaces its file. */
+export async function setCartLineFile(
+  modelId: string,
+  upload: UploadedFile,
+): Promise<ActionResult<{ file: UploadedFile }>> {
+  const user = await signedInUser();
+  const file = await uploadedFile(user.id, upload);
+  if (!file)
+    return fail(
+      "invalid_input",
+      "Your model file didn't upload. Choose it again.",
+    );
+  const [line] = await postgres
+    .update(customerCartLines)
+    .set({
+      fileKey: file.key,
+      fileName: file.name,
+      fileSizeBytes: file.sizeBytes,
+      ...measuring,
+    })
+    .where(
+      and(
+        eq(customerCartLines.userId, user.id),
+        eq(customerCartLines.modelId, modelId),
+      ),
+    )
+    .returning({ material: customerCartLines.material });
+  if (!line)
+    return fail("not_found", "This model isn't in your cart any more.");
+  await startMeasuring({
+    userId: user.id,
+    modelId,
+    fileKey: file.key,
+    material: line.material,
+  });
+  return { ok: true, data: { file } };
 }
 
 export async function setCartQuantity(
@@ -3056,6 +3478,11 @@ export async function acceptRequest(
   const note = quote.note?.trim();
   if (note && note.length > NOTE_MAX)
     return fail("invalid_input", `Keep the note under ${NOTE_MAX} characters.`);
+  if (mine.estimate && quote.totalCents > mine.estimate.highCents && !note)
+    return fail(
+      "invalid_input",
+      "Your total is above the customer’s estimate. Add a note saying what the extra is for.",
+    );
   const reason = cantPrint(row, ownerRow(s, s.me));
   if (reason) return fail("no_stock", `${reason}.`);
 

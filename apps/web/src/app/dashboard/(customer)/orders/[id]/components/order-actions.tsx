@@ -772,7 +772,6 @@ export function PrintAgainButton({ order }: { order: Order }) {
           sizeMm: line.sizeMm,
           gramsEach: line.gramsEach,
           minutesEach: line.minutesEach,
-          fileCount: line.fileCount,
         },
         material: line.material,
         colourId: line.colour.id,

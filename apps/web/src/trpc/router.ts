@@ -11,6 +11,7 @@ import {
   type PrinterInput,
   RATING_TAGS,
   REPORT_REASONS,
+  type UploadedFile,
 } from "@web/lib/data/types";
 import { revalidateTag } from "next/cache";
 import * as z from "zod";
@@ -29,6 +30,13 @@ const pushToken = z.object({
   token: z.string().regex(/^Expo(nent)?PushToken\[.+\]$/),
 });
 
+/** An uploaded model file; the data layer checks it is the customer's and its size. */
+const uploadedFile = z.object({
+  key: z.string().max(500),
+  name: z.string().max(500),
+  sizeBytes: z.number().int().nonnegative(),
+}) satisfies z.ZodType<UploadedFile>;
+
 const requestLine = z
   .object({
     name: z.string().trim().min(1),
@@ -44,7 +52,7 @@ const requestLine = z
       .optional(),
     gramsEach: z.number().nonnegative().optional(),
     minutesEach: z.number().nonnegative().optional(),
-    fileCount: z.number().int().nonnegative(),
+    file: uploadedFile.optional(),
     /** A model page on Printables, MakerWorld or Thingiverse; nothing is fetched from it. */
     sourceUrl: z
       .url({
@@ -131,6 +139,7 @@ const cartLine = z.object({
   colourId: z.string().min(1),
   quantity: z.number().int(),
   note: z.string().max(1000).optional(),
+  file: uploadedFile.optional(),
 });
 
 /** An image data URL; the data layer checks the type and the 400 KB limit. */
@@ -181,6 +190,16 @@ export const appRouter = router({
     upsertLine: protectedProcedure
       .input(cartLine)
       .mutation(({ input }) => data.upsertCartLine(input)),
+
+    /** A short-lived link to upload a model file straight to storage. */
+    prepareUpload: protectedProcedure
+      .input(z.object({ name: z.string().max(500), sizeBytes: z.number() }))
+      .mutation(({ input }) => data.prepareModelUpload(input)),
+
+    /** Adds an uploaded model file to a cart line. */
+    setLineFile: protectedProcedure
+      .input(modelId.extend({ file: uploadedFile }))
+      .mutation(({ input }) => data.setCartLineFile(input.modelId, input.file)),
 
     setQuantity: protectedProcedure
       .input(modelId.extend({ quantity: z.number().int() }))
@@ -294,6 +313,11 @@ export const appRouter = router({
       ]);
       return job && { job, windows };
     }),
+
+    /** A short-lived link to download one of the job's model files. */
+    fileLink: protectedProcedure
+      .input(orderId.extend({ fileId: z.string() }))
+      .mutation(({ input }) => data.getJobFileLink(input.id, input.fileId)),
 
     startPrinting: protectedProcedure
       .input(orderId)

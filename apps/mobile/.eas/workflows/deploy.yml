@@ -17,15 +17,14 @@ jobs:
   fingerprint:
     name: Fingerprint
     type: fingerprint
-  # Android is descoped for now (no Google Play). Uncomment to deploy Android again.
-  # get_android_build:
-  #   name: Check for existing android build
-  #   needs:
-  #     - fingerprint
-  #   type: get-build
-  #   params:
-  #     fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
-  #     profile: production
+  get_android_build:
+    name: Check for existing android build
+    needs:
+      - fingerprint
+    type: get-build
+    params:
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      profile: production
   get_ios_build:
     name: Check for existing ios build
     needs:
@@ -34,15 +33,15 @@ jobs:
     params:
       fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
       profile: production
-  # build_android:
-  #   name: Build Android
-  #   needs:
-  #     - get_android_build
-  #   if: ${{ !needs.get_android_build.outputs.build_id }}
-  #   type: build
-  #   params:
-  #     platform: android
-  #     profile: production
+  build_android:
+    name: Build Android
+    needs:
+      - get_android_build
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: production
   build_ios:
     name: Build iOS
     needs:
@@ -52,6 +51,8 @@ jobs:
     params:
       platform: ios
       profile: production
+  # Android ships as an APK shared by link until Google Play is set up. To submit to Play,
+  # remove "buildType": "apk" from the production profile in eas.json and uncomment this job.
   # submit_android_build:
   #   name: Submit Android Build
   #   needs:
@@ -68,15 +69,15 @@ jobs:
       build_id: ${{ needs.build_ios.outputs.build_id }}
       external_groups: ['Beta Testers']
       changelog: ${{ github.commit_message }}
-  # publish_android_update:
-  #   name: Publish Android update
-  #   needs:
-  #     - get_android_build
-  #   if: ${{ needs.get_android_build.outputs.build_id }}
-  #   type: update
-  #   params:
-  #     branch: production
-  #     platform: android
+  publish_android_update:
+    name: Publish Android update
+    needs:
+      - get_android_build
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    type: update
+    params:
+      branch: production
+      platform: android
   publish_ios_update:
     name: Publish iOS update
     needs:

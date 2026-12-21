@@ -70,11 +70,11 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "dev": "APP_VARIANT=development expo start",
+    "dev": "APP_VARIANT=development portless run --name mobile.tinkroo expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "APP_VARIANT=development expo run:android",
     "ios": "APP_VARIANT=development expo run:ios",
-    "web": "expo start --web",
+    "web": "portless run --name mobile.tinkroo expo start --web",
     "lint": "expo lint",
     "check-types": "tsc --noEmit"
   },

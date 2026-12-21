@@ -6,14 +6,13 @@ import {
 } from "@mobile/components/account-button";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
+import { useWays, WayList } from "@mobile/components/ways-to-add";
 import { ideas, models, statusLabel } from "@mobile/data/mock";
 import { useOrders, useSaved } from "@mobile/data/store";
 import type { Order } from "@mobile/data/types";
 import { switchMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
-import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
-import * as DocumentPicker from "expo-document-picker";
 import { type Href, Link, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
@@ -24,16 +23,11 @@ import {
   Typography,
   useThemeColor,
 } from "heroui-native";
-import { type ComponentProps, Fragment } from "react";
+import { Fragment } from "react";
 import { Platform, ScrollView, useWindowDimensions, View } from "react-native";
 
 const fullWidth = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [];
 const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
-
-/** Model files a maker can slice. */
-const MODEL_FILE = /\.(stl|3mf|obj)$/i;
-
-type Icon = ComponentProps<typeof SymbolView>["name"];
 
 /** Something waiting on this customer: pay, collect, or choose again. */
 type NeedsYouItem = {
@@ -182,97 +176,6 @@ function NeedsYouRows({ items }: { items: NeedsYouItem[] }) {
                 {item.status}
               </Typography>
               <ListGroup.ItemTitle>{item.title}</ListGroup.ItemTitle>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
-        </Fragment>
-      ))}
-    </ListGroup>
-  );
-}
-
-type Way = {
-  icon: Icon;
-  title: string;
-  description: string;
-  onPress: () => void;
-};
-
-function useWays(): Way[] {
-  const { toast } = useToast();
-
-  const pickFile = async () => {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: "*/*",
-      copyToCacheDirectory: true,
-    });
-    const file = result.canceled ? undefined : result.assets[0];
-    if (!file) return;
-    if (!MODEL_FILE.test(file.name)) {
-      toast.show({ label: "Pick an STL, 3MF or OBJ file." });
-      return;
-    }
-    router.push({
-      pathname: "/upload-model",
-      params: {
-        file: file.name,
-        bytes: String(file.size ?? 0),
-        uri: file.uri,
-      },
-    });
-  };
-
-  return [
-    {
-      icon: { ios: "link", android: "link" },
-      title: "Paste a link",
-      description: "From a model website",
-      onPress: () => router.push("/paste-link"),
-    },
-    {
-      icon: { ios: "doc.badge.plus", android: "upload_file" },
-      title: "Upload a file",
-      description: "A model file from your phone",
-      onPress: () =>
-        pickFile().catch(() =>
-          toast.show({ label: "Couldn’t open Files. Try again." }),
-        ),
-    },
-    {
-      icon: { ios: "sparkles", android: "lightbulb" },
-      title: "Browse ideas",
-      description: "Things Makers like to print",
-      onPress: () => router.push("/browse"),
-    },
-  ];
-}
-
-/** The three ways to add a model, as a list with descriptions. */
-function WayList({ ways }: { ways: Way[] }) {
-  const foreground = useThemeColor("foreground");
-  return (
-    <ListGroup accessibilityLabel="Ways to add a model">
-      {ways.map((way, index) => (
-        <Fragment key={way.title}>
-          {index > 0 ? <Separator className="mx-4" /> : null}
-          <ListGroup.Item
-            accessibilityRole="button"
-            accessibilityLabel={`${way.title}. ${way.description}.`}
-            onPress={way.onPress}
-          >
-            <ListGroup.ItemPrefix>
-              <SymbolView
-                name={way.icon}
-                size={22}
-                tintColor={foreground}
-                accessible={false}
-              />
-            </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent className="gap-1">
-              <ListGroup.ItemTitle>{way.title}</ListGroup.ItemTitle>
-              <ListGroup.ItemDescription>
-                {way.description}
-              </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix />
           </ListGroup.Item>

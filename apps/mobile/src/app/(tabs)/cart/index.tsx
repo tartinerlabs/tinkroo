@@ -9,6 +9,7 @@ import {
 import { AccountToolbar } from "@mobile/components/account-button";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
+import { useWays, WayList } from "@mobile/components/ways-to-add";
 import { colours } from "@mobile/data/mock";
 import { useCart, useProfile } from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";
@@ -32,6 +33,7 @@ export default function CartScreen() {
   // Set when Choose makers asked for a login, to carry on once it's done.
   const isWaitingForLogin = useRef(false);
   const insets = useSafeAreaInsets();
+  const ways = useWays();
   const [accent, link, muted, foreground] = useThemeColor([
     "accent",
     "link",
@@ -82,7 +84,7 @@ export default function CartScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="bg-background"
-        contentContainerClassName="w-full max-w-2xl self-center p-4 pt-8"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 pt-8 gap-6"
       >
         <AccountToolbar />
         <EmptyState>
@@ -98,21 +100,12 @@ export default function CartScreen() {
               Your cart is empty
             </EmptyState.Title>
             <EmptyState.Description>
-              Models you add from Saved show up here. One maker prints
-              everything in your cart as one request: one pickup, one chat.
+              Add a model to get started. One Maker prints everything in your
+              cart as one request: one pickup, one chat.
             </EmptyState.Description>
           </EmptyState.Header>
-          <EmptyState.Content>
-            <Host matchContents seedColor={accent}>
-              <Button
-                variant="filled"
-                label="Go to Saved"
-                modifiers={largeButton}
-                onPress={() => router.push("/home/saved")}
-              />
-            </Host>
-          </EmptyState.Content>
         </EmptyState>
+        <WayList ways={ways} />
       </ScrollView>
     );
   }

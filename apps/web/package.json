@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "portless run --name tinkroo next dev",
-    "dev:stripe": "stripe listen -p tinkroo --thin-events '*' --forward-to $(portless get tinkroo)/api/stripe/webhook --forward-thin-to $(portless get tinkroo)/api/stripe/webhook",
+    "dev:stripe": "stripe listen --all-snapshot --forward-to $(portless get tinkroo)/api/stripe/webhook",
     "build": "next build",
     "start": "next start",
     "check-types": "next typegen && tsc --noEmit",

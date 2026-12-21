@@ -11,11 +11,13 @@ export function GoogleLogin() {
   const [isPending, startTransition] = useTransition();
 
   return (
-    // Google's branding rules: the full-colour G on a light or dark button,
-    // never on a brand colour, so this uses the outline variant.
+    // Google's standard light button, as in the app: white fill, full-colour
+    // G, dark label and a grey outline. Its branding rules fix these colours,
+    // so they stay white in dark mode too.
     <Button
       fullWidth
       variant="outline"
+      className="border-[#747775] bg-white text-[#1F1F1F]"
       isPending={isPending}
       onPress={() =>
         startTransition(async () => {

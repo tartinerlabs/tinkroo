@@ -1749,12 +1749,21 @@ export async function prepareModelUpload(file: {
       Key: key,
       ContentType: MODEL_FILE_CONTENT_TYPE,
       ContentLength: file.sizeBytes,
+      // Write-once: the link can't replace the file after it's measured or sent
+      IfNoneMatch: "*",
     }),
     { expiresIn: MODEL_FILE_LINK_SECONDS },
   );
   return {
     ok: true,
-    data: { key, url, headers: { "Content-Type": MODEL_FILE_CONTENT_TYPE } },
+    data: {
+      key,
+      url,
+      headers: {
+        "Content-Type": MODEL_FILE_CONTENT_TYPE,
+        "If-None-Match": "*",
+      },
+    },
   };
 }
 

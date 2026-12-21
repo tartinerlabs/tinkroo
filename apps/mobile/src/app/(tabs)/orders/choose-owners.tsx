@@ -1,1 +1,1 @@
-export { ChooseOwnersScreen as default } from "@mobile/screens/choose-owners";
+export { default } from "../../cart/choose-owners";

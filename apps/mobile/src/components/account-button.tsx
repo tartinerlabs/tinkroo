@@ -4,9 +4,18 @@ import { useMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
 import { Link, router, Stack } from "expo-router";
-import { Avatar, Chip, PressableFeedback, useThemeColor } from "heroui-native";
+import { SymbolView } from "expo-symbols";
+import {
+  Avatar,
+  Button,
+  Chip,
+  PressableFeedback,
+  useThemeColor,
+} from "heroui-native";
 import type { ReactElement } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
+
+const isAndroid = Platform.OS === "android";
 
 /** "Ru Chern Chong" → "RC". */
 export const initialsOf = (name: string) =>
@@ -68,22 +77,43 @@ export function AccountToolbar({
     enabled: isMaker && mode === "shopping",
   });
   const waiting = mode === "shopping" ? (counts?.requests ?? 0) : 0;
-  const accent = useThemeColor("accent");
-  const background = useThemeColor("background");
+  const [accent, background, foreground] = useThemeColor([
+    "accent",
+    "background",
+    "foreground",
+  ]);
 
   // Built inline: Stack.Toolbar keeps only its own item types as children,
   // so a wrapper component around this button would be dropped.
-  const bell = user ? (
+  const bellLabel =
+    unread > 0 ? `Notifications, ${unread} new` : "Notifications";
+  const bell = !user ? null : isAndroid ? (
+    <Stack.Toolbar.View key="notifications">
+      <Button
+        isIconOnly
+        variant="ghost"
+        accessibilityLabel={bellLabel}
+        onPress={() => router.push("/notifications")}
+      >
+        <SymbolView
+          name={{
+            ios: "bell",
+            android: unread > 0 ? "notifications_unread" : "notifications",
+          }}
+          size={24}
+          tintColor={foreground}
+        />
+      </Button>
+    </Stack.Toolbar.View>
+  ) : (
     <Stack.Toolbar.Button
       key="notifications"
       icon={unread > 0 ? "bell.badge" : "bell"}
       separateBackground
-      accessibilityLabel={
-        unread > 0 ? `Notifications, ${unread} new` : "Notifications"
-      }
+      accessibilityLabel={bellLabel}
       onPress={() => router.push("/notifications")}
     />
-  ) : null;
+  );
 
   const account = user ? (
     <Stack.Toolbar.View key="account" separateBackground>
@@ -111,7 +141,13 @@ export function AccountToolbar({
         </PressableFeedback>
       </Link>
     </Stack.Toolbar.View>
-  ) : !isPending && showLogIn ? (
+  ) : isPending || !showLogIn ? null : isAndroid ? (
+    <Stack.Toolbar.View key="log-in">
+      <Button size="sm" variant="ghost" onPress={() => router.push("/login")}>
+        <Button.Label style={{ color: link }}>Log in</Button.Label>
+      </Button>
+    </Stack.Toolbar.View>
+  ) : (
     <Stack.Toolbar.Button
       key="log-in"
       separateBackground
@@ -120,7 +156,7 @@ export function AccountToolbar({
     >
       Log in
     </Stack.Toolbar.Button>
-  ) : null;
+  );
 
   return (
     <>

@@ -1,6 +1,5 @@
 import {
   FieldGroup,
-  Host,
   ListItem,
   Picker,
   Switch,
@@ -8,6 +7,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { Host } from "@mobile/components/host";
 import {
   type MakerSetup,
   notSaved,

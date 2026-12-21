@@ -1,3 +1,4 @@
+import { CloseToolbar } from "@mobile/components/header-actions";
 import { ModelTile } from "@mobile/components/model-tile";
 import {
   formatMinutes,
@@ -6,7 +7,7 @@ import {
   models,
 } from "@mobile/data/mock";
 import { useSaved } from "@mobile/data/store";
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import {
   PressableFeedback,
   TagGroup,
@@ -58,11 +59,7 @@ export default function BrowseScreen() {
   return (
     <>
       <Stack.Screen options={{ headerLargeTitle: true }} />
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button onPress={() => router.back()}>
-          Done
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <CloseToolbar label="Done" placement="right" tinted={false} />
       <Stack.SearchBar
         placeholder="Search ideas"
         onChangeText={(event) => setQuery(event.nativeEvent.text)}

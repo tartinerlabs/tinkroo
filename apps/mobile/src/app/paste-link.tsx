@@ -1,6 +1,5 @@
 import {
   Button,
-  Host,
   Text,
   TextInput,
   type TextInputRef,
@@ -11,13 +10,15 @@ import {
   frame,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { CloseToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import { useSaved } from "@mobile/data/store";
 import {
   linkedModel,
   type ModelLink,
   parseModelLink,
 } from "@mobile/lib/model-link";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Typography, useThemeColor } from "heroui-native";
 import { useRef, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
@@ -49,9 +50,8 @@ export default function PasteLinkScreen() {
   const nameRef = useRef<TextInputRef>(null);
   // A link already in Saved can't be saved again; offer to open it instead.
   const isSaved = link ? saved.has(link.id) : false;
-  const [accent, linkColor, fieldForeground, fieldPlaceholder] = useThemeColor([
+  const [accent, fieldForeground, fieldPlaceholder] = useThemeColor([
     "accent",
-    "link",
     "field-foreground",
     "field-placeholder",
   ]);
@@ -111,14 +111,7 @@ export default function PasteLinkScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button
-          tintColor={linkColor}
-          onPress={() => router.back()}
-        >
-          Cancel
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <CloseToolbar />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"

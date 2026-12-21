@@ -1,15 +1,17 @@
-import { Button, Host, Icon, Row, Text } from "@expo/ui";
+import { Button, Icon, Row, Text } from "@expo/ui";
 import {
   contentShape,
   controlSize,
   frame,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { MenuToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { formatMinutes } from "@mobile/data/mock";
 import { useCart, useSaved } from "@mobile/data/store";
 import { pickPhoto } from "@mobile/lib/photo";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
   ListGroup,
@@ -140,39 +142,35 @@ export default function ModelDetailScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Menu
-          icon="ellipsis"
-          tintColor={link}
-          accessibilityLabel="Model actions"
-        >
-          <Stack.Toolbar.MenuAction icon="cart" onPress={openCart}>
-            {line ? "Change in cart" : "Add to cart"}
-          </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction
-            icon="pencil"
-            hidden={!isSaved || Platform.OS !== "ios"}
-            onPress={rename}
-          >
-            Rename
-          </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction
-            icon="safari"
-            hidden={!model.url}
-            onPress={openSource}
-          >
-            {`Open on ${model.source}`}
-          </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction
-            icon="trash"
-            destructive
-            hidden={!isSaved}
-            onPress={remove}
-          >
-            Remove from Saved
-          </Stack.Toolbar.MenuAction>
-        </Stack.Toolbar.Menu>
-      </Stack.Toolbar>
+      <MenuToolbar
+        accessibilityLabel="Model actions"
+        items={[
+          {
+            label: line ? "Change in cart" : "Add to cart",
+            icon: "cart",
+            onPress: openCart,
+          },
+          {
+            label: "Rename",
+            icon: "pencil",
+            hidden: !isSaved || Platform.OS !== "ios",
+            onPress: rename,
+          },
+          {
+            label: `Open on ${model.source}`,
+            icon: "safari",
+            hidden: !model.url,
+            onPress: openSource,
+          },
+          {
+            label: "Remove from Saved",
+            icon: "trash",
+            destructive: true,
+            hidden: !isSaved,
+            onPress: remove,
+          },
+        ]}
+      />
 
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"

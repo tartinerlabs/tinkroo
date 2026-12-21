@@ -2,7 +2,6 @@ import {
   Button,
   Checkbox,
   FieldGroup,
-  Host,
   Icon,
   ListItem,
   Picker,
@@ -10,6 +9,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { Host } from "@mobile/components/host";
 import { SetupFallback, saveFailed } from "@mobile/components/maker-setup";
 import {
   dateTime,

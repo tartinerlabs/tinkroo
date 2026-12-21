@@ -1,6 +1,7 @@
-import { Button, Host, Text } from "@expo/ui";
+import { Button, Text } from "@expo/ui";
 import { controlSize } from "@expo/ui/swift-ui/modifiers";
 import { AccountToolbar } from "@mobile/components/account-button";
+import { Host } from "@mobile/components/host";
 import { useMakerSetup } from "@mobile/components/maker-setup";
 import { ModelTile } from "@mobile/components/model-tile";
 import {

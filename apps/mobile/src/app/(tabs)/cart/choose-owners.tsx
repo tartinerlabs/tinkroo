@@ -1,10 +1,12 @@
-import { Button, Host, Text } from "@expo/ui";
+import { Button, Text } from "@expo/ui";
 import {
   contentShape,
   controlSize,
   frame,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { MenuToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
 import { toOwner } from "@mobile/data/orders";
@@ -752,21 +754,17 @@ export default function ChooseOwnersScreen() {
   return (
     <View className="flex-1 bg-background">
       {order ? (
-        <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Menu
-            icon="ellipsis"
-            tintColor={link}
-            accessibilityLabel="Order actions"
-          >
-            <Stack.Toolbar.MenuAction
-              icon="xmark.circle"
-              destructive
-              onPress={() => confirmCancel(order.id)}
-            >
-              Cancel order
-            </Stack.Toolbar.MenuAction>
-          </Stack.Toolbar.Menu>
-        </Stack.Toolbar>
+        <MenuToolbar
+          accessibilityLabel="Order actions"
+          items={[
+            {
+              label: "Cancel order",
+              icon: "xmark.circle",
+              destructive: true,
+              onPress: () => confirmCancel(order.id),
+            },
+          ]}
+        />
       ) : null}
       {map}
       <ScrollView

@@ -1,5 +1,6 @@
-import { Button, Host, Text } from "@expo/ui";
+import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { Host } from "@mobile/components/host";
 import { MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
 import { toOwner } from "@mobile/data/orders";
 import { useProfile } from "@mobile/data/store";

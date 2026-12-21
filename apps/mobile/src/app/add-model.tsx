@@ -1,4 +1,5 @@
-import { Button, Host, Text } from "@expo/ui";
+import { Button, Text } from "@expo/ui";
+import { Host } from "@mobile/components/host";
 import brand from "@tinkroo/brand";
 import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";

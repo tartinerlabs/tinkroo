@@ -1,11 +1,6 @@
-import {
-  FieldGroup,
-  Host,
-  Picker,
-  Text,
-  TextInput,
-  useNativeState,
-} from "@expo/ui";
+import { FieldGroup, Picker, Text, TextInput, useNativeState } from "@expo/ui";
+import { ActionToolbar, CloseToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import { SetupFallback, saveFailed } from "@mobile/components/maker-setup";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,16 +22,11 @@ const REASONS = [
 export default function ReleaseScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   const trpc = useTRPC();
-  const link = useThemeColor("link");
   const query = useQuery(trpc.maker.job.queryOptions({ id: jobId }));
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button tintColor={link} onPress={() => router.back()}>
-          Cancel
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <CloseToolbar />
       {query.data ? (
         <ReleaseForm job={query.data.job} />
       ) : (
@@ -109,14 +99,11 @@ function ReleaseForm({ job }: { job: Job }) {
   return (
     <>
       <Stack.Screen options={{ title: "Release order" }} />
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button
-          disabled={!reason || needsDetails || isPending}
-          onPress={confirm}
-        >
-          Release
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <ActionToolbar
+        label="Release"
+        disabled={!reason || needsDetails || isPending}
+        onPress={confirm}
+      />
       <Host seedColor={accent} style={{ flex: 1 }}>
         <FieldGroup>
           <FieldGroup.Section title="Reason">

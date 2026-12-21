@@ -1,12 +1,13 @@
 import {
   FieldGroup,
-  Host,
   ListItem,
   Picker,
   Text,
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { CloseToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import {
   SaveToolbar,
   SetupFallback,
@@ -67,17 +68,10 @@ function rateRows(p: MakerPrices): [string, string][] {
 export default function AcceptScreen() {
   const { requestId } = useLocalSearchParams<{ requestId: string }>();
   const trpc = useTRPC();
-  const link = useThemeColor("link");
   const setup = useMakerSetup();
   const query = useQuery(trpc.maker.request.queryOptions({ id: requestId }));
 
-  const cancel = (
-    <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button tintColor={link} onPress={() => router.back()}>
-        Cancel
-      </Stack.Toolbar.Button>
-    </Stack.Toolbar>
-  );
+  const cancel = <CloseToolbar />;
 
   if (!setup.data || !query.data) {
     return (

@@ -1,5 +1,7 @@
-import { Button, FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
+import { Button, FieldGroup, ListItem, Switch, Text } from "@expo/ui";
 import { controlSize } from "@expo/ui/swift-ui/modifiers";
+import { CloseToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import {
   type MakerSetup,
   SETUP_STEPS,
@@ -87,19 +89,13 @@ function photosNeeded({ profile }: MakerSetup) {
 }
 
 export default function MakerSetupScreen() {
-  const [accent, link, muted] = useThemeColor(["accent", "link", "muted"]);
+  const [accent, muted] = useThemeColor(["accent", "muted"]);
   const { data, isPending: isSessionPending } = authClient.useSession();
   // Logged in only when the session carries a user.
   const session = data?.user ? data : null;
   const setup = useMakerSetup(!!session);
 
-  const close = (
-    <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button tintColor={link} onPress={() => router.back()}>
-        Close
-      </Stack.Toolbar.Button>
-    </Stack.Toolbar>
-  );
+  const close = <CloseToolbar label="Close" />;
 
   if (isSessionPending) {
     return (

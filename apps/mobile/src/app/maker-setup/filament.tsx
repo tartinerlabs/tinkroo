@@ -1,4 +1,5 @@
-import { FieldGroup, Host, ListItem, Switch, Text } from "@expo/ui";
+import { FieldGroup, ListItem, Switch, Text } from "@expo/ui";
+import { Host } from "@mobile/components/host";
 import {
   type MakerSetup,
   notSaved,

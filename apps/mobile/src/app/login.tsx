@@ -1,4 +1,4 @@
-import { Button, Host, Row, Text } from "@expo/ui";
+import { Button, Row, Text } from "@expo/ui";
 import { Image as ComposeImage } from "@expo/ui/jetpack-compose";
 import { Image as SwiftUIImage } from "@expo/ui/swift-ui";
 import {
@@ -7,6 +7,7 @@ import {
   resizable,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+import { Host } from "@mobile/components/host";
 import { useGoogleLogin } from "@mobile/lib/login";
 import brand from "@tinkroo/brand";
 import { useAssets } from "expo-asset";

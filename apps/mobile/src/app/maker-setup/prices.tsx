@@ -1,11 +1,11 @@
 import {
   FieldGroup,
-  Host,
   type ObservableState,
   Text,
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { Host } from "@mobile/components/host";
 import {
   type MakerSetup,
   notSaved,

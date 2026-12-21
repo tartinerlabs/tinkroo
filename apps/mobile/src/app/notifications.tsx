@@ -1,5 +1,6 @@
-import { Button, Host } from "@expo/ui";
+import { Button } from "@expo/ui";
 import { controlSize } from "@expo/ui/swift-ui/modifiers";
+import { Host } from "@mobile/components/host";
 import { setMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

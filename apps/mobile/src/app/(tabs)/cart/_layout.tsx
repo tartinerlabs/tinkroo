@@ -3,7 +3,7 @@ import { Stack } from "expo-router";
 // Each tab root puts its own header items (account) in a Stack.Toolbar.
 export default function CartLayout() {
   return (
-    <Stack>
+    <Stack screenOptions={{ headerShadowVisible: false }}>
       <Stack.Screen
         name="index"
         options={{ title: "Cart", headerLargeTitle: true }}

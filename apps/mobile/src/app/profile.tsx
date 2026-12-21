@@ -1,5 +1,6 @@
-import { FieldGroup, Host, ListItem, Text } from "@expo/ui";
+import { FieldGroup, ListItem, Text } from "@expo/ui";
 import { initialsOf, useMakerMode } from "@mobile/components/account-button";
+import { Host } from "@mobile/components/host";
 import { useMakerSetup } from "@mobile/components/maker-setup";
 import { ModelTile } from "@mobile/components/model-tile";
 import { models } from "@mobile/data/mock";

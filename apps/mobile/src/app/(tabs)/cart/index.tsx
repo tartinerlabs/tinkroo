@@ -1,4 +1,4 @@
-import { Button, Host, Text } from "@expo/ui";
+import { Button, Text } from "@expo/ui";
 import {
   contentShape,
   controlSize,
@@ -6,6 +6,7 @@ import {
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { AccountToolbar } from "@mobile/components/account-button";
+import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { colours } from "@mobile/data/mock";
 import { useCart, useProfile } from "@mobile/data/store";
@@ -187,7 +188,7 @@ export default function CartScreen() {
 
         <Card
           accessible
-          accessibilityLabel="Price comes from the maker. They quote one total when they accept, plus a S$ 1.30 service fee. You pay only if you agree, before they start printing."
+          accessibilityLabel="Price comes from the maker. They quote one total when they accept, plus a S$ 0.50 service fee. You pay only if you agree, before they start printing."
         >
           <Card.Body className="flex-row gap-2">
             <SymbolView
@@ -198,7 +199,7 @@ export default function CartScreen() {
             <View className="flex-1 gap-1">
               <Card.Title>Price comes from the maker</Card.Title>
               <Card.Description>
-                They quote one total when they accept, plus a S$ 1.30 service
+                They quote one total when they accept, plus a S$ 0.50 service
                 fee. You pay only if you agree, before they start printing.
               </Card.Description>
             </View>

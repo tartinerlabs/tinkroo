@@ -5,7 +5,7 @@ export const unstable_settings = { anchor: "index" };
 // Maker mode: accepted jobs, from printing to handover.
 export default function JobsLayout() {
   return (
-    <Stack>
+    <Stack screenOptions={{ headerShadowVisible: false }}>
       <Stack.Screen
         name="index"
         options={{ title: "Jobs", headerLargeTitle: true }}

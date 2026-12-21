@@ -41,6 +41,18 @@ SplashScreen.preventAutoHideAsync();
 
 // Native headers and screen backgrounds follow the system scheme, on the
 // same stone neutrals as global.css.
+const lightTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: "#fafaf9",
+    card: "#fafaf9",
+    text: "#1c1917",
+    border: "#e7e5e4",
+    primary: "#c2410c",
+  },
+};
+
 const darkTheme = {
   ...DarkTheme,
   colors: {
@@ -129,7 +141,7 @@ function RootLayout() {
         <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
           <HeroUINativeProvider config={heroConfig}>
             <ThemeProvider
-              value={colorScheme === "dark" ? darkTheme : DefaultTheme}
+              value={colorScheme === "dark" ? darkTheme : lightTheme}
             >
               <SavedProvider>
                 <ProfileProvider>
@@ -137,7 +149,7 @@ function RootLayout() {
                     <OrdersProvider>
                       <StatusBar style="auto" />
                       <PushNotifications />
-                      <Stack>
+                      <Stack screenOptions={{ headerShadowVisible: false }}>
                         <Stack.Screen
                           name="(tabs)"
                           options={{ headerShown: false }}

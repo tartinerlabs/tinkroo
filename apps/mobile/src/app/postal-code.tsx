@@ -1,14 +1,16 @@
-import { Button, Host, Text, TextInput, useNativeState } from "@expo/ui";
+import { Button, Text, TextInput, useNativeState } from "@expo/ui";
 import {
   controlSize,
   frame,
   monospacedDigit,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { CloseToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import { useProfile } from "@mobile/data/store";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import {
   Chip,
@@ -28,15 +30,8 @@ type Profile = ReturnType<typeof useProfile>["profile"];
 export default function PostalCodeScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
   const { profile, isLoaded, setPostalCode } = useProfile();
-  const link = useThemeColor("link");
 
-  const header = (
-    <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button tintColor={link} onPress={() => router.back()}>
-        Cancel
-      </Stack.Toolbar.Button>
-    </Stack.Toolbar>
-  );
+  const header = <CloseToolbar />;
 
   // Wait for the saved code so the form can start with it.
   if (!isLoaded) {

@@ -1,5 +1,6 @@
-import { Button, Column, Host, Text } from "@expo/ui";
+import { Button, Column, Text } from "@expo/ui";
 import { AccountToolbar } from "@mobile/components/account-button";
+import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { useCart, useSaved } from "@mobile/data/store";
 import type { SavedModel } from "@mobile/data/types";
@@ -8,6 +9,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Link, router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
+  Button as HeroUIButton,
   PressableFeedback,
   Typography,
   useThemeColor,
@@ -17,12 +19,14 @@ import { EmptyState } from "heroui-native-pro";
 import {
   Alert,
   Linking,
+  Platform,
   ScrollView,
   useWindowDimensions,
   View,
 } from "react-native";
 
 export default function SavedScreen() {
+  const foreground = useThemeColor("foreground");
   const { lines } = useCart();
   const saved = useSaved();
   const { models: savedModels, isLoaded } = saved;
@@ -180,12 +184,29 @@ export default function SavedScreen() {
       {/* After the scroll view, so iOS still finds it first to inset it
           above the tab bar. */}
       <AccountToolbar>
-        <Stack.Toolbar.Button
-          icon="plus"
-          separateBackground
-          accessibilityLabel="Add a model"
-          onPress={addModel}
-        />
+        {Platform.OS === "android" ? (
+          <Stack.Toolbar.View key="add">
+            <HeroUIButton
+              isIconOnly
+              variant="ghost"
+              accessibilityLabel="Add a model"
+              onPress={addModel}
+            >
+              <SymbolView
+                name={{ ios: "plus", android: "add" }}
+                size={24}
+                tintColor={foreground}
+              />
+            </HeroUIButton>
+          </Stack.Toolbar.View>
+        ) : (
+          <Stack.Toolbar.Button
+            icon="plus"
+            separateBackground
+            accessibilityLabel="Add a model"
+            onPress={addModel}
+          />
+        )}
       </AccountToolbar>
     </>
   );

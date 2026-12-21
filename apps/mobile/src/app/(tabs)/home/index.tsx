@@ -1,9 +1,10 @@
-import { Button, Host, Text } from "@expo/ui";
+import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import {
   AccountToolbar,
   useMakerMode,
 } from "@mobile/components/account-button";
+import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { ideas, models, statusLabel } from "@mobile/data/mock";
 import { useOrders, useSaved } from "@mobile/data/store";

@@ -29,7 +29,7 @@ const guides = [
   {
     id: "paying",
     title: "Paying and refunds",
-    body: "You pay the maker’s price plus a S$ 1.30 service fee. The maker is paid 2 working days after you collect. If a print fails or isn’t what you asked for, they reprint it free; if they can’t, or they miss your pickup, you get a full refund.",
+    body: "You pay the maker’s price plus a S$ 0.50 service fee. The maker is paid 2 working days after you collect. If a print fails or isn’t what you asked for, they reprint it free; if they can’t, or they miss your pickup, you get a full refund.",
   },
   {
     id: "safety",

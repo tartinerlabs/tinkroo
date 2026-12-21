@@ -1,4 +1,4 @@
-import { Button, Host, Icon, Text, TextInput, useNativeState } from "@expo/ui";
+import { Button, Icon, Text, TextInput, useNativeState } from "@expo/ui";
 import {
   accessibilityLabel,
   buttonBorderShape,
@@ -8,6 +8,7 @@ import {
   shapes,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { Host } from "@mobile/components/host";
 import { statusLabel } from "@mobile/data/mock";
 import { toChatMessages } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/store";

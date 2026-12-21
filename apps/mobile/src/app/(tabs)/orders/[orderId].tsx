@@ -1,5 +1,7 @@
-import { Button, Host, Text } from "@expo/ui";
+import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { MenuToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { StatusChip } from "@mobile/components/status-chip";
 import { formatMinutes, MAX_OWNERS_AGAIN } from "@mobile/data/mock";
@@ -357,17 +359,17 @@ export default function OrderDetailScreen() {
         }}
       />
       {cancellable.includes(order.status) ? (
-        <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
-            <Stack.Toolbar.MenuAction
-              icon="xmark.circle"
-              destructive
-              onPress={confirmCancel}
-            >
-              Cancel order
-            </Stack.Toolbar.MenuAction>
-          </Stack.Toolbar.Menu>
-        </Stack.Toolbar>
+        <MenuToolbar
+          accessibilityLabel="More"
+          items={[
+            {
+              label: "Cancel order",
+              icon: "xmark.circle",
+              destructive: true,
+              onPress: confirmCancel,
+            },
+          ]}
+        />
       ) : null}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"

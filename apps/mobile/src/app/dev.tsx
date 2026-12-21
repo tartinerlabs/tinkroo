@@ -1,4 +1,5 @@
-import { FieldGroup, Host, ListItem, Text } from "@expo/ui";
+import { FieldGroup, ListItem, Text } from "@expo/ui";
+import { Host } from "@mobile/components/host";
 import { savedModels } from "@mobile/data/mock";
 import { useCart, useProfile, useSaved } from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";

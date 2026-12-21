@@ -1,8 +1,10 @@
-import { Button, Host, Text } from "@expo/ui";
+import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
+import { CloseToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import { useOrders } from "@mobile/data/store";
 import type { ReportReason } from "@mobile/data/types";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {
   Label,
   Radio,
@@ -37,7 +39,7 @@ export default function ReportScreen() {
   const { orders, report } = useOrders();
   const { toast } = useToast();
   const insets = useSafeAreaInsets();
-  const [accent, link] = useThemeColor(["accent", "link"]);
+  const accent = useThemeColor("accent");
   const [reason, setReason] = useState<ReportReason>();
   const [details, setDetails] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -65,11 +67,7 @@ export default function ReportScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button tintColor={link} onPress={() => router.back()}>
-          Cancel
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <CloseToolbar />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"

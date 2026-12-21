@@ -5,7 +5,7 @@ export const unstable_settings = { anchor: "index" };
 // Each tab root puts its own header items (account) in a Stack.Toolbar.
 export default function OrdersLayout() {
   return (
-    <Stack>
+    <Stack screenOptions={{ headerShadowVisible: false }}>
       <Stack.Screen
         name="index"
         options={{ title: "Orders", headerLargeTitle: true }}

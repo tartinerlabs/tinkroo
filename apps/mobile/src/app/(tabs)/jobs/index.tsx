@@ -1,6 +1,7 @@
-import { Button, Host } from "@expo/ui";
+import { Button } from "@expo/ui";
 import { controlSize } from "@expo/ui/swift-ui/modifiers";
 import { AccountToolbar } from "@mobile/components/account-button";
+import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { JOB_STATUS_LABEL, jobSpec, jobWhen } from "@mobile/data/jobs";
 import { useTRPC } from "@mobile/lib/trpc";

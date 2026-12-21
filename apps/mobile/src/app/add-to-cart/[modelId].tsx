@@ -1,11 +1,4 @@
-import {
-  Button,
-  Host,
-  Picker,
-  Text,
-  TextInput,
-  useNativeState,
-} from "@expo/ui";
+import { Button, Picker, Text, TextInput, useNativeState } from "@expo/ui";
 import { Picker as SwiftPicker, Text as SwiftText } from "@expo/ui/swift-ui";
 import {
   contentShape,
@@ -16,12 +9,14 @@ import {
   tag,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { CloseToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { colours, formatMinutes, materials, stock } from "@mobile/data/mock";
 import { useCart, useSaved } from "@mobile/data/store";
 import type { Material } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {
   ListGroup,
   RadioGroup,
@@ -88,13 +83,7 @@ export default function AddToCartScreen() {
     router.navigate("/cart");
   });
 
-  const cancel = (
-    <Stack.Toolbar placement="left">
-      <Stack.Toolbar.Button tintColor={link} onPress={() => router.back()}>
-        Cancel
-      </Stack.Toolbar.Button>
-    </Stack.Toolbar>
-  );
+  const cancel = <CloseToolbar />;
 
   if (!model && !saved.isLoaded) {
     return <View className="flex-1 bg-background">{cancel}</View>;

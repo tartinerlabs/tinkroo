@@ -1,3 +1,4 @@
+import { ActionToolbar, CloseToolbar } from "@mobile/components/header-actions";
 import { useSaved } from "@mobile/data/store";
 import {
   checkModel,
@@ -6,7 +7,7 @@ import {
   type ModelCheck,
 } from "@tinkroo/mesh";
 import { File } from "expo-file-system";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
   Input,
@@ -55,11 +56,7 @@ export default function UploadModelScreen() {
   }>();
   const saved = useSaved();
   const { toast } = useToast();
-  const [linkColor, muted, warning] = useThemeColor([
-    "link",
-    "muted",
-    "warning",
-  ]);
+  const [muted, warning] = useThemeColor(["muted", "warning"]);
   const [name, setName] = useState(() => nameFromFile(file));
   const [check, setCheck] = useState<ModelCheck>();
   const [isPending, startTransition] = useTransition();
@@ -102,23 +99,8 @@ export default function UploadModelScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button
-          tintColor={linkColor}
-          onPress={() => router.back()}
-        >
-          Cancel
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button
-          tintColor={linkColor}
-          disabled={!canSave}
-          onPress={save}
-        >
-          Save
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <CloseToolbar />
+      <ActionToolbar label="Save" disabled={!canSave} onPress={save} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"

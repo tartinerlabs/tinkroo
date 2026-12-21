@@ -6,7 +6,9 @@ export const unstable_settings = { anchor: "index" };
 // puts its own header items (add, account) in a Stack.Toolbar.
 export default function HomeLayout() {
   return (
-    <Stack screenOptions={{ headerLargeTitle: true }}>
+    <Stack
+      screenOptions={{ headerLargeTitle: true, headerShadowVisible: false }}
+    >
       <Stack.Screen name="index" options={{ title: "Home" }} />
       <Stack.Screen name="saved" options={{ title: "Saved" }} />
     </Stack>

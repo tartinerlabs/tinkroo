@@ -7,13 +7,19 @@ import { router, usePathname } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useThemeColor } from "heroui-native";
 import { useEffect } from "react";
+import { Platform } from "react-native";
 
 const MAKER_TABS = ["/requests", "/jobs"];
 
 export default function TabsLayout() {
   const { lines } = useCart();
   // Orange marks the current tab; ink stays for buttons and selection.
-  const tint = useThemeColor("link");
+  const [tint, muted, background, defaultColor] = useThemeColor([
+    "link",
+    "muted",
+    "background",
+    "default",
+  ]);
   // Shopping and Maker mode each show their own tabs. Maker mode is for
   // Makers only: set up, whether or not they're taking requests.
   const { isMaker, mode, ready } = useMakerMode();
@@ -37,7 +43,17 @@ export default function TabsLayout() {
   });
 
   return (
-    <NativeTabs tintColor={tint}>
+    <NativeTabs
+      tintColor={tint}
+      // Android's tab bar otherwise takes Material's baseline palette: a
+      // lavender bar and selection pill.
+      {...(Platform.OS === "android" && {
+        backgroundColor: background,
+        indicatorColor: defaultColor,
+        rippleColor: defaultColor,
+        iconColor: { default: muted, selected: tint },
+      })}
+    >
       <NativeTabs.Trigger name="home" hidden={maker}>
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

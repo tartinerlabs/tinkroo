@@ -1,10 +1,11 @@
-import { Button, Host, Text } from "@expo/ui";
+import { Button, Text } from "@expo/ui";
 import {
   contentShape,
   controlSize,
   frame,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { ratingTags } from "@mobile/data/mock";
 import { useOrders } from "@mobile/data/store";

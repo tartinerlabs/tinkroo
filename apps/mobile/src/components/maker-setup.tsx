@@ -1,9 +1,11 @@
-import { Button, Host } from "@expo/ui";
+import { Button } from "@expo/ui";
 import { controlSize } from "@expo/ui/swift-ui/modifiers";
+import { ActionToolbar } from "@mobile/components/header-actions";
+import { Host } from "@mobile/components/host";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTRPCClientError } from "@trpc/client";
-import { type Href, router, Stack } from "expo-router";
+import { type Href, router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useThemeColor } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
@@ -138,17 +140,7 @@ export function SaveToolbar({
   disabled: boolean;
   label?: string;
 }) {
-  return (
-    <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Button
-        variant="done"
-        disabled={disabled}
-        onPress={onPress}
-      >
-        {label}
-      </Stack.Toolbar.Button>
-    </Stack.Toolbar>
-  );
+  return <ActionToolbar label={label} onPress={onPress} disabled={disabled} />;
 }
 
 /** Loading, or the setup couldn't load (with Try again). */

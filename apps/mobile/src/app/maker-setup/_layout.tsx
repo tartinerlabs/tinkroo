@@ -3,7 +3,7 @@ import { Stack } from "expo-router";
 /** The Maker setup, presented from Account. Requests and jobs are in the Jobs tab. */
 export default function MakerSetupLayout() {
   return (
-    <Stack>
+    <Stack screenOptions={{ headerShadowVisible: false }}>
       <Stack.Screen name="index" options={{ title: "Become a maker" }} />
       <Stack.Screen name="profile" options={{ title: "About you" }} />
       <Stack.Screen name="printers" options={{ title: "Your printers" }} />

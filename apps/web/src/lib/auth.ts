@@ -19,7 +19,9 @@ export const auth = betterAuth({
   baseURL: {
     allowedHosts: [
       new URL(process.env.BETTER_AUTH_URL as string).host,
-      "tinkroo-web-*.vercel.app",
+      // Vercel shortens the project name in per-deployment URLs
+      // (tinkroo-<hash>-tartinerlabs.vercel.app); branch URLs keep it.
+      "tinkroo-*-tartinerlabs.vercel.app",
       "tinkroo.localhost",
       // portless prefixes worktree servers with the branch name
       "*.tinkroo.localhost",

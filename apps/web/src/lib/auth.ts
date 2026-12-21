@@ -31,6 +31,13 @@ export const auth = betterAuth({
     schema,
     usePlural: true,
   }),
+  // Check sessions from a signed cookie, reading the database at most every
+  // 30 minutes per device. An open chat renews its live query every minute;
+  // without this each renewal queried Postgres and Neon never scaled to zero.
+  // Trade-off: logging out on another device takes effect here within 30 min.
+  session: {
+    cookieCache: { enabled: true, maxAge: 30 * 60 },
+  },
   // The app's "Delete account". Google-only logins have no password, so the
   // session must be fresh (logged in within the last day, freshAge).
   user: {

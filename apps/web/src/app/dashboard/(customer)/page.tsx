@@ -6,7 +6,7 @@ import { ChevronRight } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CartAndSaved } from "./components/cart-and-saved";
+import { CartCard } from "./components/cart-card";
 import { IDEAS } from "./components/ideas";
 import { ModelCard } from "./components/model-card";
 import { SavedRow } from "./components/saved-row";
@@ -56,7 +56,7 @@ export default function OverviewPage() {
             </ul>
           </section>
         </div>
-        <CartAndSaved />
+        <CartCard />
       </div>
     </div>
   );

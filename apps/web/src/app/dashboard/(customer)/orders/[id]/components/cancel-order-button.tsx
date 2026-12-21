@@ -45,8 +45,8 @@ export function CancelOrderButton({
             </AlertDialog.Header>
             <AlertDialog.Body>
               <p>
-                {title} comes off the job board and no one will print it. You
-                can't undo this.
+                Makers will no longer see your request for {title}. You can't
+                undo this.
               </p>
             </AlertDialog.Body>
             <AlertDialog.Footer>

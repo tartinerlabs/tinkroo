@@ -1,4 +1,4 @@
-import { Avatar, Breadcrumbs, Card, Skeleton } from "@heroui/react";
+import { Avatar, Breadcrumbs, Card, Link, Skeleton } from "@heroui/react";
 import { ChatThread } from "@web/components/chat-thread";
 import {
   markOrderChatReadAction,
@@ -62,9 +62,9 @@ async function OrderChat({
             <Card.Description>
               {order.title}
               {chat.state === "read_only"
-                ? " · Read-only"
+                ? " · Messages are closed"
                 : chat.deletesOn
-                  ? ` · Deleted on ${formatDay(chat.deletesOn)}`
+                  ? ` · Messages are deleted on ${formatDay(chat.deletesOn)}`
                   : ""}
             </Card.Description>
           </div>
@@ -84,6 +84,25 @@ async function OrderChat({
               : `No messages yet. Say hi to ${name}.`
           }
         />
+        {chat.state === "read_only" ? (
+          <Card.Footer className="shrink-0 flex-col items-start gap-1 border-t border-separator px-6 py-4 text-sm">
+            <p className="font-medium">
+              This chat is closed, so you can't send messages.
+              {chat.deletesOn
+                ? ` You can read it until ${formatDay(chat.deletesOn)}.`
+                : ""}
+            </p>
+            {order.payment && !order.report ? (
+              <p className="text-muted">
+                Something wrong?{" "}
+                <Link href={`/dashboard/orders/${encodeURIComponent(id)}`}>
+                  Report a problem
+                </Link>{" "}
+                from your order page.
+              </p>
+            ) : null}
+          </Card.Footer>
+        ) : null}
       </Card>
     </>
   );

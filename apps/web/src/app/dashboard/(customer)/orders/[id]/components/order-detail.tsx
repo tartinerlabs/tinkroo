@@ -71,7 +71,11 @@ export async function OrderDetail({
         <header className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-semibold text-2xl">{order.title}</h1>
-            <StatusChip status={order.status} />
+            <StatusChip
+              status={order.status}
+              awaitingPayment={!!awaitingPayment}
+              customer
+            />
           </div>
           <p className="text-muted text-sm">
             <span className="font-mono">{order.id}</span> ·{" "}
@@ -182,7 +186,7 @@ function ChooseAgainCard({ order }: { order: Order }) {
   const title = release
     ? release.byCustomer
       ? `You declined ${release.ownerName}'s price`
-      : `${release.ownerName} released your order`
+      : `${release.ownerName} can't print it`
     : "No one accepted in 24 hours";
   return (
     <Card aria-labelledby="again-h">

@@ -127,7 +127,13 @@ async function Orders() {
               <Row key={o.id} href={orderHref(o)}>
                 <span className="flex items-center gap-2">
                   <span className="truncate font-medium">{o.title}</span>
-                  <StatusChip status={o.status} />
+                  <StatusChip
+                    customer
+                    status={o.status}
+                    awaitingPayment={
+                      o.status === "accepted" && !!o.quote && !o.payment
+                    }
+                  />
                 </span>
                 <span className="text-muted text-sm">
                   <span className="font-mono tabular-nums">{o.id}</span>

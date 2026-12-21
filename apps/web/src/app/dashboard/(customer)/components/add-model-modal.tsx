@@ -25,9 +25,14 @@ import { linkedModel, parseModelLink } from "@web/lib/model-link";
 import { FileUp } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type FormEvent, useState, useTransition } from "react";
-import { MAX_NAME, useCustomerStore } from "./customer-store";
+import { MAX_NAME, MODEL_FILE_TYPES, useCustomerStore } from "./customer-store";
 
-const FILE_TYPES = ".stl,.3mf,.obj,.step,.stp";
+const FILE_TYPE_ERROR =
+  "That file type won't work. Use an STL, 3MF or OBJ file.";
+
+/** Only the types the cart takes, so a saved file can be ordered. */
+const isModelFile = (name: string) =>
+  MODEL_FILE_TYPES.split(",").some((ext) => name.toLowerCase().endsWith(ext));
 
 /** Colour of models uploaded from a file, until a filament is picked. */
 const FILE_HEX = "#e7e5e4";
@@ -69,6 +74,7 @@ export function AddModelModal({
   const [file, setFile] = useState<File>();
   const [fileName, setFileName] = useState("");
   const [check, setCheck] = useState<ModelCheck>();
+  const [fileError, setFileError] = useState<string>();
   const [isPending, startTransition] = useTransition();
 
   const parsed = parseModelLink(link);
@@ -80,6 +86,7 @@ export function AddModelModal({
     setFile(undefined);
     setFileName("");
     setCheck(undefined);
+    setFileError(undefined);
   };
 
   const close = () => {
@@ -132,6 +139,11 @@ export function AddModelModal({
 
   /** Reads the file here in the browser; nothing is uploaded. */
   const pick = (picked: File) => {
+    if (!isModelFile(picked.name)) {
+      setFileError(FILE_TYPE_ERROR);
+      return;
+    }
+    setFileError(undefined);
     setFile(picked);
     setFileName(nameFromFile(picked.name));
     setCheck(undefined);
@@ -212,16 +224,12 @@ export function AddModelModal({
                     <DropZone.Area
                       onDrop={async (e) => {
                         for (const item of e.items) {
-                          if (
-                            item.kind === "file" &&
-                            FILE_TYPES.split(",").some((ext) =>
-                              item.name.toLowerCase().endsWith(ext),
-                            )
-                          ) {
+                          if (item.kind === "file" && isModelFile(item.name)) {
                             pick(await item.getFile());
                             return;
                           }
                         }
+                        setFileError(FILE_TYPE_ERROR);
                       }}
                     >
                       <DropZone.Icon>
@@ -242,7 +250,7 @@ export function AddModelModal({
                             Drop your model file here
                           </DropZone.Label>
                           <DropZone.Description>
-                            STL, 3MF, OBJ or STEP
+                            STL, 3MF or OBJ
                           </DropZone.Description>
                         </>
                       )}
@@ -251,10 +259,20 @@ export function AddModelModal({
                       </DropZone.Trigger>
                     </DropZone.Area>
                     <DropZone.Input
-                      accept={FILE_TYPES}
+                      accept={MODEL_FILE_TYPES}
                       onSelect={(files) => pick(files[0])}
                     />
                   </DropZone>
+                  <p
+                    className="text-sm text-danger empty:hidden"
+                    aria-live="polite"
+                  >
+                    {fileError}
+                  </p>
+                  {/* Saved keeps only the file's name; the file itself isn't stored. */}
+                  <p className="text-sm text-muted">
+                    You'll add the file again when you order.
+                  </p>
                   {isPending ? (
                     <p className="flex items-center gap-2 text-sm text-muted">
                       <Spinner color="current" size="sm" />

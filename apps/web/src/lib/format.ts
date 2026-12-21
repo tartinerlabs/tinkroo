@@ -74,6 +74,13 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 };
 
+/** What the customer sees: an expired or released order waits on them. */
+export const CUSTOMER_STATUS_LABEL: Record<OrderStatus, string> = {
+  ...STATUS_LABEL,
+  expired: "No Maker accepted",
+  released: "Choose another Maker",
+};
+
 export const isActive = (o: Pick<Order, "status">) =>
   o.status !== "collected" && o.status !== "cancelled";
 

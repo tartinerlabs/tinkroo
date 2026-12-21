@@ -49,6 +49,8 @@ function toRow(order: Order, now: number): OrderRow {
     ].join(", "),
     colour: order.colour,
     status: order.status,
+    awaitingPayment:
+      order.status === "accepted" && !!order.quote && !order.payment,
     owner: order.owner
       ? `${order.owner.name} · ${order.owner.area}`
       : order.status === "requested"
@@ -88,5 +90,11 @@ export async function OrdersOverview() {
   // Read after the data so the time is per request, not prerendered
   await io();
   const now = Date.now();
-  return <OrdersTable orders={orders.map((o) => toRow(o, now))} />;
+  // Orders waiting on the customer (pay, or choose other Makers) come first
+  const needsYou = (o: OrderRow) =>
+    o.awaitingPayment || o.status === "expired" || o.status === "released";
+  const rows = orders
+    .map((o) => toRow(o, now))
+    .sort((a, b) => Number(needsYou(b)) - Number(needsYou(a)));
+  return <OrdersTable orders={rows} />;
 }

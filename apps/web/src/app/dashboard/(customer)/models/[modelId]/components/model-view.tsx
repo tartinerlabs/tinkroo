@@ -79,6 +79,8 @@ export function ModelView({
   }
 
   const isSaved = Boolean(savedModel);
+  // Ideas come with no link or file, so a cart line could never get one.
+  const canOrder = Boolean(line) || !idea || Boolean(model.url);
   // Saved from a link: nothing was fetched, so the size is unknown.
   const isLinkOnly = Boolean(model.url) && !model.sizeMm;
   const facts = [
@@ -201,9 +203,15 @@ export function ModelView({
         ) : null}
 
         <div className="flex flex-col gap-2">
-          <Button fullWidth size="lg" onPress={() => setAddOpen(true)}>
-            {line ? "Change in cart" : "Add to cart"}
-          </Button>
+          {canOrder ? (
+            <Button fullWidth size="lg" onPress={() => setAddOpen(true)}>
+              {line ? "Change in cart" : "Add to cart"}
+            </Button>
+          ) : (
+            <p className="text-muted text-sm">
+              There's no model file for this idea yet, so it can't be ordered.
+            </p>
+          )}
           {isSaved ? null : (
             <Button
               fullWidth

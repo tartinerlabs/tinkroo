@@ -49,7 +49,7 @@ import {
 } from "@web/lib/format";
 import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useState, useTransition } from "react";
 import { useCustomerStore } from "../../../components/customer-store";
 
 /** Shows a failed action's message inside the open dialog. */
@@ -131,11 +131,12 @@ export function PayButton({
   }>();
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
+  /** Paying is under way inside the form, so the modal can't close. */
+  const [isPaying, setIsPaying] = useState(false);
   const total = formatSgd(quoteCents + feeCents);
 
-  const open = () => {
+  const load = () => {
     setError(undefined);
-    setIsOpen(true);
     startTransition(async () => {
       const result = await startPaymentAction(orderId);
       if (!result.ok) {
@@ -146,12 +147,20 @@ export function PayButton({
     });
   };
 
+  const open = () => {
+    setIsOpen(true);
+    load();
+  };
+
   return (
     <>
       <Button fullWidth onPress={open}>
         Pay {total}
       </Button>
-      <Modal.Backdrop isOpen={isOpen} onOpenChange={setIsOpen}>
+      <Modal.Backdrop
+        isOpen={isOpen}
+        onOpenChange={(o) => !isPending && !isPaying && setIsOpen(o)}
+      >
         <Modal.Container size="sm">
           <Modal.Dialog>
             <Modal.CloseTrigger />
@@ -180,6 +189,8 @@ export function PayButton({
                     orderId={orderId}
                     makerName={makerName}
                     total={total}
+                    isPractice={payment.publishableKey.startsWith("pk_test_")}
+                    onPayingChange={setIsPaying}
                     onPaid={() => setIsOpen(false)}
                   />
                 </Elements>
@@ -191,6 +202,11 @@ export function PayButton({
                     </div>
                   ) : null}
                   <ErrorAlert error={error} />
+                  {error && !isPending ? (
+                    <div className="flex justify-end">
+                      <Button onPress={load}>Try again</Button>
+                    </div>
+                  ) : null}
                 </>
               )}
             </Modal.Body>
@@ -206,11 +222,16 @@ function PayForm({
   orderId,
   makerName,
   total,
+  isPractice,
+  onPayingChange,
   onPaid,
 }: {
   orderId: string;
   makerName: string;
   total: string;
+  /** Stripe test keys: no real money moves. */
+  isPractice: boolean;
+  onPayingChange: (isPaying: boolean) => void;
   onPaid: () => void;
 }) {
   const stripe = useStripe();
@@ -218,6 +239,11 @@ function PayForm({
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    onPayingChange(isPending);
+    return () => onPayingChange(false);
+  }, [isPending, onPayingChange]);
 
   const pay = () => {
     if (!stripe || !elements) return;
@@ -255,7 +281,11 @@ function PayForm({
         Paid securely through Stripe. Tinkroo never sees your card details.{" "}
         {makerName} starts printing once you've paid.
       </p>
-      <p className="text-sm text-muted">Test mode: use a Stripe test card.</p>
+      {isPractice ? (
+        <p className="text-sm text-muted">
+          Practice payment: no real money is taken.
+        </p>
+      ) : null}
       <ErrorAlert error={error} />
       <div className="flex justify-end gap-2">
         <Button slot="close" variant="tertiary" isDisabled={isPending}>
@@ -779,6 +809,10 @@ export function PrintAgainButton({ order }: { order: Order }) {
         note: line.note,
       });
     }
+    const n = order.lines.length;
+    toast(`Added ${n} ${n === 1 ? "model" : "models"} to your cart`, {
+      description: `Add the ${n === 1 ? "file" : "files"} again to send.`,
+    });
     router.push("/dashboard/cart");
   };
 

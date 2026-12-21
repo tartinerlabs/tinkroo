@@ -16,6 +16,7 @@ import { useState } from "react";
 import { AddModelModal } from "../../components/add-model-modal";
 import { AddToCartModal } from "../../components/add-to-cart-modal";
 import { useCustomerStore } from "../../components/customer-store";
+import { findIdea } from "../../components/ideas";
 import { ModelTile } from "../../components/model-tile";
 import { RenameModal } from "../../components/rename-model-modal";
 
@@ -162,14 +163,21 @@ function SavedCard({
           </Dropdown.Popover>
         </Dropdown>
       </div>
-      <Button
-        variant={inCart ? "secondary" : "primary"}
-        fullWidth
-        onPress={() => setAddOpen(true)}
-        className="mt-auto"
-      >
-        {inCart ? "Edit in cart" : "Add to cart"}
-      </Button>
+      {/* Ideas come with no link or file, so a cart line could never get one. */}
+      {inCart || model.url || !findIdea(model.id) ? (
+        <Button
+          variant={inCart ? "secondary" : "primary"}
+          fullWidth
+          onPress={() => setAddOpen(true)}
+          className="mt-auto"
+        >
+          {inCart ? "Edit in cart" : "Add to cart"}
+        </Button>
+      ) : (
+        <p className="mt-auto text-sm text-muted">
+          There's no model file for this idea yet, so it can't be ordered.
+        </p>
+      )}
       {addOpen ? (
         <AddToCartModal
           model={model}

@@ -4,6 +4,7 @@ import {
   Alert,
   Avatar,
   Button,
+  buttonVariants,
   Card,
   Checkbox,
   Description,
@@ -34,6 +35,7 @@ import type {
 import { formatDimensions, formatSgd } from "@web/lib/format";
 import { MapPin } from "lucide-react";
 import { catchError, type ErrorInfo } from "next/error";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type FormEvent,
@@ -104,6 +106,12 @@ export function MakerPicker({ mode }: { mode: PickerMode }) {
             Add models from Saved first, then choose Makers.
           </Alert.Description>
         </Alert.Content>
+        <Link
+          href="/dashboard/saved"
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
+        >
+          Go to Saved
+        </Link>
       </Alert>
     );
   }
@@ -171,7 +179,9 @@ function PostalCodeCard({ onDone }: { onDone: () => void }) {
     startTransition(async () => {
       const area = await areaForPostalCodeAction(code);
       if (!area) {
-        setError("We don't have Makers around this postal code yet.");
+        setError(
+          "We don't have Makers around this postal code yet. Try another one nearby.",
+        );
         return;
       }
       setPickup({ postalCode: code, area });
@@ -425,6 +435,14 @@ function MakerList({
                 Try a different material or colour, or a smaller model.
               </Alert.Description>
             </Alert.Content>
+            {mode.kind === "cart" ? (
+              <Link
+                href="/dashboard/cart"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                Edit cart
+              </Link>
+            ) : null}
           </Alert>
         ) : (
           <Card className="p-0">
@@ -502,6 +520,11 @@ function MakerList({
             </ul>
           </Card>
         )}
+        <p aria-live="polite" className="text-sm text-muted empty:hidden">
+          {makers.eligible.length > 0 && chosen.length >= max
+            ? `You've chosen ${max}, the most you can.`
+            : null}
+        </p>
 
         {makers.ineligible.length > 0 ? (
           <Disclosure>

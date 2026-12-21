@@ -24,6 +24,8 @@ export type OrderRow = {
   material: string;
   colour: Colour;
   status: OrderStatus;
+  /** Accepted with a price and not paid yet. */
+  awaitingPayment: boolean;
   owner: string;
   /** Pre-formatted on the server so it matches the request time. */
   updated: { text?: string; mono?: string };
@@ -196,7 +198,13 @@ function renderCell(o: OrderRow, column: ColumnId) {
         </span>
       );
     case "status":
-      return <StatusChip status={o.status} />;
+      return (
+        <StatusChip
+          status={o.status}
+          awaitingPayment={o.awaitingPayment}
+          customer
+        />
+      );
     case "owner":
       return <span className="text-muted">{o.owner}</span>;
     case "updated":

@@ -18,6 +18,7 @@ import {
   EmptyStateTitle,
 } from "@heroui-pro/react";
 import { serializeLogin } from "@web/app/(auth)/login/search-params";
+import { ModelLink } from "@web/components/model-link";
 import type { Colour, Material } from "@web/lib/data/types";
 import { formatBytes, formatMinutes } from "@web/lib/format";
 import { File as FileIcon, ShoppingCart } from "lucide-react";
@@ -245,7 +246,16 @@ function CartRow({
             </span>
           </p>
         ) : (
-          <p className="text-sm text-warning">Model file needed</p>
+          <>
+            <p className="text-sm text-warning">Model file needed</p>
+            <p className="text-sm text-muted">
+              Download the model file from the site it came from, then add it
+              here.
+            </p>
+            {line.model.url ? (
+              <ModelLink url={line.model.url} className="text-sm" />
+            ) : null}
+          </>
         )}
       </div>
       <NumberField

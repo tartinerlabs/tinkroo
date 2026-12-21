@@ -109,7 +109,15 @@ export function AddToCartModal({
   };
 
   return (
-    <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
+    // While the file uploads, the modal stays open so the upload isn't lost.
+    <Modal.Backdrop
+      isOpen={isOpen}
+      onOpenChange={(open) => {
+        if (!isPending) onOpenChange(open);
+      }}
+      isDismissable={!isPending}
+      isKeyboardDismissDisabled={isPending}
+    >
       <Modal.Container size="md" scroll="inside">
         <Modal.Dialog>
           <Modal.CloseTrigger />
@@ -282,7 +290,7 @@ export function AddToCartModal({
             </TextField>
           </Modal.Body>
           <Modal.Footer>
-            <Button slot="close" variant="tertiary">
+            <Button slot="close" variant="tertiary" isDisabled={isPending}>
               Cancel
             </Button>
             <Button onPress={add} isDisabled={isPending}>

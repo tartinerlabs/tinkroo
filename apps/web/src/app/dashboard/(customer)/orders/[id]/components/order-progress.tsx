@@ -61,7 +61,7 @@ function steps(order: Order): Step[] {
       key: "released",
       title: order.release.byCustomer
         ? `You declined ${order.release.ownerName}'s price`
-        : `Accepted by ${order.release.ownerName}, then released`,
+        : `${order.release.ownerName} accepted, then couldn't print it`,
       state: "stopped",
       at: order.release.at,
     });

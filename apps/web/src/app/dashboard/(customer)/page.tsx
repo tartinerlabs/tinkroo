@@ -7,6 +7,10 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CartAndSaved } from "./components/cart-and-saved";
+import { IDEAS } from "./components/ideas";
+import { ModelCard } from "./components/model-card";
+import { SavedRow } from "./components/saved-row";
+import { WaysToAdd } from "./components/ways-to-add";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -24,6 +28,33 @@ export default function OverviewPage() {
           <Suspense fallback={<Skeleton className="h-64 rounded-2xl" />}>
             <Orders />
           </Suspense>
+          <SavedRow />
+          <section aria-labelledby="home-intro" className="flex flex-col gap-2">
+            <h2 id="home-intro" className="font-semibold text-xl">
+              Get it 3D printed by a Maker near you
+            </h2>
+            <p className="text-muted">
+              Add a model you like, choose a Maker nearby, and collect it.
+            </p>
+          </section>
+          <WaysToAdd />
+          <section aria-labelledby="home-ideas" className="flex flex-col gap-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 id="home-ideas" className="font-semibold text-lg">
+                Ideas to start with
+              </h2>
+              <Link href="/dashboard/browse" className="text-sm">
+                Browse all
+              </Link>
+            </div>
+            <ul className="grid grid-cols-2 gap-x-2 gap-y-6 sm:grid-cols-4">
+              {IDEAS.map(({ model, category }) => (
+                <li key={model.id}>
+                  <ModelCard model={model} caption={category} />
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
         <CartAndSaved />
       </div>

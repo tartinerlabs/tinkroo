@@ -20,7 +20,7 @@ import {
 import { serializeLogin } from "@web/app/login/search-params";
 import type { Colour, Material } from "@web/lib/data/types";
 import { formatMinutes } from "@web/lib/format";
-import { Plus, ShoppingCart } from "lucide-react";
+import { Lightbulb, Plus, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { AddToCartModal } from "../../components/add-to-cart-modal";
@@ -65,8 +65,9 @@ export function CartView({
               </EmptyStateMedia>
               <EmptyStateTitle>Your cart is empty</EmptyStateTitle>
               <EmptyStateDescription>
-                Paste a link or upload a model file to get started. One Maker
-                prints everything in your cart as one request.
+                Paste a link, upload a model file or browse ideas to get
+                started. One Maker prints everything in your cart as one
+                request.
               </EmptyStateDescription>
             </EmptyStateHeader>
             <EmptyStateContent>
@@ -74,6 +75,13 @@ export function CartView({
                 <Plus />
                 Add a model
               </Button>
+              <Link
+                href="/dashboard/browse"
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                <Lightbulb />
+                Browse ideas
+              </Link>
             </EmptyStateContent>
           </EmptyState>
         </Card>

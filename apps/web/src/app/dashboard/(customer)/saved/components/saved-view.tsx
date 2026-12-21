@@ -199,7 +199,7 @@ function SavedCard({
   );
 }
 
-function RenameModal({
+export function RenameModal({
   model,
   onClose,
 }: {

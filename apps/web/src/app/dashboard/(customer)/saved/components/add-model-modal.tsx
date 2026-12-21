@@ -43,12 +43,15 @@ const nameFromFile = (file: string) => {
 export function AddModelModal({
   isOpen,
   onOpenChange,
+  defaultTab = "link",
 }: {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  /** Which way it opens on: pasting a link or uploading a file. */
+  defaultTab?: "link" | "file";
 }) {
   const { save } = useCustomerStore();
-  const [tab, setTab] = useState<"link" | "file">("link");
+  const [tab, setTab] = useState<"link" | "file">(defaultTab);
   const [link, setLink] = useState("");
   const [linkName, setLinkName] = useState("");
   const [linkError, setLinkError] = useState<string>();

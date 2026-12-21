@@ -5,6 +5,12 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   typedRoutes: true,
+  images: {
+    // The sample photos of the ideas customers can start with.
+    remotePatterns: [
+      { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
+    ],
+  },
   // PostHog reverse proxy (EU Cloud): /ingest/* forwards to PostHog.
   async rewrites() {
     return [

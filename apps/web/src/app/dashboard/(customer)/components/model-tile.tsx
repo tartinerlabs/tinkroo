@@ -1,5 +1,7 @@
 import { Box } from "lucide-react";
+import Image from "next/image";
 import type { SavedModel } from "./customer-store";
+import { isIdeaPhoto } from "./ideas";
 
 /** A model's photo, or its colour with a box icon when it has none. */
 export function ModelTile({
@@ -11,10 +13,14 @@ export function ModelTile({
 }) {
   if (model.image) {
     return (
-      // biome-ignore lint/performance/noImgElement: remote sample photos, any host
-      <img
+      <Image
         src={model.image}
         alt=""
+        width={600}
+        height={600}
+        // Only the sample idea photos are optimised; the customer's own
+        // photos are short-lived private links, shown as they are.
+        unoptimized={!isIdeaPhoto(model.image)}
         className={`shrink-0 rounded-xl object-cover ${className}`}
       />
     );

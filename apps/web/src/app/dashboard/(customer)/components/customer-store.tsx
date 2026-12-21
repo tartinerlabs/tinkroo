@@ -18,6 +18,7 @@ import type {
   NewRequestLine,
 } from "@web/lib/data/types";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
+import { withIdea } from "./ideas";
 
 /**
  * A model in Saved. Models saved from a link have only a name, the site and
@@ -179,10 +180,11 @@ export function CustomerStoreProvider({
       setLoggedIn(true);
       // Read with the account's copy, so the cart is whole once loaded.
       setLocalCart(readLocal<CartLine[]>(LOCAL_KEYS.cart) ?? []);
-      setSaved(next.saved);
+      setSaved(next.saved.map(withIdea));
       setCart(
         next.cart.map(({ quantity, ...line }) => ({
           ...line,
+          model: withIdea(line.model),
           modelId: line.model.id,
           qty: quantity,
         })),

@@ -5,6 +5,7 @@
   "dependencies": {
     "@better-auth/expo": "1.7.30",
     "@expo-google-fonts/geist-mono": "0.4.3",
+    "@expo/material-symbols": "0.1.1",
     "@expo/ui": "~58.1.1",
     "@lodev09/react-native-true-sheet": "4.2.1",
     "@neon/realtime": "0.2.3",

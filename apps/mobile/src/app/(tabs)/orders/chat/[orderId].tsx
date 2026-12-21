@@ -42,6 +42,16 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+/** The chat bar's icons: SF Symbols on iOS, Material Symbols on Android. */
+const PHOTO_ICON = Icon.select({
+  ios: "photo",
+  android: import("@expo/material-symbols/photo.xml"),
+});
+const SEND_ICON = Icon.select({
+  ios: "arrow.up",
+  android: import("@expo/material-symbols/arrow_upward.xml"),
+});
+
 export default function OrderChatScreen() {
   const fieldStyle = useFieldStyle();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
@@ -449,24 +459,25 @@ export default function OrderChatScreen() {
           ) : null}
           <View className="w-full max-w-2xl self-center flex-row items-center gap-2">
             <Host matchContents seedColor={accent}>
-              {Platform.OS === "ios" ? (
-                <Button
-                  variant="text"
-                  onPress={choosePhoto}
-                  modifiers={[
-                    controlSize("large"),
-                    accessibilityLabel(photo ? "Change photo" : "Add a photo"),
-                  ]}
-                >
-                  <Icon name="photo" />
-                </Button>
-              ) : (
-                <Button
-                  variant="text"
-                  label={photo ? "Change photo" : "Add a photo"}
-                  onPress={choosePhoto}
+              <Button
+                variant="text"
+                onPress={choosePhoto}
+                modifiers={
+                  Platform.OS === "ios"
+                    ? [
+                        controlSize("large"),
+                        accessibilityLabel(
+                          photo ? "Change photo" : "Add a photo",
+                        ),
+                      ]
+                    : []
+                }
+              >
+                <Icon
+                  name={PHOTO_ICON}
+                  accessibilityLabel={photo ? "Change photo" : "Add a photo"}
                 />
-              )}
+              </Button>
             </Host>
             <Host
               matchContents={{ vertical: true }}
@@ -488,27 +499,22 @@ export default function OrderChatScreen() {
               />
             </Host>
             <Host matchContents seedColor={accent}>
-              {Platform.OS === "ios" ? (
-                <Button
-                  variant="filled"
-                  disabled={!canSend}
-                  onPress={send}
-                  modifiers={[
-                    controlSize("large"),
-                    buttonBorderShape("circle"),
-                    accessibilityLabel("Send message"),
-                  ]}
-                >
-                  <Icon name="arrow.up" />
-                </Button>
-              ) : (
-                <Button
-                  variant="filled"
-                  label="Send"
-                  disabled={!canSend}
-                  onPress={send}
-                />
-              )}
+              <Button
+                variant="filled"
+                disabled={!canSend}
+                onPress={send}
+                modifiers={
+                  Platform.OS === "ios"
+                    ? [
+                        controlSize("large"),
+                        buttonBorderShape("circle"),
+                        accessibilityLabel("Send message"),
+                      ]
+                    : []
+                }
+              >
+                <Icon name={SEND_ICON} accessibilityLabel="Send message" />
+              </Button>
             </Host>
           </View>
         </View>

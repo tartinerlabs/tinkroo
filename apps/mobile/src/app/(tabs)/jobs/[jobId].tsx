@@ -2,7 +2,6 @@ import {
   Button,
   Checkbox,
   FieldGroup,
-  Icon,
   ListItem,
   Picker,
   Text,
@@ -31,11 +30,12 @@ import type { Job, JobFile } from "@web/lib/data/types";
 import { formatBytes } from "@web/lib/format";
 import { Directory, File, Paths } from "expo-file-system";
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import * as Sharing from "expo-sharing";
 import { openBrowserAsync } from "expo-web-browser";
 import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
-import { Alert, Platform, View } from "react-native";
+import { Alert, View } from "react-native";
 
 /** One accepted order, from the Maker's side, as the web's job page. */
 export default function JobScreen() {
@@ -266,19 +266,23 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
               <ListItem
                 key={step.key}
                 leading={
-                  Platform.OS === "ios" ? (
-                    <Icon
-                      name={
-                        step.state === "done"
-                          ? "checkmark.circle.fill"
-                          : step.state === "current"
-                            ? "circle.inset.filled"
-                            : "circle"
-                      }
-                      size={18}
-                      color={step.state === "todo" ? muted : accent}
-                    />
-                  ) : undefined
+                  <SymbolView
+                    name={
+                      step.state === "done"
+                        ? {
+                            ios: "checkmark.circle.fill",
+                            android: "check_circle",
+                          }
+                        : step.state === "current"
+                          ? {
+                              ios: "circle.inset.filled",
+                              android: "radio_button_checked",
+                            }
+                          : { ios: "circle", android: "radio_button_unchecked" }
+                    }
+                    size={18}
+                    tintColor={step.state === "todo" ? muted : accent}
+                  />
                 }
                 trailing={
                   <Text textStyle={{ color: muted }}>

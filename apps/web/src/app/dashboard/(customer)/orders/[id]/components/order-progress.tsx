@@ -7,7 +7,7 @@ import {
   TimelineMarker,
   TimelineRoot,
 } from "@heroui-pro/react";
-import type { Order, OrderStatus } from "@web/lib/data";
+import type { Order, OrderStatus } from "@web/lib/data/types";
 import { formatDateTime, formatDay } from "@web/lib/format";
 import { Check, X } from "lucide-react";
 import type { ReactNode } from "react";

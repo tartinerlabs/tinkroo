@@ -1,6 +1,7 @@
 import { Card } from "@heroui/react";
 import { StatusChip } from "@web/components/status-chip";
-import { getCurrentUser, listMyOrders, type Order } from "@web/lib/data";
+import { getCurrentUser, listMyOrders } from "@web/lib/data";
+import type { Order } from "@web/lib/data/types";
 import { formatSgd, isActive } from "@web/lib/format";
 import { ChevronRight } from "lucide-react";
 import type { Metadata, Route } from "next";

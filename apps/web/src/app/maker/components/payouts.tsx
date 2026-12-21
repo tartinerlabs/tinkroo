@@ -1,6 +1,6 @@
 import { Alert, buttonVariants } from "@heroui/react";
 import { serializePayoutsStart } from "@web/app/api/payouts/start/search-params";
-import type { OwnerOnboarding } from "@web/lib/data";
+import type { OwnerOnboarding } from "@web/lib/data/types";
 import NextLink from "next/link";
 import { serializeOnboarding } from "../onboarding/search-params";
 

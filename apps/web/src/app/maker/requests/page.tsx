@@ -6,7 +6,6 @@ import {
   Link,
   Skeleton,
 } from "@heroui/react";
-import type { Material, OwnerProfile } from "@web/lib/data";
 import {
   getJob,
   getOnboarding,
@@ -16,6 +15,7 @@ import {
   getRequest,
   listRequests,
 } from "@web/lib/data";
+import type { Material, OwnerProfile } from "@web/lib/data/types";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import NextLink from "next/link";

@@ -1,5 +1,4 @@
 import { buttonVariants, Card, ProgressBar, Skeleton } from "@heroui/react";
-import type { Material, OwnerOnboarding, OwnerProfile } from "@web/lib/data";
 import {
   getOnboarding,
   getOrderOptions,
@@ -7,6 +6,11 @@ import {
   getPrinterModels,
   getPrinterPhotos,
 } from "@web/lib/data";
+import type {
+  Material,
+  OwnerOnboarding,
+  OwnerProfile,
+} from "@web/lib/data/types";
 import { formatSgd } from "@web/lib/format";
 import { Check, Clock, MapPin, Package } from "lucide-react";
 import type { Metadata, Route } from "next";

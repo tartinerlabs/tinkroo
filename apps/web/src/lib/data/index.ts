@@ -163,8 +163,6 @@ import {
   SAVED_PHOTO,
 } from "./types";
 
-export type * from "./types";
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Chats are deleted this long after handover + collection, or after release/cancel. */
 const CHAT_KEEP_MS = 7 * DAY_MS;

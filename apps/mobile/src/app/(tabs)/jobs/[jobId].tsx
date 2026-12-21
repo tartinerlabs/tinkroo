@@ -4,6 +4,7 @@ import {
   FieldGroup,
   ListItem,
   Picker,
+  RNHostView,
   Text,
   TextInput,
   useNativeState,
@@ -30,10 +31,10 @@ import type { Job, JobFile } from "@web/lib/data/types";
 import { formatBytes } from "@web/lib/format";
 import { Directory, File, Paths } from "expo-file-system";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import * as Sharing from "expo-sharing";
 import { openBrowserAsync } from "expo-web-browser";
 import { useThemeColor } from "heroui-native";
+import { Timeline } from "heroui-native-pro";
 import { useState, useTransition } from "react";
 import { Alert, View } from "react-native";
 
@@ -69,12 +70,11 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [accent, danger, link, muted, fieldForeground, fieldPlaceholder] =
+  const [accent, danger, link, fieldForeground, fieldPlaceholder] =
     useThemeColor([
       "accent",
       "danger",
       "link",
-      "muted",
       "field-foreground",
       "field-placeholder",
     ]);
@@ -262,48 +262,39 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
           </FieldGroup.Section>
         ) : (
           <FieldGroup.Section title="Status">
-            {job.steps.map((step) => (
-              <ListItem
-                key={step.key}
-                leading={
-                  <SymbolView
-                    name={
-                      step.state === "done"
-                        ? {
-                            ios: "checkmark.circle.fill",
-                            android: "check_circle",
-                          }
-                        : step.state === "current"
-                          ? {
-                              ios: "circle.inset.filled",
-                              android: "radio_button_checked",
-                            }
-                          : { ios: "circle", android: "radio_button_unchecked" }
-                    }
-                    size={18}
-                    tintColor={step.state === "todo" ? muted : accent}
-                  />
-                }
-                trailing={
-                  <Text textStyle={{ color: muted }}>
-                    {step.at
-                      ? dateTime(step.at)
-                      : step.state === "current"
-                        ? "Now"
-                        : ""}
-                  </Text>
-                }
-              >
-                <Text
-                  textStyle={{
-                    color: step.state === "todo" ? muted : undefined,
-                    fontWeight: step.state === "current" ? "600" : undefined,
-                  }}
-                >
-                  {step.label}
-                </Text>
-              </ListItem>
-            ))}
+            <RNHostView matchContents={{ vertical: true }}>
+              <Timeline size="sm" density="compact">
+                {job.steps.map((step) => {
+                  const done = step.state === "done";
+                  const current = step.state === "current";
+                  const time = step.at
+                    ? dateTime(step.at)
+                    : current
+                      ? "Now"
+                      : undefined;
+                  return (
+                    <Timeline.Item
+                      key={step.key}
+                      status={done ? "success" : current ? "current" : "muted"}
+                    >
+                      <Timeline.Rail />
+                      <Timeline.Content
+                        accessibilityState={{ selected: current }}
+                      >
+                        <Timeline.Title
+                          className={done || current ? undefined : "text-muted"}
+                        >
+                          {step.label}
+                        </Timeline.Title>
+                        {time ? (
+                          <Timeline.Description>{time}</Timeline.Description>
+                        ) : null}
+                      </Timeline.Content>
+                    </Timeline.Item>
+                  );
+                })}
+              </Timeline>
+            </RNHostView>
             {job.quote ? (
               <ListItem
                 supportingText={

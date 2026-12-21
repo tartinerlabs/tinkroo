@@ -16,20 +16,14 @@ import {
   Chip,
   ListGroup,
   Separator,
+  SkeletonGroup,
   Surface,
   Typography,
   useThemeColor,
 } from "heroui-native";
 import { EmptyState, ProgressBar, Timeline } from "heroui-native-pro";
 import { Fragment } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  Platform,
-  ScrollView,
-  View,
-} from "react-native";
+import { Alert, Linking, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Steps: Requested, Accepted, Paid, Printing, Ready, Collected.
@@ -79,9 +73,44 @@ export default function OrderDetailScreen() {
 
   if (!order && isPending) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
+      <View className="flex-1 bg-background">
         <Stack.Screen options={{ title: "Order" }} />
-        <ActivityIndicator accessibilityLabel="Loading order" />
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          className="flex-1"
+          contentContainerClassName="w-full max-w-2xl self-center p-4"
+        >
+          <SkeletonGroup
+            accessible
+            accessibilityLabel="Loading order"
+            className="gap-4"
+          >
+            <View className="items-start gap-2">
+              <SkeletonGroup.Item className="h-6 w-24 rounded-full" />
+              <SkeletonGroup.Item className="h-8 w-3/4 rounded-md" />
+              <SkeletonGroup.Item className="h-4 w-1/2 rounded-md" />
+            </View>
+            <View className="gap-2">
+              <SkeletonGroup.Item className="mx-1 h-6 w-32 rounded-md" />
+              <ListGroup>
+                {[0, 1].map((index) => (
+                  <Fragment key={index}>
+                    {index > 0 ? <Separator className="mx-4" /> : null}
+                    <ListGroup.Item>
+                      <ListGroup.ItemPrefix>
+                        <SkeletonGroup.Item className="size-14 rounded-xl" />
+                      </ListGroup.ItemPrefix>
+                      <ListGroup.ItemContent className="gap-2">
+                        <SkeletonGroup.Item className="h-4 w-2/3 rounded-md" />
+                        <SkeletonGroup.Item className="h-3 w-1/2 rounded-md" />
+                      </ListGroup.ItemContent>
+                    </ListGroup.Item>
+                  </Fragment>
+                ))}
+              </ListGroup>
+            </View>
+          </SkeletonGroup>
+        </ScrollView>
       </View>
     );
   }

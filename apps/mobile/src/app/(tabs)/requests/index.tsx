@@ -17,10 +17,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Request } from "@web/lib/data/types";
 import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { ListGroup, Separator, Typography, useThemeColor } from "heroui-native";
+import {
+  ListGroup,
+  Separator,
+  SkeletonGroup,
+  Typography,
+  useThemeColor,
+} from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { Fragment, useTransition } from "react";
-import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 
 const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
 
@@ -159,10 +165,47 @@ export default function RequestsScreen() {
 
   if (setup.isPending || requests.isPending) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        className="bg-background"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
+      >
         <AccountToolbar showLogIn={false} />
-        <ActivityIndicator accessibilityLabel="Loading requests" />
-      </View>
+        <SkeletonGroup
+          accessible
+          accessibilityLabel="Loading requests"
+          className="gap-6"
+        >
+          <ListGroup>
+            <ListGroup.Item>
+              <ListGroup.ItemPrefix>
+                <SkeletonGroup.Item className="size-6 rounded-full" />
+              </ListGroup.ItemPrefix>
+              <ListGroup.ItemContent>
+                <SkeletonGroup.Item className="h-4 w-1/2 rounded-md" />
+              </ListGroup.ItemContent>
+            </ListGroup.Item>
+          </ListGroup>
+          <ListGroup>
+            {[0, 1, 2].map((index) => (
+              <Fragment key={index}>
+                {index > 0 ? <Separator className="mx-4" /> : null}
+                <ListGroup.Item>
+                  <ListGroup.ItemPrefix>
+                    <SkeletonGroup.Item className="size-12 rounded-xl" />
+                  </ListGroup.ItemPrefix>
+                  <ListGroup.ItemContent className="gap-2">
+                    <SkeletonGroup.Item className="h-4 w-3/4 rounded-md" />
+                    <SkeletonGroup.Item className="h-3 w-1/2 rounded-md" />
+                    <SkeletonGroup.Item className="h-3 w-2/3 rounded-md" />
+                    <SkeletonGroup.Item className="h-3 w-1/3 rounded-md" />
+                  </ListGroup.ItemContent>
+                </ListGroup.Item>
+              </Fragment>
+            ))}
+          </ListGroup>
+        </SkeletonGroup>
+      </ScrollView>
     );
   }
 

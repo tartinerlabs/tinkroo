@@ -41,6 +41,7 @@ import {
   Alert as Notice,
   PressableFeedback,
   Separator,
+  SkeletonGroup,
   Typography,
   useThemeColor,
 } from "heroui-native";
@@ -516,12 +517,38 @@ export default function ChooseOwnersScreen() {
     );
   }
 
+  // The Makers list's shape while the order or the Makers load.
+  const loading = (label: string) => (
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      className="bg-background"
+      contentContainerClassName="w-full max-w-2xl self-center p-4"
+    >
+      <SkeletonGroup accessible accessibilityLabel={label} className="gap-4">
+        <SkeletonGroup.Item className="h-4 w-3/4 rounded-md" />
+        <ListGroup>
+          {[0, 1, 2].map((index) => (
+            <Fragment key={index}>
+              {index > 0 ? <Separator className="mx-4" /> : null}
+              <ListGroup.Item>
+                <ListGroup.ItemPrefix>
+                  <SkeletonGroup.Item className="size-12 rounded-full" />
+                </ListGroup.ItemPrefix>
+                <ListGroup.ItemContent className="gap-2">
+                  <SkeletonGroup.Item className="h-4 w-1/2 rounded-md" />
+                  <SkeletonGroup.Item className="h-3 w-3/4 rounded-md" />
+                  <SkeletonGroup.Item className="h-4 w-16 rounded-md" />
+                </ListGroup.ItemContent>
+              </ListGroup.Item>
+            </Fragment>
+          ))}
+        </ListGroup>
+      </SkeletonGroup>
+    </ScrollView>
+  );
+
   if (orderId && !order && ordersPending) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background p-4">
-        <ActivityIndicator accessibilityLabel="Loading your order" />
-      </View>
-    );
+    return loading("Loading your order");
   }
 
   if (orderId && !order) {
@@ -632,11 +659,7 @@ export default function ChooseOwnersScreen() {
   }
 
   if (makers.isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background p-4">
-        <ActivityIndicator accessibilityLabel="Finding Makers near you" />
-      </View>
-    );
+    return loading("Finding Makers near you");
   }
 
   const max = maxOwners;

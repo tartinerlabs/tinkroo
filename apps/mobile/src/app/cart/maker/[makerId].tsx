@@ -13,12 +13,13 @@ import {
   CloseButton,
   ListGroup,
   Separator,
+  SkeletonGroup,
   Typography,
   useThemeColor,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { Fragment } from "react";
-import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** Large native control size for the filled primary button. */
@@ -46,9 +47,37 @@ export default function MakerProfileScreen() {
 
   if (maker.isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-background p-4">
-        <ActivityIndicator accessibilityLabel="Loading the Maker's profile" />
-      </View>
+      <ScrollView
+        className="bg-background"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 pt-6"
+      >
+        <SkeletonGroup
+          accessible
+          accessibilityLabel="Loading the Maker's profile"
+          className="gap-4"
+        >
+          <View className="flex-row items-center gap-4">
+            <SkeletonGroup.Item className="size-16 rounded-full" />
+            <View className="flex-1 gap-2">
+              <SkeletonGroup.Item className="h-6 w-1/2 rounded-md" />
+              <SkeletonGroup.Item className="h-4 w-2/3 rounded-md" />
+            </View>
+          </View>
+          <ListGroup>
+            {[0, 1].map((index) => (
+              <Fragment key={index}>
+                {index > 0 ? <Separator className="mx-4" /> : null}
+                <ListGroup.Item>
+                  <ListGroup.ItemContent className="gap-2">
+                    <SkeletonGroup.Item className="h-4 w-1/3 rounded-md" />
+                    <SkeletonGroup.Item className="h-3 w-1/4 rounded-md" />
+                  </ListGroup.ItemContent>
+                </ListGroup.Item>
+              </Fragment>
+            ))}
+          </ListGroup>
+        </SkeletonGroup>
+      </ScrollView>
     );
   }
 

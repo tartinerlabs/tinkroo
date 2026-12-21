@@ -6,10 +6,16 @@ import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { ListGroup, Separator, Typography, useThemeColor } from "heroui-native";
+import {
+  ListGroup,
+  Separator,
+  SkeletonGroup,
+  Typography,
+  useThemeColor,
+} from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { Fragment, useEffect } from "react";
-import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 
 const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
 
@@ -71,9 +77,35 @@ export default function NotificationsScreen() {
 
   if (list.isPending) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator accessibilityLabel="Loading notifications" />
-      </View>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        className="bg-background"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
+      >
+        <SkeletonGroup
+          accessible
+          accessibilityLabel="Loading notifications"
+          className="gap-2"
+        >
+          <SkeletonGroup.Item className="mx-1 h-4 w-16 rounded-md" />
+          <ListGroup>
+            {[0, 1, 2].map((index) => (
+              <Fragment key={index}>
+                {index > 0 ? <Separator className="mx-4" /> : null}
+                <ListGroup.Item>
+                  <ListGroup.ItemContent className="gap-2">
+                    <SkeletonGroup.Item className="h-3 w-16 rounded-md" />
+                    <SkeletonGroup.Item className="h-4 w-3/4 rounded-md" />
+                  </ListGroup.ItemContent>
+                  <ListGroup.ItemSuffix className="self-start">
+                    <SkeletonGroup.Item className="h-3 w-8 rounded-md" />
+                  </ListGroup.ItemSuffix>
+                </ListGroup.Item>
+              </Fragment>
+            ))}
+          </ListGroup>
+        </SkeletonGroup>
+      </ScrollView>
     );
   }
 

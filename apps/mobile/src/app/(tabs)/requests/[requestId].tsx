@@ -23,12 +23,13 @@ import {
   Chip,
   ListGroup,
   Separator,
+  SkeletonGroup,
   Typography,
   useThemeColor,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { Fragment, useTransition } from "react";
-import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 
 const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
 const fullWidth = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [];
@@ -79,9 +80,36 @@ export default function RequestScreen() {
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           className="flex-1"
-          contentContainerClassName="flex-grow items-center justify-center"
+          contentContainerClassName="w-full max-w-2xl self-center p-4"
         >
-          <ActivityIndicator accessibilityLabel="Loading request" />
+          <SkeletonGroup
+            accessible
+            accessibilityLabel="Loading request"
+            className="gap-6"
+          >
+            <View className="items-start gap-2 px-1">
+              <SkeletonGroup.Item className="h-6 w-24 rounded-full" />
+              <SkeletonGroup.Item className="h-8 w-3/4 rounded-md" />
+              <SkeletonGroup.Item className="h-4 w-1/3 rounded-md" />
+            </View>
+            <ListGroup>
+              {[0, 1].map((index) => (
+                <Fragment key={index}>
+                  {index > 0 ? <Separator className="mx-4" /> : null}
+                  <ListGroup.Item>
+                    <ListGroup.ItemPrefix>
+                      <SkeletonGroup.Item className="size-14 rounded-xl" />
+                    </ListGroup.ItemPrefix>
+                    <ListGroup.ItemContent className="gap-2">
+                      <SkeletonGroup.Item className="h-4 w-2/3 rounded-md" />
+                      <SkeletonGroup.Item className="h-3 w-1/2 rounded-md" />
+                      <SkeletonGroup.Item className="h-3 w-3/4 rounded-md" />
+                    </ListGroup.ItemContent>
+                  </ListGroup.Item>
+                </Fragment>
+              ))}
+            </ListGroup>
+          </SkeletonGroup>
         </ScrollView>
       </View>
     );

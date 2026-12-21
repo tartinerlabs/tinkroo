@@ -10,17 +10,110 @@ import {
   PromptInput,
   useChatConversation,
 } from "@heroui-pro/react";
+import {
+  createRealtimeClient,
+  type RealtimeClient,
+  type SealedLiveQuery,
+} from "@neon/realtime/client";
+import { RealtimeProvider, useLiveQuery } from "@neon/realtime-react";
 import type { ActionResult, ChatMessage as Message } from "@web/lib/data/types";
 import { formatDateTime } from "@web/lib/format";
 import { shrinkPhoto } from "@web/lib/shrink-photo";
 import { ArrowUp, ImagePlus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import {
   startTransition as startBackgroundTransition,
+  useCallback,
   useEffect,
   useOptimistic,
+  useRef,
   useState,
   useTransition,
 } from "react";
+
+/** The chat's latest message, from the live query sealed by orders.chatSignal. */
+type Signal = { id: string };
+
+/** Seals the chat's live query through the tRPC route. Null without Realtime. */
+async function sealChatSignal(
+  id: string,
+): Promise<SealedLiveQuery<Signal> | null> {
+  const res = await fetch("/api/trpc/orders.chatSignal", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  if (!res.ok) throw new Error(`Couldn't open live updates (${res.status})`);
+  const body: { result: { data: SealedLiveQuery<Signal> | null } } =
+    await res.json();
+  return body.result.data;
+}
+
+/**
+ * Reloads the chat when a message arrives, while the page is open. Renders
+ * nothing, and does nothing where Realtime isn't set up.
+ */
+function LiveChat({ threadId, lastId }: { threadId: string; lastId?: string }) {
+  const [client, setClient] = useState<RealtimeClient>();
+  const [sealed, setSealed] = useState<SealedLiveQuery<Signal>>();
+  const refreshQuery = useCallback(async () => {
+    const query = await sealChatSignal(threadId);
+    if (!query) throw new Error("Live updates aren't set up.");
+    return query;
+  }, [threadId]);
+
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_NEON_REALTIME_URL;
+    if (!url) return;
+    let cancelled = false;
+    const realtime = createRealtimeClient({ url });
+    sealChatSignal(threadId).then(
+      (query) => {
+        if (cancelled || !query) return;
+        setClient(realtime);
+        setSealed(query);
+      },
+      // Without live updates the chat still refreshes when the tab is shown
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+      realtime.close();
+    };
+  }, [threadId]);
+
+  if (!client || !sealed) return null;
+  return (
+    <RealtimeProvider client={client}>
+      <ChatSignal sealed={sealed} refreshQuery={refreshQuery} lastId={lastId} />
+    </RealtimeProvider>
+  );
+}
+
+function ChatSignal({
+  sealed,
+  refreshQuery,
+  lastId,
+}: {
+  sealed: SealedLiveQuery<Signal>;
+  refreshQuery: () => Promise<SealedLiveQuery<Signal>>;
+  lastId?: string;
+}) {
+  const router = useRouter();
+  const { data } = useLiveQuery(sealed, { refreshQuery });
+  const loaded = data !== undefined;
+  const latest = data?.[0]?.id;
+  // What the page shows. Updated before refreshing, so one arrival is one refresh.
+  const shownId = useRef(lastId);
+
+  useEffect(() => {
+    if (!loaded || latest === shownId.current) return;
+    shownId.current = latest;
+    router.refresh();
+  }, [loaded, latest, router]);
+
+  return null;
+}
 
 type Props = {
   /** The job or order id, passed to `send`. */
@@ -102,6 +195,7 @@ export function ChatThread({
 
   return (
     <>
+      {canSend && <LiveChat threadId={threadId} lastId={messages.at(-1)?.id} />}
       <ChatConversation
         aria-label={`Chat with ${otherName}${readOnly ? ", read-only" : ""}`}
         initial="instant"

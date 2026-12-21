@@ -11,6 +11,7 @@ import {
 import { statusLabel } from "@mobile/data/mock";
 import { toChatMessages } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/store";
+import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
@@ -249,6 +250,14 @@ export default function OrderChatScreen() {
       }
     >
       {header}
+      {(chatQuery.data?.state === "open" ||
+        chatQuery.data?.state === "ending") && (
+        <LiveChat
+          orderId={orderId}
+          lastId={chatQuery.data.messages.at(-1)?.id}
+          onArrive={() => chatQuery.refetch()}
+        />
+      )}
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}

@@ -19,6 +19,14 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import {
+  createRealtime,
+  type RawSqlParameter,
+  type RawSqlQuery,
+  type RealtimeServer,
+  rawSql,
+  type SealedLiveQuery,
+} from "@neon/realtime/server";
 import { serializePayoutsBack } from "@web/app/api/payouts/back/search-params";
 import { serializePayoutsStart } from "@web/app/api/payouts/start/search-params";
 import { db as postgres } from "@web/db";
@@ -67,12 +75,14 @@ import { notify } from "@web/lib/push";
 import {
   and,
   count,
+  desc,
   eq,
   gt,
   inArray,
   isNotNull,
   isNull,
   lte,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -1368,6 +1378,51 @@ export async function markJobChatRead(id: string): Promise<ActionResult> {
     .set({ makerLastReadAt: new Date() })
     .where(and(eq(orderChats.orderId, id), eq(orderChats.makerUserId, s.me)));
   return ok;
+}
+
+let realtime: RealtimeServer<RawSqlQuery<unknown>> | undefined;
+
+/**
+ * Seals a live query whose one row changes whenever a message arrives in
+ * order `id`'s chat, for its customer or Maker. The chat screens reload the
+ * chat when it does, so photos, read marks and states stay as they are.
+ * Null where Realtime isn't set up: the screens then refresh as before.
+ */
+export async function sealChatSignal(
+  id: string,
+): Promise<SealedLiveQuery<{ id: string }> | null> {
+  const secret = process.env.NEON_REALTIME_SECRET;
+  if (!secret) return null;
+  const { id: me } = await signedInUser();
+  realtime ??= createRealtime({
+    secret,
+    db: new URL(process.env.DATABASE_URL ?? "").pathname.slice(1),
+  });
+  // Drizzle writes the SQL; Realtime's Drizzle adapter doesn't support
+  // drizzle-orm 1.0 yet. The join keeps it live: someone no longer on the
+  // order stops seeing it.
+  const query = postgres
+    .select({ id: orderChatMessages.id })
+    .from(orderChatMessages)
+    .innerJoin(orderTable, eq(orderTable.id, orderChatMessages.orderId))
+    .where(
+      and(
+        eq(orderChatMessages.orderId, id),
+        or(
+          eq(orderChatMessages.makerUserId, me),
+          eq(orderTable.customerUserId, me),
+        ),
+      ),
+    )
+    .orderBy(desc(orderChatMessages.createdAt), desc(orderChatMessages.id))
+    .limit(1)
+    .toSQL();
+  return realtime.seal({
+    query: rawSql<{ id: string }>(
+      query.sql,
+      query.params as RawSqlParameter[],
+    ),
+  });
 }
 
 // ---------- Maker setup: Postgres and the printer-photos bucket ----------

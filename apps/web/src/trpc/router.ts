@@ -467,6 +467,15 @@ export const appRouter = router({
       return chat;
     }),
 
+    /**
+     * A sealed live query that changes when a message arrives in the order's
+     * chat, for its customer or Maker. Null without Realtime. POST, since the
+     * sealed query is a short-lived bearer token: the app renews it each minute.
+     */
+    chatSignal: protectedProcedure
+      .input(orderId)
+      .mutation(({ input }) => data.sealChatSignal(input.id)),
+
     /** Text, a photo (an image data URL), or both. */
     sendMessage: protectedProcedure
       .input(

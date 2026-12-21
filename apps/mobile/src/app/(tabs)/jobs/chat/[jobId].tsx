@@ -10,6 +10,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { dayLabel, JOB_STATUS_LABEL } from "@mobile/data/jobs";
 import { toChatMessages } from "@mobile/data/orders";
+import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -290,6 +291,14 @@ export default function JobChatScreen() {
       }
     >
       {header}
+      {(chatQuery.data?.state === "open" ||
+        chatQuery.data?.state === "ending") && (
+        <LiveChat
+          orderId={jobId}
+          lastId={chatQuery.data.messages.at(-1)?.id}
+          onArrive={() => chatQuery.refetch()}
+        />
+      )}
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}

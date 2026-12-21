@@ -6,7 +6,7 @@ import {
   frame,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { AccountToolbar } from "@mobile/components/account-button";
+import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { useWays, WayList } from "@mobile/components/ways-to-add";
@@ -127,7 +127,7 @@ export default function CartScreen() {
         className="bg-background"
         contentContainerClassName="w-full max-w-2xl self-center p-4 pt-8 gap-6"
       >
-        <AccountToolbar />
+        <CloseToolbar label="Close" />
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
@@ -153,7 +153,7 @@ export default function CartScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <AccountToolbar />
+      <CloseToolbar label="Close" />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="bg-background"

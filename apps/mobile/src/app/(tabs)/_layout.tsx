@@ -1,5 +1,4 @@
 import { useMakerMode } from "@mobile/components/account-button";
-import { useCart } from "@mobile/data/store";
 import { MODE_HOME } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +11,6 @@ import { Platform } from "react-native";
 const MAKER_TABS = ["/requests", "/jobs"];
 
 export default function TabsLayout() {
-  const { lines } = useCart();
   // Orange marks the current tab; ink stays for buttons and selection.
   const [tint, muted, background, defaultColor] = useThemeColor([
     "link",
@@ -31,7 +29,7 @@ export default function TabsLayout() {
   const wrongTab =
     ready &&
     (maker
-      ? ["/home", "/cart", "/orders"].some((tab) => pathname.startsWith(tab))
+      ? ["/home", "/orders"].some((tab) => pathname.startsWith(tab))
       : onMakerTab);
   useEffect(() => {
     if (wrongTab) router.navigate(MODE_HOME[mode]);
@@ -60,18 +58,6 @@ export default function TabsLayout() {
           sf={{ default: "house", selected: "house.fill" }}
           md="home"
         />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="cart" hidden={maker}>
-        <NativeTabs.Trigger.Label>Cart</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={{ default: "cart", selected: "cart.fill" }}
-          md="shopping_cart"
-        />
-        {lines.length > 0 && (
-          <NativeTabs.Trigger.Badge>
-            {String(lines.length)}
-          </NativeTabs.Trigger.Badge>
-        )}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="orders" hidden={maker}>
         <NativeTabs.Trigger.Label>Orders</NativeTabs.Trigger.Label>

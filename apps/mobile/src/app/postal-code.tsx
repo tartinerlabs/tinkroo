@@ -117,8 +117,8 @@ function PostalCodeForm({
     if (!area) return;
     setPostalCode(code, area);
     // Close this root modal first, then open choose makers inside the Cart
-    // tab's stack. The router queue resolves the push after the modal closes,
-    // so Cart stays underneath and no second tab navigator is created.
+    // sheet's stack. The router queue resolves the push after the modal
+    // closes, so Cart stays underneath.
     router.back();
     if (next === "choose") router.push("/cart/choose-owners");
   };

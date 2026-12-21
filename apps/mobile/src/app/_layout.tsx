@@ -164,6 +164,15 @@ function RootLayout() {
                           options={{ headerShown: false }}
                         />
                         <Stack.Screen
+                          name="cart"
+                          // A sheet: it covers the tab bar, which only a
+                          // modal should do, and checkout is a task of its own.
+                          options={{
+                            presentation: "modal",
+                            headerShown: false,
+                          }}
+                        />
+                        <Stack.Screen
                           name="shared"
                           options={{
                             presentation: "formSheet",

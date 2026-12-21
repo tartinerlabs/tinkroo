@@ -10,8 +10,9 @@ import { Platform } from "react-native";
 // Stack.Toolbar.View, which Android does render.
 
 /**
- * Leaves a sheet: a "Cancel" or "Close" text button on iOS. Android keeps its
- * own Up arrow.
+ * Leaves a sheet on iOS: "Cancel" stays text, for leaving without saving;
+ * "Close" is the standard × symbol, as the HIG asks. Android keeps its own Up
+ * arrow.
  */
 export function CloseToolbar({
   label = "Cancel",
@@ -24,6 +25,17 @@ export function CloseToolbar({
   // Android's header already shows its Up arrow on these screens, and the
   // system back closes them, so there is nothing to add.
   if (Platform.OS === "android") return null;
+  if (label === "Close") {
+    return (
+      <Stack.Toolbar placement="left">
+        <Stack.Toolbar.Button
+          icon="xmark"
+          accessibilityLabel="Close"
+          onPress={onPress}
+        />
+      </Stack.Toolbar>
+    );
+  }
   return (
     <Stack.Toolbar placement="left">
       <Stack.Toolbar.Button tintColor={link} onPress={onPress}>

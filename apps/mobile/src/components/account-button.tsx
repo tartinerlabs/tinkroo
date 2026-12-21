@@ -1,4 +1,5 @@
 import { useMakerSetup } from "@mobile/components/maker-setup";
+import { useCart } from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";
 import { useMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
@@ -46,8 +47,8 @@ export function useMakerMode() {
 }
 
 /**
- * A tab's header: any screen items first, then the notification bell and the
- * account, on every tab of both modes. Logged out it is a native "Log in" bar
+ * A tab's header: any screen items first, then (while shopping) the cart, the
+ * notification bell and the account, on every tab of both modes. Logged out it is a native "Log in" bar
  * button; logged in, the avatar opens the account. Each item gets its own
  * glass background. In Maker mode a MAKER label sits on the left.
  * While shopping, a Maker's avatar is marked when requests are waiting.
@@ -77,6 +78,7 @@ export function AccountToolbar({
     enabled: isMaker && mode === "shopping",
   });
   const waiting = mode === "shopping" ? (counts?.requests ?? 0) : 0;
+  const { lines } = useCart();
   const [accent, background, foreground] = useThemeColor([
     "accent",
     "background",
@@ -109,11 +111,50 @@ export function AccountToolbar({
     <Stack.Toolbar.Button
       key="notifications"
       icon={unread > 0 ? "bell.badge" : "bell"}
-      separateBackground
       accessibilityLabel={bellLabel}
       onPress={() => router.push("/notifications")}
     />
   );
+
+  const cartLabel =
+    lines.length > 0
+      ? `Cart, ${lines.length} ${lines.length === 1 ? "item" : "items"}`
+      : "Cart";
+  const cart =
+    mode !== "shopping" ? null : isAndroid ? (
+      <Stack.Toolbar.View key="cart">
+        <Button
+          isIconOnly
+          variant="ghost"
+          accessibilityLabel={cartLabel}
+          onPress={() => router.push("/cart")}
+        >
+          <SymbolView
+            name={{ ios: "cart", android: "shopping_cart" }}
+            size={24}
+            tintColor={foreground}
+          />
+          {lines.length > 0 ? (
+            <View
+              className="absolute top-1 right-1 size-3 rounded-full border-2"
+              style={{ backgroundColor: accent, borderColor: background }}
+            />
+          ) : null}
+        </Button>
+      </Stack.Toolbar.View>
+    ) : (
+      <Stack.Toolbar.Button
+        key="cart"
+        accessibilityLabel={cartLabel}
+        onPress={() => router.push("/cart")}
+      >
+        <Stack.Toolbar.Icon sf="cart" />
+        <Stack.Toolbar.Label>Cart</Stack.Toolbar.Label>
+        {lines.length > 0 ? (
+          <Stack.Toolbar.Badge>{String(lines.length)}</Stack.Toolbar.Badge>
+        ) : null}
+      </Stack.Toolbar.Button>
+    );
 
   const account = user ? (
     <Stack.Toolbar.View key="account" separateBackground>
@@ -171,6 +212,7 @@ export function AccountToolbar({
       ) : null}
       <Stack.Toolbar placement="right">
         {children}
+        {cart}
         {bell}
         {account}
       </Stack.Toolbar>

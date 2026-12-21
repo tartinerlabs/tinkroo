@@ -1,1 +1,1 @@
-export { default } from "../cart/choose-owners";
+export { default } from "../../cart/choose-owners";

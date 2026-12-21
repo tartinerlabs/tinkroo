@@ -343,8 +343,8 @@ export default function ChooseOwnersScreen() {
         });
         return;
       }
-      router.dismissAll();
-      router.navigate(
+      // Pops the Cart sheet back to the tabs, then opens the order.
+      router.dismissTo(
         sent.code
           ? { pathname: "/orders/[orderId]", params: { orderId: sent.code } }
           : "/orders",
@@ -355,8 +355,7 @@ export default function ChooseOwnersScreen() {
         router.dismissTo("/orders");
         return;
       }
-      router.dismissAll();
-      router.navigate("/orders");
+      router.dismissTo("/orders");
     };
     const turnOnNotifications = () =>
       startTransition(async () => {

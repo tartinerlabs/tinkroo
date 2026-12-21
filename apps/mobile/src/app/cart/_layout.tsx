@@ -1,6 +1,9 @@
 import { Stack } from "expo-router";
 
-// Each tab root puts its own header items (account) in a Stack.Toolbar.
+// Opening Choose Makers straight from Postal code keeps Cart underneath.
+export const unstable_settings = { anchor: "index" };
+
+/** The Cart sheet: Cart, then Choose Makers, with a Maker's details on top. */
 export default function CartLayout() {
   return (
     <Stack screenOptions={{ headerShadowVisible: false }}>

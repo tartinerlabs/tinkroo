@@ -71,7 +71,11 @@ export default function PrivacyPage() {
         <p className="text-sm text-muted">Last updated 13 December 2026</p>
         <p className="text-muted">
           How {brand.name} handles your personal data, in the app and on the
-          web. See also our <Link href="/terms">Terms</Link>.
+          web. See also our{" "}
+          <Link href="/terms" className="text-link underline">
+            Terms
+          </Link>
+          .
         </p>
       </header>
       {sections.map((s) => (

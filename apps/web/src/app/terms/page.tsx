@@ -73,7 +73,11 @@ export default function TermsPage() {
         <p className="text-sm text-muted">Last updated 13 December 2026</p>
         <p className="text-muted">
           These terms apply when you use {brand.name}, in the app or on the web.
-          Read them with our <Link href="/privacy">Privacy Policy</Link>.
+          Read them with our{" "}
+          <Link href="/privacy" className="text-link underline">
+            Privacy Policy
+          </Link>
+          .
         </p>
       </header>
       {sections.map((s) => (

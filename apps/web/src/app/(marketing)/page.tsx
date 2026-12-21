@@ -641,13 +641,13 @@ export default function MarketingPage() {
           >
             <Link
               href="/privacy"
-              className="inline-flex min-h-11 items-center text-link hover:underline"
+              className="inline-flex min-h-11 items-center text-link underline"
             >
               Privacy notice
             </Link>
             <Link
               href="/terms"
-              className="inline-flex min-h-11 items-center text-link hover:underline"
+              className="inline-flex min-h-11 items-center text-link underline"
             >
               Terms
             </Link>

@@ -19,6 +19,7 @@ import {
   type ModelLink,
   parseModelLink,
 } from "@mobile/lib/model-link";
+import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import { Typography, useThemeColor } from "heroui-native";
 import { useEffect, useRef, useState } from "react";
@@ -61,10 +62,18 @@ export default function PasteLinkScreen() {
       AccessibilityInfo.announceForAccessibility(message);
     }
   }, [message]);
-  const [accent, fieldForeground, fieldPlaceholder] = useThemeColor([
+  const [
+    accent,
+    fieldForeground,
+    fieldPlaceholder,
+    pasteBackground,
+    pasteForeground,
+  ] = useThemeColor([
     "accent",
     "field-foreground",
     "field-placeholder",
+    "default",
+    "default-foreground",
   ]);
 
   const changeLink = (value: string) => {
@@ -80,6 +89,18 @@ export default function PasteLinkScreen() {
     }
     setLink(next);
   };
+
+  // Fills the link field as if the customer had pasted into it.
+  const paste = (text: string) => {
+    const value = text.trim();
+    if (!value) return;
+    linkText.set(value);
+    changeLink(value);
+  };
+
+  // Android reads the clipboard without asking. iOS uses the system Paste
+  // button instead, which pastes without the "Allow Paste" prompt.
+  const pasteFromClipboard = () => Clipboard.getStringAsync().then(paste);
 
   const save = () => {
     // Read the fields themselves: a change event may not have arrived yet.
@@ -172,6 +193,27 @@ export default function PasteLinkScreen() {
             <Typography type="body-sm" color="muted">
               From Printables, MakerWorld or Thingiverse.
             </Typography>
+          )}
+          {Platform.OS === "ios" && Clipboard.isPasteButtonAvailable ? (
+            <Clipboard.ClipboardPasteButton
+              acceptedContentTypes={["plain-text", "url"]}
+              backgroundColor={pasteBackground}
+              foregroundColor={pasteForeground}
+              onPress={(data) => {
+                if (data.type === "text") paste(data.text);
+              }}
+              style={{ width: 104, height: 44, alignSelf: "flex-start" }}
+            />
+          ) : (
+            <Host
+              matchContents
+              seedColor={accent}
+              style={{ alignSelf: "flex-start" }}
+            >
+              <Button variant="outlined" onPress={pasteFromClipboard}>
+                <Text>Paste</Text>
+              </Button>
+            </Host>
           )}
         </View>
 

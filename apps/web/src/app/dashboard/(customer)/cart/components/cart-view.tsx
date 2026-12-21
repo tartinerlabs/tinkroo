@@ -17,7 +17,7 @@ import {
   EmptyStateMedia,
   EmptyStateTitle,
 } from "@heroui-pro/react";
-import { serializeLogin } from "@web/app/login/search-params";
+import { serializeLogin } from "@web/app/(auth)/login/search-params";
 import type { Colour, Material } from "@web/lib/data/types";
 import { formatBytes, formatMinutes } from "@web/lib/format";
 import { File as FileIcon, ShoppingCart } from "lucide-react";

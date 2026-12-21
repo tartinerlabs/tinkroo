@@ -1,16 +1,6 @@
 "use client";
 
-import {
-  Button,
-  Card,
-  Dropdown,
-  Input,
-  Label,
-  Modal,
-  Skeleton,
-  TextField,
-  toast,
-} from "@heroui/react";
+import { Button, Card, Dropdown, Skeleton, toast } from "@heroui/react";
 import {
   EmptyState,
   EmptyStateContent,
@@ -20,17 +10,14 @@ import {
   EmptyStateTitle,
 } from "@heroui-pro/react";
 import { ModelLink } from "@web/components/model-link";
-import type { Colour, Material } from "@web/lib/data/types";
+import type { Colour, Material, SavedModel } from "@web/lib/data/types";
 import { Bookmark, Ellipsis, Plus } from "lucide-react";
 import { useState } from "react";
+import { AddModelModal } from "../../components/add-model-modal";
 import { AddToCartModal } from "../../components/add-to-cart-modal";
-import {
-  MAX_NAME,
-  type SavedModel,
-  useCustomerStore,
-} from "../../components/customer-store";
+import { useCustomerStore } from "../../components/customer-store";
 import { ModelTile } from "../../components/model-tile";
-import { AddModelModal } from "./add-model-modal";
+import { RenameModal } from "../../components/rename-model-modal";
 
 /** Saved models, newest first, each one step from the cart. */
 export function SavedView({
@@ -196,57 +183,5 @@ function SavedCard({
         <RenameModal model={model} onClose={() => setRenameOpen(false)} />
       ) : null}
     </Card>
-  );
-}
-
-export function RenameModal({
-  model,
-  onClose,
-}: {
-  model: SavedModel;
-  onClose: () => void;
-}) {
-  const { rename } = useCustomerStore();
-  const [name, setName] = useState(model.name);
-
-  return (
-    <Modal.Backdrop isOpen onOpenChange={(open) => !open && onClose()}>
-      <Modal.Container size="sm">
-        <Modal.Dialog>
-          <form
-            className="contents"
-            onSubmit={(e) => {
-              e.preventDefault();
-              rename(model.id, name);
-              onClose();
-            }}
-          >
-            <Modal.Header>
-              <Modal.Heading>Rename model</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body>
-              <TextField
-                value={name}
-                onChange={setName}
-                maxLength={MAX_NAME}
-                isRequired
-                autoFocus
-              >
-                <Label>Name</Label>
-                <Input />
-              </TextField>
-            </Modal.Body>
-            <Modal.Footer>
-              <Button slot="close" variant="tertiary">
-                Cancel
-              </Button>
-              <Button type="submit" isDisabled={!name.trim()}>
-                Save
-              </Button>
-            </Modal.Footer>
-          </form>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
   );
 }

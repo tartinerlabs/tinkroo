@@ -1,7 +1,7 @@
 "use client";
 
 import { Alert, AlertDialog, Button, Card, Switch } from "@heroui/react";
-import { AlertSettings } from "@web/app/maker/requests/components/alert-settings";
+import { AlertSettings } from "@web/app/maker/components/alert-settings";
 import { serializeRequests } from "@web/app/maker/requests/search-params";
 import { setAcceptingJobsAction } from "@web/lib/actions";
 import { useOptimistic, useState, useTransition } from "react";

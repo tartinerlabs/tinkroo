@@ -1,10 +1,10 @@
 import { Avatar, Card, Skeleton } from "@heroui/react";
-import { AlertSettings } from "@web/app/maker/requests/components/alert-settings";
+import { AlertSettings } from "@web/app/maker/components/alert-settings";
+import { PayoutsCard } from "@web/app/maker/components/payouts";
 import { getOnboarding, getOrderOptions, getOwnerProfile } from "@web/lib/data";
 import { formatDimensions } from "@web/lib/format";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PayoutsCard } from "../onboarding/components/payouts";
 import { MakerProfileCard } from "./components/maker-profile-card";
 import { PickupCard } from "./components/pickup-card";
 import { PricesCard } from "./components/prices-card";

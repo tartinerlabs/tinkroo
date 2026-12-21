@@ -1,5 +1,5 @@
 import { Card } from "@heroui/react";
-import { PrintersList } from "@web/app/maker/onboarding/components/printers-list";
+import { PrintersList } from "@web/app/maker/components/printers-list";
 import type { OwnerProfile } from "@web/lib/data/types";
 
 type Props = Pick<OwnerProfile, "printers" | "printsDone">;

@@ -1,5 +1,5 @@
+import type { SavedModel } from "@web/lib/data/types";
 import Link from "next/link";
-import type { SavedModel } from "./customer-store";
 import { ModelTile } from "./model-tile";
 
 /** A model's photo and name, opening its page. Used for Saved and ideas. */

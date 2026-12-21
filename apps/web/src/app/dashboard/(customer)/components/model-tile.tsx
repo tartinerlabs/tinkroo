@@ -1,6 +1,6 @@
+import type { SavedModel } from "@web/lib/data/types";
 import { Box } from "lucide-react";
 import Image from "next/image";
-import type { SavedModel } from "./customer-store";
 import { isIdeaPhoto } from "./ideas";
 
 /** A model's photo, or its colour with a box icon when it has none. */

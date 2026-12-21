@@ -3,7 +3,7 @@
 import { ListView } from "@heroui-pro/react";
 import { ChevronRight, FilePlus, Lightbulb, Link } from "lucide-react";
 import { useState } from "react";
-import { AddModelModal } from "../saved/components/add-model-modal";
+import { AddModelModal } from "./add-model-modal";
 
 const WAYS = [
   {

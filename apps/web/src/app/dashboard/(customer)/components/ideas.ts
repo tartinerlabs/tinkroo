@@ -1,4 +1,4 @@
-import type { SavedModel } from "./customer-store";
+import type { SavedModel } from "@web/lib/data/types";
 
 /**
  * Ideas to start with: sample models Makers like to print, copied from the

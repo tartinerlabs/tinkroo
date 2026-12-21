@@ -1,7 +1,7 @@
 "use client";
 
 import { buttonVariants, Card, Skeleton } from "@heroui/react";
-import { serializeLogin } from "@web/app/login/search-params";
+import { serializeLogin } from "@web/app/(auth)/login/search-params";
 import Link from "next/link";
 import { useCustomerStore } from "./customer-store";
 

@@ -18,6 +18,7 @@ import type {
   Colour,
   Material,
   MaterialId,
+  SavedModel,
   UploadedFile,
 } from "@web/lib/data/types";
 import { formatBytes } from "@web/lib/format";
@@ -27,7 +28,6 @@ import { useRef, useState, useTransition } from "react";
 import {
   MAX_QTY,
   MODEL_FILE_TYPES,
-  type SavedModel,
   uploadModelFile,
   useCustomerStore,
 } from "./customer-store";

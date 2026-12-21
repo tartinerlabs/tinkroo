@@ -25,7 +25,7 @@ import { linkedModel, parseModelLink } from "@web/lib/model-link";
 import { FileUp } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type FormEvent, useState, useTransition } from "react";
-import { MAX_NAME, useCustomerStore } from "../../components/customer-store";
+import { MAX_NAME, useCustomerStore } from "./customer-store";
 
 const FILE_TYPES = ".stl,.3mf,.obj,.step,.stp";
 

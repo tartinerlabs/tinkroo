@@ -812,3 +812,28 @@ export type ActionErrorCode =
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }
   | { ok: false; error: string; code: ActionErrorCode };
+
+/**
+ * A model in Saved. Models saved from a link have only a name, the site and
+ * the link: nothing is fetched from the model sites, so size and estimates are
+ * unknown and the Maker checks them from the link.
+ */
+export type SavedModel = {
+  id: string;
+  name: string;
+  /** Where it came from, e.g. "Printables" or "label-holder.3mf". */
+  source: string;
+  /** Link to the model page, for models saved from a link. */
+  url?: string;
+  /** Tile colour when there is no photo (data, not a theme colour). */
+  hex: string;
+  image?: string;
+  /** Known only for some models. */
+  sizeMm?: [number, number, number];
+  gramsEach?: number;
+  minutesEach?: number;
+  fileCount?: number;
+  /** When and with which photo it was saved, so Undo puts it back as it was. */
+  savedAt?: string;
+  photoKey?: string;
+};

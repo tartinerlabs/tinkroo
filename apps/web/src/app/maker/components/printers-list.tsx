@@ -12,7 +12,7 @@ import type { Printer, PrinterTechnology } from "@web/lib/data/types";
 import { Camera, CircleCheck } from "lucide-react";
 import NextLink from "next/link";
 import { useState, useTransition } from "react";
-import { serializeOnboarding } from "../search-params";
+import { serializeOnboarding } from "../onboarding/search-params";
 
 const TECHNOLOGY_LABEL: Record<PrinterTechnology, string> = {
   FDM: "Filament",

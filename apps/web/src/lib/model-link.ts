@@ -1,4 +1,4 @@
-import type { SavedModel } from "@web/app/dashboard/(customer)/components/customer-store";
+import type { SavedModel } from "@web/lib/data/types";
 
 /**
  * Same as apps/mobile/src/lib/model-link.ts.

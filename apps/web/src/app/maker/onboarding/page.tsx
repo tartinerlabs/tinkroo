@@ -12,13 +12,13 @@ import { Check, Clock, MapPin, Package } from "lucide-react";
 import type { Metadata, Route } from "next";
 import NextLink from "next/link";
 import { type ReactNode, Suspense } from "react";
+import { PayoutsStep } from "../components/payouts";
+import { PrintersList } from "../components/printers-list";
 import { FilamentForm } from "./components/filament-form";
 import { GoLiveCard } from "./components/go-live-card";
-import { PayoutsStep } from "./components/payouts";
 import { PickupForm } from "./components/pickup-form";
 import { PricesForm } from "./components/prices-form";
 import { PrinterForm } from "./components/printer-form";
-import { PrintersList } from "./components/printers-list";
 import { ProfileForm } from "./components/profile-form";
 import {
   loadOnboardingSearchParams,

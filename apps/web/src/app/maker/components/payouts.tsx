@@ -2,7 +2,7 @@ import { Alert, buttonVariants } from "@heroui/react";
 import { serializePayoutsStart } from "@web/app/api/payouts/start/search-params";
 import type { OwnerOnboarding } from "@web/lib/data";
 import NextLink from "next/link";
-import { serializeOnboarding } from "../search-params";
+import { serializeOnboarding } from "../onboarding/search-params";
 
 type State = Pick<
   OwnerOnboarding,

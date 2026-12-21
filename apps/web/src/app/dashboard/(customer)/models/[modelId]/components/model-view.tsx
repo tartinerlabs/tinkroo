@@ -27,7 +27,7 @@ import { AddToCartModal } from "../../../components/add-to-cart-modal";
 import { useCustomerStore } from "../../../components/customer-store";
 import { findIdea } from "../../../components/ideas";
 import { ModelTile } from "../../../components/model-tile";
-import { RenameModal } from "../../../saved/components/saved-view";
+import { RenameModal } from "../../../components/rename-model-modal";
 
 /**
  * A model's page, as in the app: photo, name, where it's from, size and print

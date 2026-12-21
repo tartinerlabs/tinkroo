@@ -22,11 +22,13 @@ export function LoginHeader() {
       </Card.Description>
     </Card.Header>
   ) : (
-    <LoginHeader.Default />
+    <DefaultLoginHeader />
   );
 }
 
-LoginHeader.Default = function DefaultLoginHeader() {
+// Plain exports, not LoginHeader.Default: the server page can only reach a
+// client file's exports, so a property on one is undefined there.
+export function DefaultLoginHeader() {
   return (
     <Card.Header>
       <Card.Title>Log in to {brand.name}</Card.Title>
@@ -35,7 +37,7 @@ LoginHeader.Default = function DefaultLoginHeader() {
       </Card.Description>
     </Card.Header>
   );
-};
+}
 
 export function GoogleLogin() {
   const [isPending, startTransition] = useTransition();
@@ -75,14 +77,14 @@ export function GoogleLogin() {
   );
 }
 
-GoogleLogin.Fallback = function GoogleLoginFallback() {
+export function GoogleLoginFallback() {
   return (
     <Button fullWidth variant="outline" isDisabled>
       <Image src={googleG} alt="" width={20} height={20} />
       Continue with Google
     </Button>
   );
-};
+}
 
 /** Shown when Google sent someone back to /login with ?error. */
 export function LoginError() {

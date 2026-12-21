@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
+  DefaultLoginHeader,
   GoogleLogin,
+  GoogleLoginFallback,
   LoginError,
   LoginHeader,
 } from "./components/google-login";
@@ -23,7 +25,7 @@ export default function LoginPage() {
       </Link>
       <Card className="w-full max-w-sm gap-6">
         {/* Reading ?reason suspends during prerender */}
-        <Suspense fallback={<LoginHeader.Default />}>
+        <Suspense fallback={<DefaultLoginHeader />}>
           <LoginHeader />
         </Suspense>
         <Card.Content className="gap-4">
@@ -31,7 +33,7 @@ export default function LoginPage() {
           <Suspense>
             <LoginError />
           </Suspense>
-          <Suspense fallback={<GoogleLogin.Fallback />}>
+          <Suspense fallback={<GoogleLoginFallback />}>
             <GoogleLogin />
           </Suspense>
         </Card.Content>

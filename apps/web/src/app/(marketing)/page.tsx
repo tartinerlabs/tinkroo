@@ -91,7 +91,7 @@ const MAKER_POINTS: {
   {
     icon: <Wallet />,
     title: "Earn from your printer",
-    body: `You set one price for each order. Customers pay ${brand.name} a S$ 1.30 service fee on top, so you keep your full price. It reaches your bank 2 working days after the customer collects.`,
+    body: `You set one price for each order. ${brand.name} keeps 5% of it, and the rest reaches your bank 2 working days after the customer collects.`,
   },
   {
     icon: <Package />,
@@ -145,7 +145,7 @@ const FAQS: { q: string; a: string }[] = [
   // },
   {
     q: "How do Makers get paid?",
-    a: `You set one total when you accept an order. The customer pays it up front, plus a S$ 1.30 service fee that ${brand.name} keeps. Your full total is paid to your bank 2 working days after pickup.`,
+    a: `You set one total when you accept an order. The customer pays it up front, plus a S$ 0.50 service fee. ${brand.name} keeps 5% of your total, and the rest is paid to your bank 2 working days after pickup.`,
   },
   {
     q: "As a Maker, who comes to collect, and what do they see?",

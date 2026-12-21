@@ -354,5 +354,12 @@ export type ChatRow = {
   deletedOn?: string;
 };
 
-/** Tinkroo's fee on every paid order, in cents. */
-export const SERVICE_FEE_CENTS = 130;
+/** Tinkroo's fee on every paid order, in cents, paid by the customer. */
+export const SERVICE_FEE_CENTS = 50;
+
+/**
+ * Tinkroo's commission on the Maker's total, in percent, taken from the
+ * Maker's share. With the service fee it covers Stripe's fees, which Tinkroo
+ * pays on every destination charge.
+ */
+export const MAKER_COMMISSION_PERCENT = 5;

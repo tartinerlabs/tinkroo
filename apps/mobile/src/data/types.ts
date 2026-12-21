@@ -172,7 +172,7 @@ export type Order = {
   collectedAt?: string;
   /** The maker's total from acceptance, e.g. "S$ 12.50", and their note. */
   price?: { total: string; note?: string };
-  /** "S$ 1.30", added to the maker's total when paying. */
+  /** "S$ 0.50", added to the maker's total when paying. */
   serviceFee: string;
   /** The maker's total plus the fee, while there is a price. */
   total?: string;

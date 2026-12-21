@@ -3,7 +3,9 @@
  *
  * Tinkroo charges the customer on the platform account. `transfer_data.destination`
  * sends the charge to the Maker's connected account and `application_fee_amount`
- * keeps Tinkroo's service fee. There is no `on_behalf_of`, and no other charge type.
+ * keeps Tinkroo's service fee (paid by the customer) plus its commission on the
+ * Maker's total. Stripe's fees come out of Tinkroo's balance. There is no
+ * `on_behalf_of`, and no other charge type.
  *
  * - Amounts come from the database, never from the client.
  * - Every create call has an idempotency key.
@@ -20,6 +22,7 @@ import {
   orderPayments,
   orders,
 } from "@web/db/schema/orders";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { PaymentMethod } from "@web/lib/data/types";
 import { getStripe } from "@web/lib/stripe";
 import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
@@ -104,6 +107,9 @@ export async function preparePayment(input: {
 }): Promise<StartedPayment> {
   const { orderId, makerUserId, quoteCents, serviceFeeCents } = input;
   const amountCents = quoteCents + serviceFeeCents;
+  const commissionCents = Math.round(
+    (quoteCents * MAKER_COMMISSION_PERCENT) / 100,
+  );
 
   const [maker] = await db
     .select({
@@ -160,7 +166,7 @@ export async function preparePayment(input: {
       // Cards, with Apple Pay and Google Pay on top
       allowed_payment_method_types: ["card"],
       transfer_data: { destination: maker.stripeAccountId },
-      application_fee_amount: serviceFeeCents,
+      application_fee_amount: serviceFeeCents + commissionCents,
       description: `Tinkroo order ${orderId}`,
       statement_descriptor_suffix: orderId,
       metadata: { orderId, makerUserId },
@@ -392,7 +398,7 @@ export async function cancelOpenPayments(orderId: string) {
 
 /**
  * Refunds every payment of this order marked `due`, in full. The transfer to
- * the Maker is reversed and the service fee is returned with it, so the
+ * the Maker is reversed and Tinkroo's fee is returned with it, so the
  * customer gets everything back and the Maker keeps nothing. Failures stay
  * `due` and are tried again on the next call.
  */

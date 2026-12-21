@@ -156,7 +156,7 @@ function PickupForm({ setup }: { setup: MakerSetup }) {
                 ))}
               </Picker>
               <FieldGroup.SectionFooter>
-                <Text>Shown to customers choosing a maker.</Text>
+                <Text>Shown to customers choosing a Maker.</Text>
               </FieldGroup.SectionFooter>
             </FieldGroup.Section>
           ) : null}

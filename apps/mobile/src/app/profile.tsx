@@ -134,7 +134,7 @@ export default function ProfileScreen() {
   const deleteAccount = () =>
     Alert.alert(
       "Delete your account?",
-      "This deletes your saved models, cart, orders, chats and postal code. Open requests are cancelled. If you're a maker, your printer setup is deleted too. This can't be undone.",
+      "This deletes your saved models, cart, orders, chats and postal code. Open requests are cancelled. If you're a Maker, your printer setup is deleted too. This can't be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -280,7 +280,7 @@ export default function ProfileScreen() {
           </ListItem>
         </FieldGroup.Section>
 
-        <FieldGroup.Section title={isMaker ? "Maker" : "Become a maker"}>
+        <FieldGroup.Section title={isMaker ? "Maker" : "Become a Maker"}>
           <ListItem
             supportingText={
               makerState?.acceptingJobs
@@ -301,7 +301,7 @@ export default function ProfileScreen() {
             }
           >
             <Text textStyle={{ fontSize: 17, fontWeight: "600" }}>
-              {isMaker ? "You're a maker" : "Have a 3D printer?"}
+              {isMaker ? "You're a Maker" : "Have a 3D printer?"}
             </Text>
           </ListItem>
           <ListItem
@@ -309,7 +309,7 @@ export default function ProfileScreen() {
             trailing={<Detail />}
           >
             <Text textStyle={{ color: link }}>
-              {isMaker ? "Your maker setup" : "Set up as a maker"}
+              {isMaker ? "Your Maker setup" : "Set up as a Maker"}
             </Text>
           </ListItem>
         </FieldGroup.Section>

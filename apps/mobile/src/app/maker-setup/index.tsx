@@ -128,10 +128,10 @@ export default function MakerSetupScreen() {
               />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
-              Log in to become a maker
+              Log in to become a Maker
             </EmptyState.Title>
             <EmptyState.Description>
-              Your maker setup is kept with your account. You stay a customer
+              Your Maker setup is kept with your account. You stay a customer
               too.
             </EmptyState.Description>
           </EmptyState.Header>
@@ -238,8 +238,8 @@ function Overview({ setup }: { setup: MakerSetup }) {
         options={{
           title:
             state.canGoLive || state.acceptingJobs
-              ? "Your maker setup"
-              : "Become a maker",
+              ? "Your Maker setup"
+              : "Become a Maker",
         }}
       />
       <Host seedColor={accent} style={{ flex: 1 }}>
@@ -343,7 +343,7 @@ function Overview({ setup }: { setup: MakerSetup }) {
               </ListItem>
               <FieldGroup.SectionFooter>
                 <Text>
-                  Requests, jobs and your maker profile are on the web for now.
+                  Requests, jobs and your Maker profile are on the web for now.
                   You'll log in there with the same Google account.
                 </Text>
               </FieldGroup.SectionFooter>

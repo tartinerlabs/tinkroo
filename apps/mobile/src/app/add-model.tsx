@@ -115,7 +115,7 @@ export default function AddModelScreen() {
         <Option
           icon={{ ios: "sparkles", android: "lightbulb" }}
           title="Browse ideas"
-          description="Models makers recommend printing"
+          description="Models Makers recommend printing"
           onPress={() => router.replace("/browse")}
         />
       </ListGroup>

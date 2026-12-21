@@ -47,7 +47,7 @@ export default function MakerProfileScreen() {
   if (maker.isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-background p-4">
-        <ActivityIndicator accessibilityLabel="Loading the maker's profile" />
+        <ActivityIndicator accessibilityLabel="Loading the Maker's profile" />
       </View>
     );
   }
@@ -69,13 +69,13 @@ export default function MakerProfileScreen() {
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
               {maker.error
-                ? "Couldn’t load this maker"
-                : "This maker isn’t available"}
+                ? "Couldn’t load this Maker"
+                : "This Maker isn’t available"}
             </EmptyState.Title>
             <EmptyState.Description>
               {maker.error
                 ? "Check your connection and try again."
-                : "Choose another maker from the list."}
+                : "Choose another Maker from the list."}
             </EmptyState.Description>
           </EmptyState.Header>
           {maker.error ? (
@@ -106,7 +106,7 @@ export default function MakerProfileScreen() {
   const stats = [
     owner.prints > 0
       ? { value: String(owner.prints), label: "orders done" }
-      : { value: "New maker", label: "first orders soon" },
+      : { value: "New Maker", label: "first orders soon" },
     ...(owner.makerSince
       ? [{ value: owner.makerSince, label: "making since" }]
       : []),

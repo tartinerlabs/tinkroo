@@ -19,17 +19,17 @@ const guides = [
   {
     id: "how",
     title: `How ${brand.name} works`,
-    body: "Save models you like, add them to your cart and send a request to up to 3 makers near you. The first to accept gives you one price and a ready-by date. You pay, they print, and you collect from them.",
+    body: "Save models you like, add them to your cart and send a request to up to 3 Makers near you. The first to accept gives you one price and a ready-by date. You pay, they print, and you collect from them.",
   },
   {
     id: "pickup",
     title: "Pickup and codes",
-    body: "Your maker’s postal code shows once you’ve paid. When your order is ready, pick a time with them and show your 4-digit pickup code at the door.",
+    body: "Your Maker’s postal code shows once you’ve paid. When your order is ready, pick a time with them and show your 4-digit pickup code at the door.",
   },
   {
     id: "paying",
     title: "Paying and refunds",
-    body: "You pay the maker’s price plus a S$ 0.50 service fee. The maker is paid 2 working days after you collect. If a print fails or isn’t what you asked for, they reprint it free; if they can’t, or they miss your pickup, you get a full refund.",
+    body: "You pay the Maker’s price plus a S$ 0.50 service fee. The Maker is paid 2 working days after you collect. If a print fails or isn’t what you asked for, they reprint it free; if they can’t, or they miss your pickup, you get a full refund.",
   },
   {
     id: "safety",

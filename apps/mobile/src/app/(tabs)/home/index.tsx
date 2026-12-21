@@ -86,7 +86,7 @@ const orderItem = (order: Order): NeedsYouItem => {
     status: statusLabel[order.status],
     tone: "text-warning",
     details: [order.summary],
-    action: "Choose makers again",
+    action: "Choose Makers again",
   };
 };
 

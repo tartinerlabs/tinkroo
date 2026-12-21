@@ -106,7 +106,7 @@ export default function RateScreen() {
           <Typography color="muted">
             {order?.rating
               ? `You rated ${ownerFirstName} ${order.rating.stars} out of 5. Thank you.`
-              : "You can rate your maker once you’ve collected your prints."}
+              : "You can rate your Maker once you’ve collected your prints."}
           </Typography>
         </View>
       </View>

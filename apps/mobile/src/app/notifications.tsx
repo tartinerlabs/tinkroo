@@ -107,7 +107,7 @@ export default function NotificationsScreen() {
             <EmptyState.Description>
               {list.isError
                 ? "Check your connection and try again."
-                : "When a maker accepts, sends a photo or has your prints ready, it shows up here."}
+                : "When a Maker accepts, sends a photo or has your prints ready, it shows up here."}
             </EmptyState.Description>
           </EmptyState.Header>
           {list.isError ? (

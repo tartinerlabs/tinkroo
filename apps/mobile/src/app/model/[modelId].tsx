@@ -249,7 +249,7 @@ export default function ModelDetailScreen() {
 
         {isLinkOnly ? (
           <Typography.Paragraph type="body-sm" color="muted">
-            Links don&apos;t tell us the size. The maker you pick opens the link
+            Links don&apos;t tell us the size. The Maker you pick opens the link
             and checks it fits before accepting.
           </Typography.Paragraph>
         ) : facts.length > 0 || model.fit ? (

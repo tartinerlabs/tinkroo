@@ -4,7 +4,7 @@ import { Stack } from "expo-router";
 export default function MakerSetupLayout() {
   return (
     <Stack screenOptions={{ headerShadowVisible: false }}>
-      <Stack.Screen name="index" options={{ title: "Become a maker" }} />
+      <Stack.Screen name="index" options={{ title: "Become a Maker" }} />
       <Stack.Screen name="profile" options={{ title: "About you" }} />
       <Stack.Screen name="printers" options={{ title: "Your printers" }} />
       <Stack.Screen name="printer/[printerId]" options={{ title: "Printer" }} />

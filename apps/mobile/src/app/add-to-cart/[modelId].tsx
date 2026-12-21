@@ -302,7 +302,7 @@ export default function AddToCartScreen() {
 
           <View className="gap-2">
             <Typography type="body-sm" color="muted">
-              Note for the maker (optional)
+              Note for the Maker (optional)
             </Typography>
             <Host
               matchContents={{ vertical: true }}
@@ -314,7 +314,7 @@ export default function AddToCartScreen() {
                 multiline
                 numberOfLines={3}
                 placeholder="For example: matte finish if you have it"
-                accessibilityLabel="Note for the maker"
+                accessibilityLabel="Note for the Maker"
                 onFocus={() => setIsNoteFocused(true)}
                 onBlur={() => setIsNoteFocused(false)}
                 placeholderTextColor={fieldPlaceholder}
@@ -330,7 +330,7 @@ export default function AddToCartScreen() {
           </View>
 
           <Typography.Paragraph type="body-sm" color="muted">
-            The maker tells you the price before they start. You don&apos;t pay
+            The Maker tells you the price before they start. You don&apos;t pay
             anything now.
           </Typography.Paragraph>
         </ScrollView>
@@ -342,7 +342,7 @@ export default function AddToCartScreen() {
           <Typography type="body-xs" color="muted" align="center">
             {model.grams != null && model.minutes != null
               ? `About ${model.grams * qty} g of filament · about ${formatMinutes(model.minutes * qty)} printing`
-              : "The maker checks the size and print time from the link."}
+              : "The Maker checks the size and print time from the link."}
           </Typography>
           <Host
             matchContents={{ vertical: true }}

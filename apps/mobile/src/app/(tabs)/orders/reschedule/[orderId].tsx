@@ -80,7 +80,7 @@ export default function RescheduleScreen() {
               No pickup for this order
             </EmptyState.Title>
             <EmptyState.Description>
-              You can ask for another time once a maker has your order.
+              You can ask for another time once a Maker has your order.
             </EmptyState.Description>
           </EmptyState.Header>
         </EmptyState>

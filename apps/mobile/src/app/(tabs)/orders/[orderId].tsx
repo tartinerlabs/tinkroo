@@ -236,7 +236,7 @@ export default function OrderDetailScreen() {
   const confirmDecline = () =>
     Alert.alert(
       `Decline ${ownerFirstName}’s price?`,
-      "Your order goes back to you, and you can choose other makers.",
+      "Your order goes back to you, and you can choose other Makers.",
       [
         { text: "Keep", style: "cancel" },
         {
@@ -335,7 +335,7 @@ export default function OrderDetailScreen() {
       >
         <Button variant="outlined" onPress={confirmDecline} modifiers={large}>
           <Text style={{ width: "100%" }} modifiers={fullWidth}>
-            Decline and choose another maker
+            Decline and choose another Maker
           </Text>
         </Button>
       </Host>
@@ -574,7 +574,7 @@ export default function OrderDetailScreen() {
 
               <Typography.Paragraph type="body-sm" color="muted">
                 If no one accepts by then, you can choose up to {maxOwners}{" "}
-                other makers.
+                other Makers.
               </Typography.Paragraph>
             </Card.Body>
           </Card>
@@ -588,7 +588,7 @@ export default function OrderDetailScreen() {
                 <Card.Description>
                   Your request to {askedList} ended on {order.expiredAt}. Your
                   cart of {models} {plural(models, "model")} and their options
-                  are saved. Choose makers again to send it out.
+                  are saved. Choose Makers again to send it out.
                 </Card.Description>
               </View>
               <Host
@@ -602,7 +602,7 @@ export default function OrderDetailScreen() {
                   modifiers={large}
                 >
                   <Text style={{ width: "100%" }} modifiers={fullWidth}>
-                    Choose makers again
+                    Choose Makers again
                   </Text>
                 </Button>
               </Host>
@@ -618,7 +618,7 @@ export default function OrderDetailScreen() {
                 <Card.Description>
                   {order.releasedBy} couldn’t finish it and released the whole
                   order on {order.releasedAt}. Your files and options haven’t
-                  changed. Choose up to {maxOwners} new makers who can print{" "}
+                  changed. Choose up to {maxOwners} new Makers who can print{" "}
                   {allModels} {plural(models, "model")}.
                 </Card.Description>
               </View>
@@ -644,7 +644,7 @@ export default function OrderDetailScreen() {
                   modifiers={large}
                 >
                   <Text style={{ width: "100%" }} modifiers={fullWidth}>
-                    Choose new makers
+                    Choose new Makers
                   </Text>
                 </Button>
               </Host>
@@ -732,7 +732,7 @@ export default function OrderDetailScreen() {
         ) : null}
 
         {inProgress && owner ? (
-          <ListGroup accessibilityLabel="Your maker">
+          <ListGroup accessibilityLabel="Your Maker">
             <ListGroup.Item
               accessibilityRole="button"
               accessibilityLabel={
@@ -822,7 +822,7 @@ export default function OrderDetailScreen() {
         ) : null}
 
         {owner && !collected && !awaiting && !inProgress ? (
-          <ListGroup accessibilityLabel="Your maker and where to collect">
+          <ListGroup accessibilityLabel="Your Maker and where to collect">
             <ListGroup.Item>
               <ListGroup.ItemPrefix>
                 <Avatar alt={owner.name}>
@@ -1007,7 +1007,7 @@ export default function OrderDetailScreen() {
               </View>
             ) : order.lines.some((line) => line.url) ? (
               <Typography type="body-sm" color="muted" className="px-1">
-                The maker checks the size and print time from the link.
+                The Maker checks the size and print time from the link.
               </Typography>
             ) : null}
           </View>
@@ -1035,7 +1035,7 @@ export default function OrderDetailScreen() {
                 <Separator className="mx-4" />
                 <View className="gap-1 px-4 py-4">
                   <Typography type="body-sm" color="muted">
-                    Note from {ownerFirstName ?? "the maker"}
+                    Note from {ownerFirstName ?? "the Maker"}
                   </Typography>
                   <Typography>{order.price.note}</Typography>
                 </View>

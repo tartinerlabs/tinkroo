@@ -134,7 +134,7 @@ export default function OrderChatScreen() {
               No chat for this order
             </EmptyState.Title>
             <EmptyState.Description>
-              The chat opens when a maker accepts your request.
+              The chat opens when a Maker accepts your request.
             </EmptyState.Description>
           </EmptyState.Header>
         </EmptyState>

@@ -135,7 +135,7 @@ function PostalCodeForm({
       {
         key: "name",
         symbol: { ios: "person", android: "person" },
-        text: "The maker who accepts also sees your first name.",
+        text: "The Maker who accepts also sees your first name.",
       },
       {
         key: "street",
@@ -292,7 +292,7 @@ function PostalCodeForm({
                 Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : []
               }
             >
-              {next === "choose" ? "Show makers near me" : "Save"}
+              {next === "choose" ? "Show Makers near me" : "Save"}
             </Text>
           </Button>
         </Host>

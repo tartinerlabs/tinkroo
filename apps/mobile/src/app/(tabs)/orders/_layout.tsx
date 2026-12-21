@@ -11,7 +11,7 @@ export default function OrdersLayout() {
         options={{ title: "Orders", headerLargeTitle: true }}
       />
       <Stack.Screen name="[orderId]" options={{ title: "Order" }} />
-      <Stack.Screen name="choose-owners" options={{ title: "Choose makers" }} />
+      <Stack.Screen name="choose-owners" options={{ title: "Choose Makers" }} />
       <Stack.Screen name="chat/[orderId]" options={{ title: "Chat" }} />
       {/* The screen shows "Pick another time" as its own heading. */}
       <Stack.Screen name="reschedule/[orderId]" options={{ title: "" }} />

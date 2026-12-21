@@ -179,9 +179,9 @@ function timeline(order: ApiOrder): Order["timeline"] {
         date: expiredAt && dayTime(expiredAt),
       };
   const again = ended
-    ? { label: "Choose new makers" }
+    ? { label: "Choose new Makers" }
     : {
-        label: "Sent to new makers",
+        label: "Sent to new Makers",
         date: order.sentAt && dayTime(order.sentAt),
       };
   return [

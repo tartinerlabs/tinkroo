@@ -85,7 +85,7 @@ function OrderList({ orders, label }: { orders: Order[]; label: string }) {
                   ? [
                       {
                         name: "rate",
-                        label: `Rate ${order.owner?.name ?? "your maker"}`,
+                        label: `Rate ${order.owner?.name ?? "your Maker"}`,
                       },
                     ]
                   : undefined
@@ -133,7 +133,7 @@ function OrderList({ orders, label }: { orders: Order[]; label: string }) {
                   seedColor={link}
                   accessible
                   accessibilityRole="button"
-                  accessibilityLabel={`Rate ${order.owner?.name ?? "your maker"}`}
+                  accessibilityLabel={`Rate ${order.owner?.name ?? "your Maker"}`}
                 >
                   <Button
                     variant="text"
@@ -202,7 +202,7 @@ export default function OrdersScreen() {
             </EmptyState.Title>
             <EmptyState.Description>
               {loggedOut
-                ? "Your orders and chats with makers are kept with your account."
+                ? "Your orders and chats with Makers are kept with your account."
                 : "Check your connection and try again."}
             </EmptyState.Description>
           </EmptyState.Header>
@@ -242,7 +242,7 @@ export default function OrdersScreen() {
               No orders yet
             </EmptyState.Title>
             <EmptyState.Description>
-              Share a 3D model from Printables, and a maker near you prints it.
+              Share a 3D model from Printables, and a Maker near you prints it.
               Your orders show up here.
             </EmptyState.Description>
           </EmptyState.Header>

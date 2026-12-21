@@ -119,7 +119,7 @@ export default function CartScreen() {
         contentContainerClassName="w-full max-w-2xl self-center p-4 gap-4"
       >
         <Typography.Paragraph color="muted">
-          One maker prints all of it. One pickup, one chat.
+          One Maker prints all of it. One pickup, one chat.
         </Typography.Paragraph>
 
         <Card accessibilityLabel="Models in your cart">
@@ -216,7 +216,7 @@ export default function CartScreen() {
 
         <Card
           accessible
-          accessibilityLabel="Price comes from the maker. They quote one total when they accept, plus a S$ 0.50 service fee. You pay only if you agree, before they start printing."
+          accessibilityLabel="Price comes from the Maker. They quote one total when they accept, plus a S$ 0.50 service fee. You pay only if you agree, before they start printing."
         >
           <Card.Body className="flex-row gap-2">
             <SymbolView
@@ -225,7 +225,7 @@ export default function CartScreen() {
               tintColor={foreground}
             />
             <View className="flex-1 gap-1">
-              <Card.Title>Price comes from the maker</Card.Title>
+              <Card.Title>Price comes from the Maker</Card.Title>
               <Card.Description>
                 They quote one total when they accept, plus a S$ 0.50 service
                 fee. You pay only if you agree, before they start printing.
@@ -265,7 +265,7 @@ export default function CartScreen() {
                   Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : []
                 }
               >
-                Choose makers
+                Choose Makers
               </Text>
             </Button>
           </Host>

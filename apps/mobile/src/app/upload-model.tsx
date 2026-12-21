@@ -164,7 +164,7 @@ export default function UploadModelScreen() {
                     ? "Checking…"
                     : check?.ok
                       ? formatSize(check.sizeMm)
-                      : "The maker checks"}
+                      : "The Maker checks"}
                 </Typography>
               </ListGroup.ItemSuffix>
             </ListGroup.Item>
@@ -209,7 +209,7 @@ export default function UploadModelScreen() {
         ))}
         {check && !check.ok && check.reason === "unreadable" ? (
           <Typography type="body-sm" color="muted" className="px-1">
-            We couldn't read this file. You can still save it, and your maker
+            We couldn't read this file. You can still save it, and your Maker
             will check it.
           </Typography>
         ) : null}
@@ -222,7 +222,7 @@ export default function UploadModelScreen() {
             accessible={false}
           />
           <Typography type="body-sm" color="muted" className="flex-1">
-            Only the maker who accepts your order can download this file.
+            Only the Maker who accepts your order can download this file.
           </Typography>
         </View>
       </ScrollView>

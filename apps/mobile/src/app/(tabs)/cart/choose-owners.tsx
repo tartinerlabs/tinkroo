@@ -345,12 +345,12 @@ export default function ChooseOwnersScreen() {
                 />
                 <View className="flex-1 gap-1">
                   <Typography weight="semibold">
-                    Know when a maker accepts
+                    Know when a Maker accepts
                   </Typography>
                   {isDenied ? (
                     <>
                       <Typography type="body-sm" color="muted">
-                        Turn on notifications in Settings to hear when a maker
+                        Turn on notifications in Settings to hear when a Maker
                         accepts.
                       </Typography>
                       <Host
@@ -532,7 +532,7 @@ export default function ChooseOwnersScreen() {
               />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
-              Couldn’t find makers
+              Couldn’t find Makers
             </EmptyState.Title>
             <EmptyState.Description>
               Check your connection and try again.
@@ -557,7 +557,7 @@ export default function ChooseOwnersScreen() {
   if (makers.isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-background p-4">
-        <ActivityIndicator accessibilityLabel="Finding makers near you" />
+        <ActivityIndicator accessibilityLabel="Finding Makers near you" />
       </View>
     );
   }
@@ -702,7 +702,7 @@ export default function ChooseOwnersScreen() {
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Map of makers near you. Circles show each maker's area, not their home. Choose makers from the list below."
+      accessibilityLabel="Map of Makers near you. Circles show each Maker's area, not their home. Choose Makers from the list below."
       className="border-b border-border"
       style={{ height: MAP_HEIGHT }}
     >
@@ -790,7 +790,7 @@ export default function ChooseOwnersScreen() {
               {order.status === "released" ? "Released" : "Expired"} · round{" "}
               {(order.round ?? 1) + 1}
             </Typography>
-            <Typography.Heading type="h4">Choose new makers</Typography.Heading>
+            <Typography.Heading type="h4">Choose new Makers</Typography.Heading>
             <Typography.Paragraph color="muted">
               {order.title}
             </Typography.Paragraph>
@@ -799,7 +799,7 @@ export default function ChooseOwnersScreen() {
           <Typography.Paragraph color="muted">
             Pick up to {MAX_OWNERS_FIRST_ROUND}. The first to accept prints your
             order.
-            {hasMap ? " Circles show each maker's area, never their home." : ""}
+            {hasMap ? " Circles show each Maker's area, never their home." : ""}
           </Typography.Paragraph>
         )}
 
@@ -837,7 +837,7 @@ export default function ChooseOwnersScreen() {
                   <Typography type="body-sm">
                     Your request to {askedNames} ended on {order.expiredAt}.
                     Your cart of {items.length} models and their options are
-                    saved. Choose makers again to send it out.
+                    saved. Choose Makers again to send it out.
                   </Typography>
                 </View>
               )}
@@ -849,7 +849,7 @@ export default function ChooseOwnersScreen() {
           {order ? (
             <View className="gap-1">
               <Typography.Heading type="h5">
-                Choose up to {max} makers
+                Choose up to {max} Makers
               </Typography.Heading>
               {postalCode}
               {hiddenCount > 0 ? (
@@ -920,7 +920,7 @@ export default function ChooseOwnersScreen() {
 
           {order ? (
             <Typography type="body-xs" color="muted">
-              Only makers who can print {allModels} models
+              Only Makers who can print {allModels} models
               {tpuLine
                 ? `, including the TPU ${tpuLine.name.split(" ").at(-1)?.toLowerCase()},`
                 : ""}{" "}
@@ -975,7 +975,7 @@ export default function ChooseOwnersScreen() {
               }
             >
               {count === 0
-                ? "Pick at least 1 maker"
+                ? "Pick at least 1 Maker"
                 : `Send request to ${count} ${count === 1 ? "maker" : "makers"}${count === max ? " (max)" : ""}`}
             </Text>
           </Button>

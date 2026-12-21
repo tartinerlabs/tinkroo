@@ -69,6 +69,10 @@ export const customerCartLines = snakeCase.table(
     /** 1–20, checked by the API. */
     quantity: integer().notNull(),
     note: text(),
+    /** The uploaded model file, in the private model-files bucket. Unset until added. */
+    fileKey: text(),
+    fileName: text(),
+    fileSizeBytes: integer(),
     addedAt: timestamp().notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.modelId] })],

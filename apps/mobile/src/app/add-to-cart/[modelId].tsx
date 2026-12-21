@@ -20,13 +20,29 @@ import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { colours, formatMinutes, materials } from "@mobile/data/mock";
-import { useCart, useSaved } from "@mobile/data/store";
-import type { Material } from "@mobile/data/types";
-import { router, useLocalSearchParams } from "expo-router";
-import { RadioGroup, Typography, useThemeColor } from "heroui-native";
-import { NumberStepper } from "heroui-native-pro";
-import { useEffect, useRef, useState } from "react";
 import {
+  pickModelFile,
+  useCart,
+  useModelFileUpload,
+  useSaved,
+} from "@mobile/data/store";
+import type { Material } from "@mobile/data/types";
+import { authClient } from "@mobile/lib/auth-client";
+import type { UploadedFile } from "@web/lib/data/types";
+import { formatBytes } from "@web/lib/format";
+import { router, useLocalSearchParams } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import {
+  ListGroup,
+  RadioGroup,
+  Typography,
+  useThemeColor,
+  useToast,
+} from "heroui-native";
+import { NumberStepper } from "heroui-native-pro";
+import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Linking,
@@ -76,12 +92,19 @@ export default function AddToCartScreen() {
     );
     return () => shown.remove();
   }, [isNoteFocused]);
-  const [accent, link, fieldForeground, fieldPlaceholder] = useThemeColor([
-    "accent",
-    "link",
-    "field-foreground",
-    "field-placeholder",
-  ]);
+  const [file, setFile] = useState<UploadedFile | undefined>(existing?.file);
+  const [isUploading, startUpload] = useTransition();
+  const uploadModelFile = useModelFileUpload();
+  const { toast } = useToast();
+  const { data: session } = authClient.useSession();
+  const [accent, link, fieldForeground, fieldPlaceholder, muted] =
+    useThemeColor([
+      "accent",
+      "link",
+      "field-foreground",
+      "field-placeholder",
+      "muted",
+    ]);
 
   const addLine = () => {
     if (!model) return;
@@ -92,6 +115,26 @@ export default function AddToCartScreen() {
       colourId,
       qty,
       note: note.get().trim() || undefined,
+      file,
+    });
+  };
+
+  const chooseFile = async () => {
+    // Files are kept with the account, so log in first.
+    if (!session) {
+      router.push({ pathname: "/login", params: { reason: "cart" } });
+      return;
+    }
+    const picked = await pickModelFile();
+    if (!picked) return;
+    if ("error" in picked) {
+      toast.show({ label: picked.error });
+      return;
+    }
+    startUpload(async () => {
+      const result = await uploadModelFile(picked);
+      if ("error" in result) toast.show({ label: result.error });
+      else setFile(result.file);
     });
   };
 
@@ -272,6 +315,56 @@ export default function AddToCartScreen() {
           </View>
 
           <View className="gap-2">
+            <ListGroup>
+              <ListGroup.Item
+                disabled={isUploading}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isUploading
+                    ? "Uploading your model file"
+                    : file
+                      ? `Model file ${file.name}. Choose another.`
+                      : "Choose the model file"
+                }
+                onPress={chooseFile}
+              >
+                <ListGroup.ItemPrefix>
+                  <SymbolView
+                    name={{ ios: "doc", android: "description" }}
+                    size={20}
+                    tintColor={muted}
+                    accessible={false}
+                  />
+                </ListGroup.ItemPrefix>
+                <ListGroup.ItemContent>
+                  <ListGroup.ItemTitle numberOfLines={1}>
+                    {isUploading
+                      ? "Uploading…"
+                      : (file?.name ?? "Choose the model file")}
+                  </ListGroup.ItemTitle>
+                  <ListGroup.ItemDescription>
+                    {file && !isUploading
+                      ? `${formatBytes(file.sizeBytes)} · Tap to choose another`
+                      : "STL, 3MF or OBJ, up to 100 MB"}
+                  </ListGroup.ItemDescription>
+                </ListGroup.ItemContent>
+                {isUploading ? (
+                  <ActivityIndicator accessible={false} />
+                ) : (
+                  <ListGroup.ItemSuffix />
+                )}
+              </ListGroup.Item>
+            </ListGroup>
+            <Typography.Paragraph type="body-sm" color="muted">
+              {file
+                ? "Only the Maker who accepts your order can download it."
+                : session
+                  ? "You can also add it later from your cart."
+                  : "Log in to add it, or add it later from your cart."}
+            </Typography.Paragraph>
+          </View>
+
+          <View className="gap-2">
             <Typography type="body-sm" color="muted">
               Quantity
             </Typography>
@@ -351,6 +444,7 @@ export default function AddToCartScreen() {
           >
             <Button
               variant="filled"
+              disabled={isUploading}
               onPress={addToCart}
               modifiers={Platform.OS === "ios" ? [controlSize("large")] : []}
             >

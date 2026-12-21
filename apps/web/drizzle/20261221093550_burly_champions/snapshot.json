@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3532c192-85da-47aa-8064-ffa7af882c58",
+  "prevIds": [
+    "67f666d5-695b-4a4c-8809-6a7798915f27"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_cart_lines",
+        "file_key"
+      ],
+      "writes": [
+        "s|col|public.customer_cart_lines.file_key",
+        "n|col|public.customer_cart_lines.file_key",
+        "e|col|public.customer_cart_lines.file_key"
+      ],
+      "reads": [
+        "n|tbl|public.customer_cart_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_cart_lines",
+        "file_name"
+      ],
+      "writes": [
+        "s|col|public.customer_cart_lines.file_name",
+        "n|col|public.customer_cart_lines.file_name",
+        "e|col|public.customer_cart_lines.file_name"
+      ],
+      "reads": [
+        "n|tbl|public.customer_cart_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_cart_lines",
+        "file_size_bytes"
+      ],
+      "writes": [
+        "s|col|public.customer_cart_lines.file_size_bytes",
+        "n|col|public.customer_cart_lines.file_size_bytes",
+        "e|col|public.customer_cart_lines.file_size_bytes"
+      ],
+      "reads": [
+        "n|tbl|public.customer_cart_lines",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_cart_lines",
+        "name": "file_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_cart_lines",
+        "name": "file_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_cart_lines",
+        "name": "file_size_bytes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

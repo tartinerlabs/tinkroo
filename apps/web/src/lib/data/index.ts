@@ -15,6 +15,7 @@ import "server-only";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -122,6 +123,7 @@ import type {
   MakerPrices,
   MakerProfileInput,
   MaterialId,
+  ModelUpload,
   NearbyMakers,
   NewRequestLine,
   Order,
@@ -144,6 +146,7 @@ import type {
   ReadyOnOption,
   ReportReason,
   Request,
+  UploadedFile,
 } from "./types";
 import {
   COLOUR_SYSTEMS,
@@ -244,7 +247,12 @@ function orderRow(o: LoadedOrder): OrderRow {
       gramsEach: l.gramsEach ?? undefined,
       minutesEach: l.minutesEach ?? undefined,
       sourceUrl: l.sourceUrl ?? undefined,
-      files: l.files.map((f) => ({ name: f.name, sizeBytes: f.sizeBytes })),
+      files: l.files.map((f) => ({
+        id: f.id,
+        name: f.name,
+        sizeBytes: f.sizeBytes,
+        storageKey: f.storageKey ?? undefined,
+      })),
       note: l.note ?? undefined,
     })),
     pickupArea: o.pickupArea,
@@ -1208,7 +1216,19 @@ function toJob(s: Snapshot, row: OrderRow): Job {
     status,
     lines: row.lines.map(toLine),
     files: row.lines.flatMap((l) =>
-      l.files.map((f) => ({ ...f, lineId: l.id, modelName: l.name })),
+      l.files.flatMap((f) =>
+        f.id
+          ? [
+              {
+                id: f.id,
+                name: f.name,
+                sizeBytes: f.sizeBytes,
+                lineId: l.id,
+                modelName: l.name,
+              },
+            ]
+          : [],
+      ),
     ),
     printedLineIds: [...row.printedLineIds],
     customer: {
@@ -1308,6 +1328,39 @@ export async function listMyJobs(): Promise<JobGroup[]> {
     title,
     jobs: jobs.filter((j) => has.includes(j.status)),
   })).filter((g) => g.jobs.length > 0);
+}
+
+/**
+ * A short-lived link to download one of a job's model files. Only the Maker
+ * who has the order, while it is accepted, printing or ready.
+ */
+export async function getJobFileLink(
+  id: string,
+  fileId: string,
+): Promise<ActionResult<{ url: string }>> {
+  const user = await signedInUser();
+  if (!isUuid(fileId)) return fail("not_found", "This file isn't here.");
+  const order = await postgres.query.orders.findFirst({
+    where: {
+      id,
+      makerUserId: user.id,
+      status: { in: ["accepted", "printing", "ready"] },
+    },
+    with: { lines: { with: { files: { where: { id: fileId } } } } },
+  });
+  const file = order?.lines.flatMap((l) => l.files)[0];
+  if (!file?.storageKey)
+    return fail("not_found", "You can't download this file now.");
+  const url = await getSignedUrl(
+    photoStore,
+    new GetObjectCommand({
+      Bucket: MODEL_FILE_BUCKET,
+      Key: file.storageKey,
+      ResponseContentDisposition: `attachment; filename="${file.name.replace(/[^\x20-\x7e]|["\\]/g, "_")}"`,
+    }),
+    { expiresIn: MODEL_FILE_LINK_SECONDS },
+  );
+  return { ok: true, data: { url } };
 }
 
 /** A job this owner accepted (including released or cancelled ones). */
@@ -1641,6 +1694,93 @@ function chatPhotoLink(key: string) {
     new GetObjectCommand({ Bucket: CHAT_PHOTO_BUCKET, Key: key }),
     { expiresIn: PHOTO_LINK_SECONDS },
   );
+}
+
+// ---------- Model files: the private model-files bucket ----------
+
+const MODEL_FILE_BUCKET = "model-files";
+/** Largest model file a customer can upload. */
+const MODEL_FILE_MAX_BYTES = 100 * 1024 * 1024;
+const MODEL_FILE_TYPES = ["stl", "3mf", "obj"];
+/** Every model file is uploaded and stored as plain bytes. */
+const MODEL_FILE_CONTENT_TYPE = "application/octet-stream";
+/** How long an upload or download link works. */
+const MODEL_FILE_LINK_SECONDS = 10 * 60;
+
+const modelFilePrefix = (userId: string) => `customers/${userId}/models/`;
+const modelFileType = (name: string) =>
+  /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
+
+/** Why this file can't be uploaded, if it can't. */
+function modelFileError(name: string, sizeBytes: number) {
+  const type = modelFileType(name);
+  if (!type || !MODEL_FILE_TYPES.includes(type))
+    return "Choose an STL, 3MF or OBJ file.";
+  if (!Number.isInteger(sizeBytes) || sizeBytes <= 0)
+    return "This file is empty. Choose another one.";
+  if (sizeBytes > MODEL_FILE_MAX_BYTES)
+    return "This file is over 100 MB. Choose a smaller one.";
+  return undefined;
+}
+
+/**
+ * A short-lived link to upload one model file straight to storage, so large
+ * files never pass through this server. The size and type are signed in.
+ */
+export async function prepareModelUpload(file: {
+  name: string;
+  sizeBytes: number;
+}): Promise<ActionResult<ModelUpload>> {
+  const user = await signedInUser();
+  const error = modelFileError(file.name, file.sizeBytes);
+  if (error) return fail("invalid_input", error);
+  const key = `${modelFilePrefix(user.id)}${crypto.randomUUID()}.${modelFileType(file.name)}`;
+  const url = await getSignedUrl(
+    photoStore,
+    new PutObjectCommand({
+      Bucket: MODEL_FILE_BUCKET,
+      Key: key,
+      ContentType: MODEL_FILE_CONTENT_TYPE,
+      ContentLength: file.sizeBytes,
+    }),
+    { expiresIn: MODEL_FILE_LINK_SECONDS },
+  );
+  return {
+    ok: true,
+    data: { key, url, headers: { "Content-Type": MODEL_FILE_CONTENT_TYPE } },
+  };
+}
+
+/**
+ * The uploaded file as stored, if it is this customer's and passes the checks.
+ * The size comes from storage, not the client; a file over the limit is deleted.
+ */
+async function uploadedFile(
+  userId: string,
+  file: UploadedFile,
+): Promise<UploadedFile | null> {
+  const name = file.name.trim().slice(0, 200);
+  if (
+    !file.key.startsWith(modelFilePrefix(userId)) ||
+    file.key.includes("..") ||
+    !name ||
+    modelFileError(name, 1)
+  )
+    return null;
+  const head = await photoStore
+    .send(new HeadObjectCommand({ Bucket: MODEL_FILE_BUCKET, Key: file.key }))
+    .catch(() => null);
+  const sizeBytes = head?.ContentLength;
+  if (!sizeBytes) return null;
+  if (sizeBytes > MODEL_FILE_MAX_BYTES) {
+    await photoStore
+      .send(
+        new DeleteObjectCommand({ Bucket: MODEL_FILE_BUCKET, Key: file.key }),
+      )
+      .catch(() => {});
+    return null;
+  }
+  return { key: file.key, name, sizeBytes };
 }
 
 /** "Ru Chern C." and "RC" from the account's name. */
@@ -2000,12 +2140,6 @@ async function nearbyMakers(
   };
 }
 
-const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
 function toLineRow(line: NewRequestLine, index: number): LineRow {
   return {
     id: `l${index + 1}`,
@@ -2017,14 +2151,15 @@ function toLineRow(line: NewRequestLine, index: number): LineRow {
     gramsEach: line.gramsEach,
     minutesEach: line.minutesEach,
     sourceUrl: line.sourceUrl,
-    // A linked model has no files: the maker gets the link instead.
-    // Names only until uploads are built.
-    files: line.sourceUrl
-      ? []
-      : Array.from({ length: Math.max(1, line.fileCount) }, (_, n) => ({
-          name: `${slug(line.name)}-${n + 1}.stl`,
-          sizeBytes: 0,
-        })),
+    files: line.file
+      ? [
+          {
+            name: line.file.name,
+            sizeBytes: line.file.sizeBytes,
+            storageKey: line.file.key,
+          },
+        ]
+      : [],
     note: line.note,
   };
 }
@@ -2082,7 +2217,22 @@ export async function sendRequest(input: {
   const area = areaFor(postalCode);
   if (!area) return fail("invalid_input", "Enter your 6-digit postal code.");
   const s = await baseSnapshot();
-  const lines = input.lines.map(toLineRow);
+  if (input.lines.some((l) => !l.file))
+    return fail(
+      "invalid_input",
+      "Add the model file for every model in your cart.",
+    );
+  const files = await Promise.all(
+    input.lines.map((l) => l.file && uploadedFile(s.me, l.file)),
+  );
+  if (files.some((f) => !f))
+    return fail(
+      "invalid_input",
+      "One of your model files didn't upload. Add it again from your cart.",
+    );
+  const lines = input.lines
+    .map((l, i) => ({ ...l, file: files[i] ?? undefined }))
+    .map(toLineRow);
   const { eligible } = await nearbyMakers(s, lines, [], postalCode);
   if (ownerIds.some((id) => !eligible.some((m) => m.id === id)))
     return fail(
@@ -2131,9 +2281,14 @@ export async function sendRequest(input: {
         })
         .returning({ id: orderLines.id });
       if (line.files.length > 0)
-        await tx
-          .insert(orderLineFiles)
-          .values(line.files.map((f) => ({ lineId: saved.id, ...f })));
+        await tx.insert(orderLineFiles).values(
+          line.files.map((f) => ({
+            lineId: saved.id,
+            name: f.name,
+            sizeBytes: f.sizeBytes,
+            storageKey: f.storageKey ?? null,
+          })),
+        );
     }
     await tx.insert(orderCandidates).values(
       ownerIds.map((makerUserId) => ({
@@ -2764,6 +2919,14 @@ export async function getCustomerItems(): Promise<CustomerItems> {
       colourId: row.colourId,
       quantity: row.quantity,
       note: row.note ?? undefined,
+      file:
+        row.fileKey && row.fileName && row.fileSizeBytes
+          ? {
+              key: row.fileKey,
+              name: row.fileName,
+              sizeBytes: row.fileSizeBytes,
+            }
+          : undefined,
     })),
     pickup:
       profile?.postalCode && area
@@ -2881,12 +3044,24 @@ export async function upsertCartLine(
   if ("error" in checked) return fail("invalid_input", checked.error);
   const error = cartLineError(line);
   if (error) return fail("invalid_input", error);
+  const file = line.file && (await uploadedFile(user.id, line.file));
+  if (line.file && !file)
+    return fail(
+      "invalid_input",
+      "Your model file didn't upload. Choose it again.",
+    );
   const values = {
     ...toModelRow(checked.columns),
     material: line.material,
     colourId: line.colourId,
     quantity: line.quantity,
     note: line.note?.trim() || null,
+    // A line saved without a file keeps the one it has
+    ...(file && {
+      fileKey: file.key,
+      fileName: file.name,
+      fileSizeBytes: file.sizeBytes,
+    }),
   };
   await postgres
     .insert(customerCartLines)
@@ -2896,6 +3071,37 @@ export async function upsertCartLine(
       set: values,
     });
   return ok;
+}
+
+/** Adds the uploaded model file to a cart line, or replaces its file. */
+export async function setCartLineFile(
+  modelId: string,
+  upload: UploadedFile,
+): Promise<ActionResult<{ file: UploadedFile }>> {
+  const user = await signedInUser();
+  const file = await uploadedFile(user.id, upload);
+  if (!file)
+    return fail(
+      "invalid_input",
+      "Your model file didn't upload. Choose it again.",
+    );
+  const [line] = await postgres
+    .update(customerCartLines)
+    .set({
+      fileKey: file.key,
+      fileName: file.name,
+      fileSizeBytes: file.sizeBytes,
+    })
+    .where(
+      and(
+        eq(customerCartLines.userId, user.id),
+        eq(customerCartLines.modelId, modelId),
+      ),
+    )
+    .returning({ modelId: customerCartLines.modelId });
+  if (!line)
+    return fail("not_found", "This model isn't in your cart any more.");
+  return { ok: true, data: { file } };
 }
 
 export async function setCartQuantity(

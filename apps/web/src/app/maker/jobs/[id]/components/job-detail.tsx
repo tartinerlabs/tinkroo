@@ -238,11 +238,7 @@ export async function JobDetail({
           <LinesCard job={job} />
           {/* Files stay with the owner only while the order is theirs */}
           {!ended && (
-            <FilesCard
-              files={job.files}
-              lines={job.lines}
-              firstName={job.customer.firstName}
-            />
+            <FilesCard jobId={job.id} files={job.files} lines={job.lines} />
           )}
         </div>
 

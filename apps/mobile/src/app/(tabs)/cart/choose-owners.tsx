@@ -213,7 +213,7 @@ export default function ChooseOwnersScreen() {
     sizeMm: sizeMm(model.size),
     gramsEach: model.grams,
     minutesEach: model.minutes,
-    fileCount: model.parts ?? 0,
+    file: line.file,
     sourceUrl: model.url,
     note: line.note,
   }));

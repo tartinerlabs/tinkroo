@@ -8,15 +8,29 @@ import {
   Label,
   Modal,
   NumberField,
+  Spinner,
   TextArea,
   TextField,
   toast,
 } from "@heroui/react";
 import { RadioButtonGroup } from "@heroui-pro/react";
-import type { Colour, Material, MaterialId } from "@web/lib/data/types";
+import type {
+  Colour,
+  Material,
+  MaterialId,
+  UploadedFile,
+} from "@web/lib/data/types";
+import { formatBytes } from "@web/lib/format";
+import { FileUp } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { MAX_QTY, type SavedModel, useCustomerStore } from "./customer-store";
+import { useRef, useState, useTransition } from "react";
+import {
+  MAX_QTY,
+  MODEL_FILE_TYPES,
+  type SavedModel,
+  uploadModelFile,
+  useCustomerStore,
+} from "./customer-store";
 import { ModelTile } from "./model-tile";
 
 /** Matches no swatch, so the picker shows nothing selected yet. */
@@ -41,7 +55,7 @@ export function AddToCartModal({
   onOpenChange: (isOpen: boolean) => void;
 }) {
   const router = useRouter();
-  const { cart, upsertLine } = useCustomerStore();
+  const { loggedIn, cart, upsertLine } = useCustomerStore();
   const existing = cart.find((l) => l.modelId === model.id);
   const [material, setMaterial] = useState<MaterialId>(
     existing?.material ?? materials[0]?.id ?? "pla",
@@ -52,6 +66,10 @@ export function AddToCartModal({
   const [qty, setQty] = useState(existing?.qty ?? 1);
   const [note, setNote] = useState(existing?.note ?? "");
   const [colourError, setColourError] = useState(false);
+  const [file, setFile] = useState<UploadedFile | undefined>(existing?.file);
+  const [fileError, setFileError] = useState<string>();
+  const [isUploading, startUpload] = useTransition();
+  const fileInput = useRef<HTMLInputElement>(null);
   const colour = colours.find((c) => c.id === colourId);
 
   const add = () => {
@@ -66,6 +84,7 @@ export function AddToCartModal({
       colourId,
       qty,
       note: note.trim() || undefined,
+      file,
     });
     onOpenChange(false);
     if (existing) {
@@ -78,6 +97,15 @@ export function AddToCartModal({
         },
       });
     }
+  };
+
+  const pick = (picked: File) => {
+    setFileError(undefined);
+    startUpload(async () => {
+      const result = await uploadModelFile(picked);
+      if ("error" in result) setFileError(result.error);
+      else setFile(result.file);
+    });
   };
 
   return (
@@ -93,6 +121,67 @@ export function AddToCartModal({
             </div>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-semibold">Model file</span>
+              {/* Files are kept with the account: a guest adds it after login. */}
+              {loggedIn ? (
+                <>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept={MODEL_FILE_TYPES}
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onChange={(e) => {
+                      const picked = e.target.files?.[0];
+                      if (picked) pick(picked);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Button
+                    variant="outline"
+                    fullWidth
+                    isDisabled={isUploading}
+                    aria-describedby="file-help"
+                    onPress={() => fileInput.current?.click()}
+                    className="h-auto flex-col gap-1 py-4"
+                  >
+                    {isUploading ? (
+                      <>
+                        <Spinner color="current" size="sm" />
+                        <span>Uploading your file…</span>
+                      </>
+                    ) : file ? (
+                      <>
+                        <span className="break-all">{file.name}</span>
+                        <span className="text-sm font-normal text-muted tabular-nums">
+                          {formatBytes(file.sizeBytes)} · Choose another
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <FileUp className="size-6" />
+                        <span>Choose a file</span>
+                      </>
+                    )}
+                  </Button>
+                </>
+              ) : null}
+              <p
+                id="file-help"
+                className={`text-sm ${fileError ? "text-danger" : "text-muted"}`}
+                aria-live="polite"
+              >
+                {fileError ??
+                  (file
+                    ? "Only the Maker who accepts your order can download it."
+                    : loggedIn
+                      ? "STL, 3MF or OBJ, up to 100 MB. You can also add it later from your cart."
+                      : "Log in, then add the model file from your cart.")}
+              </p>
+            </div>
+
             <RadioButtonGroup
               name="material"
               variant="secondary"
@@ -196,7 +285,7 @@ export function AddToCartModal({
             <Button slot="close" variant="tertiary">
               Cancel
             </Button>
-            <Button onPress={add}>
+            <Button onPress={add} isDisabled={isUploading}>
               {existing ? "Save changes" : "Add to cart"}
             </Button>
           </Modal.Footer>

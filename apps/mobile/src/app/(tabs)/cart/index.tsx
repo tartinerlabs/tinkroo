@@ -11,21 +11,37 @@ import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { useWays, WayList } from "@mobile/components/ways-to-add";
 import { colours } from "@mobile/data/mock";
-import { useCart, useProfile } from "@mobile/data/store";
+import {
+  pickModelFile,
+  useCart,
+  useModelFileUpload,
+  useProfile,
+} from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";
+import { formatBytes } from "@web/lib/format";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Card, Separator, Typography, useThemeColor } from "heroui-native";
+import {
+  Card,
+  Separator,
+  Typography,
+  useThemeColor,
+  useToast,
+} from "heroui-native";
 import { EmptyState, NumberStepper } from "heroui-native-pro";
-import { useEffect, useRef } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** Stepper buttons are 38pt: 44pt touch on iOS, 48dp on Android. */
 const stepperSlop = Platform.OS === "android" ? 5 : 3;
 
 export default function CartScreen() {
-  const { lines, remove, setQty } = useCart();
+  const { lines, remove, setQty, setFile } = useCart();
+  const uploadModelFile = useModelFileUpload();
+  const { toast } = useToast();
+  // The line whose file is uploading, if any.
+  const [uploading, setUploading] = useState<string>();
   const { profile, isLoaded: isProfileLoaded } = useProfile();
   const { data: session, isPending: isSessionPending } =
     authClient.useSession();
@@ -52,7 +68,8 @@ export default function CartScreen() {
   useEffect(() => {
     if (!isWaitingForLogin.current || !loggedIn) return;
     isWaitingForLogin.current = false;
-    chooseMakers();
+    // The account's own cart may have lines still waiting for a file.
+    if (lines.every((l) => l.file)) chooseMakers();
   });
 
   // Sending to Makers needs an account; the cart itself doesn't.
@@ -70,6 +87,30 @@ export default function CartScreen() {
   }));
 
   const pieces = items.reduce((sum, { line }) => sum + line.qty, 0);
+  const missingFiles = lines.filter((l) => !l.file).length;
+
+  const addFile = async (modelId: string, name: string) => {
+    // Files are kept with the account, so log in first.
+    if (!loggedIn) {
+      router.push({ pathname: "/login", params: { reason: "cart" } });
+      return;
+    }
+    const picked = await pickModelFile();
+    if (!picked) return;
+    if ("error" in picked) {
+      toast.show({ label: picked.error });
+      return;
+    }
+    setUploading(modelId);
+    const result = await uploadModelFile(picked);
+    setUploading(undefined);
+    if ("error" in result) {
+      toast.show({ label: result.error });
+      return;
+    }
+    setFile(modelId, result.file);
+    toast.show({ label: `Added the file for ${name}` });
+  };
   /** Gives the small text buttons a 44pt tap target. */
   const tapTarget =
     Platform.OS === "ios"
@@ -141,6 +182,48 @@ export default function CartScreen() {
                         {line.material} · {colour.name}
                       </Typography>
                     </View>
+                    {line.file ? (
+                      <Typography
+                        type="body-sm"
+                        color="muted"
+                        numberOfLines={1}
+                      >
+                        {`${line.file.name} · ${formatBytes(line.file.sizeBytes)}`}
+                      </Typography>
+                    ) : uploading === line.modelId ? (
+                      <View className="flex-row items-center gap-2">
+                        <ActivityIndicator accessible={false} />
+                        <Typography type="body-sm" color="muted">
+                          Uploading your file…
+                        </Typography>
+                      </View>
+                    ) : (
+                      <View className="flex-row items-center gap-2">
+                        <Typography type="body-sm" className="text-warning">
+                          Model file needed
+                        </Typography>
+                        <Host
+                          matchContents
+                          seedColor={link}
+                          accessible
+                          accessibilityRole="button"
+                          accessibilityLabel={`Add file for ${model.name}`}
+                        >
+                          <Button
+                            variant="text"
+                            disabled={uploading !== undefined}
+                            onPress={() => addFile(line.modelId, model.name)}
+                          >
+                            <Text
+                              textStyle={{ color: link }}
+                              modifiers={tapTarget}
+                            >
+                              Add file
+                            </Text>
+                          </Button>
+                        </Host>
+                      </View>
+                    )}
                     <View className="flex-row flex-wrap items-center justify-between gap-2">
                       <NumberStepper
                         value={line.qty}
@@ -246,7 +329,11 @@ export default function CartScreen() {
             className="text-center"
             style={{ fontVariant: ["tabular-nums"] }}
           >
-            {`${items.length} ${items.length === 1 ? "model" : "models"}, ${pieces} ${pieces === 1 ? "piece" : "pieces"}`}
+            {missingFiles > 0
+              ? missingFiles === 1
+                ? "Add the model file for 1 model to continue."
+                : `Add the model files for ${missingFiles} models to continue.`
+              : `${items.length} ${items.length === 1 ? "model" : "models"}, ${pieces} ${pieces === 1 ? "piece" : "pieces"}`}
           </Typography>
           <Host
             matchContents={{ vertical: true }}
@@ -256,7 +343,9 @@ export default function CartScreen() {
             <Button
               variant="filled"
               modifiers={largeButton}
-              disabled={!isProfileLoaded || isSessionPending}
+              disabled={
+                !isProfileLoaded || isSessionPending || missingFiles > 0
+              }
               onPress={onChooseMakers}
             >
               <Text

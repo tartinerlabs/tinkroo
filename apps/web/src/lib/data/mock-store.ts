@@ -257,9 +257,14 @@ export type LineRow = {
   sizeMm?: [number, number, number];
   gramsEach?: number;
   minutesEach?: number;
-  /** Link to the model page. Linked lines have no files. */
+  /** Link to the model page, when the model came from one. */
   sourceUrl?: string;
-  files: { name: string; sizeBytes: number }[];
+  files: {
+    id?: string;
+    name: string;
+    sizeBytes: number;
+    storageKey?: string;
+  }[];
   note?: string;
 };
 

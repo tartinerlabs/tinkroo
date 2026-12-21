@@ -123,7 +123,7 @@ export function AcceptedBanner({
               <span>
                 {job.fileCount === 0
                   ? "The model links are in the job. Get the files from each site."
-                  : `${job.fileCount === 1 ? "The model file is" : `${job.lines.some((l) => l.sourceUrl) ? "The" : "All"} ${job.fileCount} model files are`} unlocked in the job.${job.lines.some((l) => l.sourceUrl) ? " Get the linked models from each site." : ""}`}
+                  : `${job.fileCount === 1 ? "The model file is" : `All ${job.fileCount} model files are`} ready to download in the job.`}
               </span>
             </li>
           </ul>

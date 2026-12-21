@@ -251,6 +251,7 @@ export type OrderLine = {
 
 /** A print file, only unlocked for the accepted owner. */
 export type JobFile = {
+  id: string;
   name: string;
   sizeBytes: number;
   lineId: string;
@@ -665,10 +666,26 @@ export type NewRequestLine = {
   /** Missing when unknown (models sent as a link). */
   gramsEach?: number;
   minutesEach?: number;
-  fileCount: number;
+  /** The uploaded model file. Every line needs one to send the request. */
+  file?: UploadedFile;
   /** Link to the model page (Printables, MakerWorld or Thingiverse). */
   sourceUrl?: string;
   note?: string;
+};
+
+/** A model file uploaded to the private model-files bucket. */
+export type UploadedFile = {
+  key: string;
+  name: string;
+  sizeBytes: number;
+};
+
+/** Where to upload a model file: a short-lived link straight to storage. */
+export type ModelUpload = {
+  key: string;
+  url: string;
+  /** Send these headers with the upload. */
+  headers: Record<string, string>;
 };
 
 /**
@@ -702,6 +719,8 @@ export type CustomerCartLine = {
   colourId: string;
   quantity: number;
   note?: string;
+  /** Unset until the customer adds the model file. */
+  file?: UploadedFile;
 };
 
 /** Saved, the cart and the pickup postal code of the signed-in customer. */

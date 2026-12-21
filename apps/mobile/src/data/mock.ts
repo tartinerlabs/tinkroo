@@ -318,6 +318,10 @@ export const statusLabel: Record<Order["status"], string> = {
   collected: "Collected",
 };
 
+/** "3 h 20 min", "7 h", "45 min" */
 export function formatMinutes(minutes: number) {
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} m`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 }

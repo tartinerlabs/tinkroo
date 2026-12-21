@@ -11,11 +11,12 @@ export const materialName = (id: MaterialId) => id.toUpperCase();
 /** "1.9 km" */
 export const km = (n: number) => `${n.toFixed(1)} km`;
 
-/** "3 h 20 m" */
+/** "3 h 20 min", "7 h", "45 min" */
 export function duration(minutes: number) {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return h ? `${h} h ${String(m).padStart(2, "0")} m` : `${m} m`;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 }
 
 /** "82 × 64 × 96 mm" */

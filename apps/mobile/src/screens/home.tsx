@@ -223,7 +223,7 @@ function SectionHeader({
   );
 }
 
-export default function HomeScreen() {
+export function HomeScreen() {
   const trpc = useTRPC();
   const saved = useSaved();
   const { orders } = useOrders();

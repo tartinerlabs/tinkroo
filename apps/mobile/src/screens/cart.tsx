@@ -36,7 +36,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 /** Stepper buttons are 38pt: 44pt touch on iOS, 48dp on Android. */
 const stepperSlop = Platform.OS === "android" ? 5 : 3;
 
-export default function CartScreen() {
+export function CartScreen() {
   const { lines, remove, setQty, setFile } = useCart();
   const uploadModelFile = useModelFileUpload();
   const { toast } = useToast();

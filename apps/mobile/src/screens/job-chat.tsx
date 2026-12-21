@@ -53,7 +53,7 @@ const SEND_ICON = Icon.select({
 });
 
 /** The Maker's chat with a job's customer, as the customer's order chat. */
-export default function JobChatScreen() {
+export function JobChatScreen() {
   const fieldStyle = useFieldStyle();
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   const queryClient = useQueryClient();

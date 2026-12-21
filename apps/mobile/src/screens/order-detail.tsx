@@ -50,7 +50,7 @@ const large = Platform.OS === "ios" ? [controlSize("large")] : [];
 /** Statuses where the customer can still cancel the order. */
 const cancellable: OrderStatus[] = ["requested", "expired", "released"];
 
-export default function OrderDetailScreen() {
+export function OrderDetailScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { toast } = useToast();
   const accent = useThemeColor("accent");

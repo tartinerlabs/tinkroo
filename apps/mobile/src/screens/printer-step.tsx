@@ -88,7 +88,7 @@ const keep = (photo: string | undefined, saved: string | undefined) =>
 
 type Printer = MakerSetup["profile"]["printers"][number];
 
-export default function PrinterStepScreen() {
+export function PrinterStepScreen() {
   const { printerId } = useLocalSearchParams<{ printerId: string }>();
   const trpc = useTRPC();
   const setup = useMakerSetup();

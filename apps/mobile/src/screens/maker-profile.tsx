@@ -28,7 +28,7 @@ const large = Platform.OS === "ios" ? [controlSize("large")] : [];
 /** "Jun Hao T." -> "Jun Hao": first names only in copy. */
 const firstName = (name: string) => name.replace(/ \S+\.$/, "");
 
-export default function MakerProfileScreen() {
+export function MakerProfileScreen() {
   const { makerId, state = "locked" } = useLocalSearchParams<{
     makerId: string;
     /** The maker's row on Choose makers: picked, open to pick, full or locked. */

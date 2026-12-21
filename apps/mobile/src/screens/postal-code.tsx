@@ -34,7 +34,7 @@ const CODE_LENGTH = 6;
 
 type Profile = ReturnType<typeof useProfile>["profile"];
 
-export default function PostalCodeScreen() {
+export function PostalCodeScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
   const { profile, isLoaded, setPostalCode } = useProfile();
 

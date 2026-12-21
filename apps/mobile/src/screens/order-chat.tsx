@@ -52,7 +52,7 @@ const SEND_ICON = Icon.select({
   android: import("@expo/material-symbols/arrow_upward.xml"),
 });
 
-export default function OrderChatScreen() {
+export function OrderChatScreen() {
   const fieldStyle = useFieldStyle();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { orders, markRead, sendMessage } = useOrders();

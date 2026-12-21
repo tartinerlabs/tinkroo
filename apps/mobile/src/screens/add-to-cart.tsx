@@ -57,7 +57,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 /** Stepper buttons are 38pt: 44pt touch on iOS, 48dp on Android. */
 const stepperSlop = Platform.OS === "android" ? 5 : 3;
 
-export default function AddToCartScreen() {
+export function AddToCartScreen() {
   const fieldStyle = useFieldStyle();
   const { modelId } = useLocalSearchParams<{ modelId: string }>();
   const insets = useSafeAreaInsets();

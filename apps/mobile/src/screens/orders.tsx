@@ -166,7 +166,7 @@ function OrderList({ orders, label }: { orders: Order[]; label: string }) {
   );
 }
 
-export default function OrdersScreen() {
+export function OrdersScreen() {
   const { orders, isPending, error, refetch } = useOrders();
   const mutedColor = useThemeColor("muted");
   const accentColor = useThemeColor("accent");

@@ -49,7 +49,7 @@ function checkText(check: LineCheck, linked: boolean) {
 }
 
 /** One request with all its models, before accepting: no name, no files. */
-export default function RequestScreen() {
+export function RequestScreen() {
   const { requestId } = useLocalSearchParams<{ requestId: string }>();
   const trpc = useTRPC();
   const router = useRouter();

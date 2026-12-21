@@ -77,7 +77,7 @@ function rateRows(p: MakerPrices): [string, string][] {
  * Accepting a request takes the whole order, with one total, a note and the
  * day it will be ready, as on the web.
  */
-export default function AcceptScreen() {
+export function AcceptScreen() {
   const { requestId } = useLocalSearchParams<{ requestId: string }>();
   const trpc = useTRPC();
   const setup = useMakerSetup();

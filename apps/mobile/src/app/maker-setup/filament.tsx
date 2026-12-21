@@ -1,4 +1,5 @@
 import { FieldGroup, ListItem, Switch, Text } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { Host } from "@mobile/components/host";
 import {
   type MakerSetup,
@@ -15,7 +16,7 @@ import { useMutation } from "@tanstack/react-query";
 import { SymbolView } from "expo-symbols";
 import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 
 type Row = { on: boolean; colourIds: string[] };
 
@@ -34,6 +35,7 @@ export default function FilamentStepScreen() {
 function FilamentForm({ setup }: { setup: MakerSetup }) {
   const trpc = useTRPC();
   const afterSave = useAfterSave();
+  const background = useThemeColor("background");
   const accent = useThemeColor("accent");
   const { materials } = setup.options;
   const { stock } = setup.profile;
@@ -85,7 +87,14 @@ function FilamentForm({ setup }: { setup: MakerSetup }) {
     <>
       <SaveToolbar onPress={save} disabled={isPending} />
       <Host seedColor={accent} style={{ flex: 1 }}>
-        <FieldGroup>
+        <FieldGroup
+          style={{ backgroundColor: background }}
+          modifiers={
+            Platform.OS === "ios"
+              ? [scrollContentBackground("hidden")]
+              : undefined
+          }
+        >
           <FieldGroup.Section>
             <FieldGroup.SectionFooter>
               <Text>{STEP_COPY.filament.active}</Text>

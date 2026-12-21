@@ -1,4 +1,5 @@
 import { FieldGroup, Picker, Text, TextInput, useNativeState } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { ActionToolbar, CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
@@ -10,7 +11,7 @@ import type { Job } from "@web/lib/data/types";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Platform, View } from "react-native";
 
 const REASONS = [
   "Printer problem",
@@ -43,6 +44,7 @@ function ReleaseForm({ job }: { job: Job }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const background = useThemeColor("background");
   const [accent, fieldForeground, fieldPlaceholder] = useThemeColor([
     "accent",
     "field-foreground",
@@ -108,7 +110,14 @@ function ReleaseForm({ job }: { job: Job }) {
         onPress={confirm}
       />
       <Host seedColor={accent} style={{ flex: 1 }}>
-        <FieldGroup>
+        <FieldGroup
+          style={{ backgroundColor: background }}
+          modifiers={
+            Platform.OS === "ios"
+              ? [scrollContentBackground("hidden")]
+              : undefined
+          }
+        >
           <FieldGroup.Section title="Reason">
             <Picker
               selectedValue={reason}

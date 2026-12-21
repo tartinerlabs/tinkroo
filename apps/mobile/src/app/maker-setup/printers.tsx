@@ -1,4 +1,5 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { Host } from "@mobile/components/host";
 import {
   type MakerSetup,
@@ -34,6 +35,7 @@ export default function PrintersStepScreen() {
 }
 
 function PrintersList({ setup }: { setup: MakerSetup }) {
+  const background = useThemeColor("background");
   const [accent, link, muted, success, warning] = useThemeColor([
     "accent",
     "link",
@@ -63,7 +65,14 @@ function PrintersList({ setup }: { setup: MakerSetup }) {
         disabled={!setup.state.printers}
       />
       <Host seedColor={accent} style={{ flex: 1 }}>
-        <FieldGroup>
+        <FieldGroup
+          style={{ backgroundColor: background }}
+          modifiers={
+            Platform.OS === "ios"
+              ? [scrollContentBackground("hidden")]
+              : undefined
+          }
+        >
           <FieldGroup.Section>
             {printers.map((p) => {
               const name = printerName(p);

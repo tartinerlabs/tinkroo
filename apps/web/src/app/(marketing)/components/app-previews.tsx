@@ -237,7 +237,7 @@ export function ReadyCard() {
           <br />
           pickup code
         </span>
-        <span className="font-mono text-2xl font-semibold tracking-[0.08em] tabular-nums">
+        <span className="font-mono text-2xl tracking-widest tabular-nums">
           <Digit value={4} />
           <Digit value={8} index={1} />
           <Digit value={1} index={2} />

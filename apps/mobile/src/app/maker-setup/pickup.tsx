@@ -6,6 +6,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import {
@@ -22,6 +23,7 @@ import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
+import { Platform } from "react-native";
 
 const CODE_LENGTH = 6;
 
@@ -35,6 +37,7 @@ function PickupForm({ setup }: { setup: MakerSetup }) {
   const fieldStyle = useFieldStyle();
   const trpc = useTRPC();
   const afterSave = useAfterSave();
+  const background = useThemeColor("background");
   const [accent, link, fieldForeground, fieldPlaceholder] = useThemeColor([
     "accent",
     "link",
@@ -95,7 +98,14 @@ function PickupForm({ setup }: { setup: MakerSetup }) {
     <>
       <SaveToolbar onPress={save} disabled={isPending} />
       <Host seedColor={accent} style={{ flex: 1 }}>
-        <FieldGroup>
+        <FieldGroup
+          style={{ backgroundColor: background }}
+          modifiers={
+            Platform.OS === "ios"
+              ? [scrollContentBackground("hidden")]
+              : undefined
+          }
+        >
           <FieldGroup.Section title="Pickup postal code">
             <TextInput
               value={fieldText}

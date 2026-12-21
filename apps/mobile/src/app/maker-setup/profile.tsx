@@ -5,6 +5,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import {
@@ -23,6 +24,7 @@ import { useMutation } from "@tanstack/react-query";
 import { SymbolView } from "expo-symbols";
 import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
+import { Platform } from "react-native";
 
 type Kind = "individual" | "business";
 
@@ -41,6 +43,7 @@ function ProfileForm({ setup }: { setup: MakerSetup }) {
   const fieldStyle = useFieldStyle();
   const trpc = useTRPC();
   const afterSave = useAfterSave();
+  const background = useThemeColor("background");
   const [accent, fieldForeground, fieldPlaceholder] = useThemeColor([
     "accent",
     "field-foreground",
@@ -106,7 +109,14 @@ function ProfileForm({ setup }: { setup: MakerSetup }) {
     <>
       <SaveToolbar onPress={save} disabled={isPending} />
       <Host seedColor={accent} style={{ flex: 1 }}>
-        <FieldGroup>
+        <FieldGroup
+          style={{ backgroundColor: background }}
+          modifiers={
+            Platform.OS === "ios"
+              ? [scrollContentBackground("hidden")]
+              : undefined
+          }
+        >
           <FieldGroup.Section>
             <FieldGroup.SectionFooter>
               <Text>{STEP_COPY.profile.active}</Text>

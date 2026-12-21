@@ -385,7 +385,7 @@ function PickupCard({ order, makerName }: { order: Order; makerName: string }) {
           {order.collectionCode ? (
             <div className="rounded-xl bg-surface-secondary p-4 text-center">
               <p className="text-sm text-muted">Show this code at pickup</p>
-              <p className="mt-1 font-medium font-mono text-3xl tabular-nums tracking-widest">
+              <p className="mt-1 font-mono text-3xl tabular-nums tracking-widest">
                 {order.collectionCode}
               </p>
             </div>

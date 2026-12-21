@@ -1,4 +1,5 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { initialsOf, useMakerMode } from "@mobile/components/account-button";
 import { Host } from "@mobile/components/host";
 import { useMakerSetup } from "@mobile/components/maker-setup";
@@ -54,6 +55,7 @@ const notificationLabel = {
 
 export default function ProfileScreen() {
   const { toast } = useToast();
+  const background = useThemeColor("background");
   const accent = useThemeColor("accent");
   const link = useThemeColor("link");
   const danger = useThemeColor("danger");
@@ -170,7 +172,14 @@ export default function ProfileScreen() {
 
   return (
     <Host seedColor={accent} style={{ flex: 1 }}>
-      <FieldGroup>
+      <FieldGroup
+        style={{ backgroundColor: background }}
+        modifiers={
+          Platform.OS === "ios"
+            ? [scrollContentBackground("hidden")]
+            : undefined
+        }
+      >
         <FieldGroup.Section>
           {session ? (
             <ListItem

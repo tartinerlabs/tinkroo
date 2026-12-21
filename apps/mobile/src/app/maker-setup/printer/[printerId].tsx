@@ -7,6 +7,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import {
@@ -32,7 +33,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Typography, useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
-import { ActivityIndicator, Alert, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, View } from "react-native";
 
 // The same lists as the web form (apps/web/src/lib/data/types.ts).
 const PRINTER_BRANDS = [
@@ -123,6 +124,7 @@ function PrinterForm({
   const fieldStyle = useFieldStyle();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const background = useThemeColor("background");
   const [accent, danger, fieldForeground, fieldPlaceholder] = useThemeColor([
     "accent",
     "danger",
@@ -316,7 +318,14 @@ function PrinterForm({
         disabled={isPending || addingPhotos > 0}
       />
       <Host seedColor={accent} style={{ flex: 1 }}>
-        <FieldGroup>
+        <FieldGroup
+          style={{ backgroundColor: background }}
+          modifiers={
+            Platform.OS === "ios"
+              ? [scrollContentBackground("hidden")]
+              : undefined
+          }
+        >
           <FieldGroup.Section title="Photos for our check">
             <PhotoRow
               label="Photo of your printer"

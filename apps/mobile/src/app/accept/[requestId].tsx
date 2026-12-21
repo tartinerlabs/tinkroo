@@ -6,6 +6,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
@@ -36,7 +37,7 @@ import type {
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Platform, View } from "react-native";
 
 /** Outcomes where the request is gone: the screens behind show why. */
 const CLEARED = new Set(["taken", "cancelled", "expired"]);
@@ -121,6 +122,7 @@ function AcceptForm({
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const background = useThemeColor("background");
   const [accent, fieldForeground, fieldPlaceholder] = useThemeColor([
     "accent",
     "field-foreground",
@@ -172,14 +174,26 @@ function AcceptForm({
     longest !== undefined ? `longest print ${duration(longest)}` : undefined,
   ].filter(Boolean);
 
-  const submit = () => {
+  // Sending the total can't be taken back, so it asks first.
+  const confirm = () => {
     if (totalCents === undefined) return;
+    Alert.alert(
+      `Accept for ${sgd(totalCents)}?`,
+      `The customer sees your total of ${sgd(totalCents)} and will be asked to pay. You start printing once they've paid.`,
+      [
+        { text: "Not yet", style: "cancel" },
+        { text: "Accept", onPress: () => submit(totalCents) },
+      ],
+    );
+  };
+
+  const submit = (cents: number) => {
     startTransition(async () => {
       try {
         const result = await accept({
           id: request.id,
           readyOn: day,
-          quote: { totalCents, note: note.trim() || undefined },
+          quote: { totalCents: cents, note: note.trim() || undefined },
         });
         await Promise.all(
           [
@@ -217,11 +231,18 @@ function AcceptForm({
           totalCents !== undefined ? `Accept for ${sgd(totalCents)}` : "Accept"
         }
         disabled={isPending || !day || totalCents === undefined}
-        onPress={submit}
+        onPress={confirm}
       />
       <Stack.Screen options={{ title: "Accept request" }} />
       <Host seedColor={accent} style={{ flex: 1 }}>
-        <FieldGroup>
+        <FieldGroup
+          style={{ backgroundColor: background }}
+          modifiers={
+            Platform.OS === "ios"
+              ? [scrollContentBackground("hidden")]
+              : undefined
+          }
+        >
           <FieldGroup.Section
             title={`${plural(models, "model")} · ${plural(request.pieces, "piece")} · ${request.customerArea} · ${km(request.distanceKm)}`}
           >

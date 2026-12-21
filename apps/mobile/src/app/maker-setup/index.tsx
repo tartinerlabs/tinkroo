@@ -1,5 +1,8 @@
 import { Button, FieldGroup, ListItem, Switch, Text } from "@expo/ui";
-import { controlSize } from "@expo/ui/swift-ui/modifiers";
+import {
+  controlSize,
+  scrollContentBackground,
+} from "@expo/ui/swift-ui/modifiers";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import {
@@ -168,6 +171,7 @@ function Overview({ setup }: { setup: MakerSetup }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const background = useThemeColor("background");
   const [accent, link, success, muted] = useThemeColor([
     "accent",
     "link",
@@ -239,7 +243,14 @@ function Overview({ setup }: { setup: MakerSetup }) {
         }}
       />
       <Host seedColor={accent} style={{ flex: 1 }}>
-        <FieldGroup>
+        <FieldGroup
+          style={{ backgroundColor: background }}
+          modifiers={
+            Platform.OS === "ios"
+              ? [scrollContentBackground("hidden")]
+              : undefined
+          }
+        >
           <FieldGroup.Section title="Set up six things">
             {SETUP_STEPS.map((step, i) => {
               const done = state[step];
@@ -257,7 +268,7 @@ function Overview({ setup }: { setup: MakerSetup }) {
                             }
                           : {
                               ios: `${i + 1}.circle` as "1.circle",
-                              android: "radio_button_unchecked",
+                              android: `counter_${i + 1}` as "counter_1",
                             }
                       }
                       size={26}
@@ -402,7 +413,7 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
                   ios: "checkmark.circle.fill",
                   android: "check_circle",
                 }
-              : { ios: "6.circle", android: "radio_button_unchecked" }
+              : { ios: "6.circle", android: "counter_6" }
           }
           size={26}
           tintColor={state.payouts ? success : muted}

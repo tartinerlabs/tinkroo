@@ -469,7 +469,7 @@ export default function OrderDetailScreen() {
                   </Typography>
                   <Typography
                     type="h3"
-                    className="font-mono"
+                    className="font-mono font-normal tracking-widest"
                     accessibilityLabel={pickupCodeLabel}
                     selectable
                   >

@@ -98,7 +98,7 @@ function JobList({ jobs, label }: { jobs: Job[]; label: string }) {
             {job.unread ? (
               <View className="flex-row items-center gap-1">
                 <SymbolView
-                  name="bubble.left.fill"
+                  name={{ ios: "bubble.left.fill", android: "chat_bubble" }}
                   size={14}
                   tintColor={link}
                 />
@@ -147,7 +147,7 @@ export default function JobsScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name="wifi.exclamationmark"
+                name={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
                 size={26}
                 tintColor={muted}
               />
@@ -192,7 +192,11 @@ export default function JobsScreen() {
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
-              <SymbolView name="printer" size={26} tintColor={muted} />
+              <SymbolView
+                name={{ ios: "printer", android: "print" }}
+                size={26}
+                tintColor={muted}
+              />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
               No jobs yet

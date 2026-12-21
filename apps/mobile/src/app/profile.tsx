@@ -209,7 +209,11 @@ export default function ProfileScreen() {
             <ListItem
               leading={
                 <SymbolView
-                  name={mode === "maker" ? "bag" : "printer"}
+                  name={
+                    mode === "maker"
+                      ? { ios: "bag", android: "shopping_bag" }
+                      : { ios: "printer", android: "print" }
+                  }
                   size={22}
                   tintColor={link}
                 />

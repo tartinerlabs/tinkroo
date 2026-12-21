@@ -455,7 +455,11 @@ export default function ChooseOwnersScreen() {
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
-              <SymbolView name="shippingbox" size={26} tintColor={muted} />
+              <SymbolView
+                name={{ ios: "shippingbox", android: "package_2" }}
+                size={26}
+                tintColor={muted}
+              />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
               Order not available
@@ -481,7 +485,7 @@ export default function ChooseOwnersScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name="mappin.and.ellipse"
+                name={{ ios: "mappin.and.ellipse", android: "location_on" }}
                 size={26}
                 tintColor={muted}
               />
@@ -520,7 +524,7 @@ export default function ChooseOwnersScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name="wifi.exclamationmark"
+                name={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
                 size={26}
                 tintColor={muted}
               />
@@ -849,7 +853,7 @@ export default function ChooseOwnersScreen() {
               {hiddenCount > 0 ? (
                 <View className="flex-row items-center gap-1">
                   <SymbolView
-                    name="eye.slash"
+                    name={{ ios: "eye.slash", android: "visibility_off" }}
                     size={14}
                     tintColor={muted}
                     accessible={false}

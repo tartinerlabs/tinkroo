@@ -122,7 +122,7 @@ export default function OrderChatScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name="bubble.left.and.bubble.right"
+                name={{ ios: "bubble.left.and.bubble.right", android: "forum" }}
                 size={26}
                 tintColor={muted}
               />
@@ -155,7 +155,11 @@ export default function OrderChatScreen() {
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
-              <SymbolView name="trash" size={26} tintColor={muted} />
+              <SymbolView
+                name={{ ios: "trash", android: "delete" }}
+                size={26}
+                tintColor={muted}
+              />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
               This chat was deleted on {chat.deletedOn}.
@@ -181,7 +185,7 @@ export default function OrderChatScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name="exclamationmark.bubble"
+                name={{ ios: "exclamationmark.bubble", android: "feedback" }}
                 size={26}
                 tintColor={muted}
               />

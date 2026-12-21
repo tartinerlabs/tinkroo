@@ -98,7 +98,11 @@ export default function OrderDetailScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name={error ? "wifi.exclamationmark" : "shippingbox"}
+                name={
+                  error
+                    ? { ios: "wifi.exclamationmark", android: "wifi_off" }
+                    : { ios: "shippingbox", android: "package_2" }
+                }
                 size={24}
                 tintColor={mutedColor}
               />
@@ -410,7 +414,10 @@ export default function OrderDetailScreen() {
             {order.payment ? (
               <View className="flex-row items-center gap-2">
                 <SymbolView
-                  name="checkmark.circle.fill"
+                  name={{
+                    ios: "checkmark.circle.fill",
+                    android: "check_circle",
+                  }}
                   size={16}
                   tintColor={successColor}
                 />
@@ -711,7 +718,7 @@ export default function OrderDetailScreen() {
             </ListGroup>
             <View className="flex-row gap-2 px-1">
               <SymbolView
-                name="checkmark.shield"
+                name={{ ios: "checkmark.shield", android: "verified_user" }}
                 size={18}
                 tintColor={mutedColor}
               />
@@ -738,7 +745,7 @@ export default function OrderDetailScreen() {
             >
               <ListGroup.ItemPrefix>
                 <SymbolView
-                  name="bubble.left"
+                  name={{ ios: "bubble.left", android: "chat_bubble" }}
                   size={20}
                   tintColor={mutedColor}
                 />
@@ -769,7 +776,7 @@ export default function OrderDetailScreen() {
                 >
                   <ListGroup.ItemPrefix>
                     <SymbolView
-                      name="doc.text"
+                      name={{ ios: "doc.text", android: "description" }}
                       size={20}
                       tintColor={mutedColor}
                     />
@@ -862,7 +869,10 @@ export default function OrderDetailScreen() {
                 >
                   <ListGroup.ItemPrefix>
                     <SymbolView
-                      name="mappin.and.ellipse"
+                      name={{
+                        ios: "mappin.and.ellipse",
+                        android: "location_on",
+                      }}
                       size={20}
                       tintColor={mutedColor}
                     />
@@ -881,7 +891,7 @@ export default function OrderDetailScreen() {
                         Open in Maps
                       </Typography>
                       <SymbolView
-                        name="arrow.up.right"
+                        name={{ ios: "arrow.up.right", android: "open_in_new" }}
                         size={14}
                         tintColor={linkColor}
                       />
@@ -898,7 +908,7 @@ export default function OrderDetailScreen() {
                     >
                       <ListGroup.ItemPrefix>
                         <SymbolView
-                          name="calendar"
+                          name={{ ios: "calendar", android: "calendar_month" }}
                           size={20}
                           tintColor={mutedColor}
                         />
@@ -921,7 +931,10 @@ export default function OrderDetailScreen() {
                     >
                       <ListGroup.ItemPrefix>
                         <SymbolView
-                          name="exclamationmark.bubble"
+                          name={{
+                            ios: "exclamationmark.bubble",
+                            android: "feedback",
+                          }}
                           size={20}
                           tintColor={mutedColor}
                         />

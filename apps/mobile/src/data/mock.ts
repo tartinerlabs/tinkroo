@@ -1,6 +1,5 @@
 import type {
   Colour,
-  Material,
   Order,
   Owner,
   RatingTag,
@@ -35,17 +34,6 @@ export const materials = [
   { id: "PETG", label: "PETG", hint: "Tougher, handles heat" },
 ] as const;
 
-/** How many makers near the customer stock each colour, per material. */
-export const stock: Record<string, Partial<Record<Material, number>>> = {
-  white: { PLA: 6, PETG: 4 },
-  charcoal: { PLA: 5, PETG: 3 },
-  grey: { PLA: 4, PETG: 2 },
-  sand: { PLA: 3, PETG: 1 },
-  blue: { PLA: 2, PETG: 1 },
-};
-
-const fits = { ok: true, message: "Fits makers near you" };
-
 export const savedModels: SavedModel[] = [
   {
     id: "organiser",
@@ -55,7 +43,6 @@ export const savedModels: SavedModel[] = [
     parts: 3,
     size: "118 × 64 × 40 mm",
     hex: "#3a3d45",
-    fit: fits,
     isNew: true,
     grams: 46,
     minutes: 200,
@@ -68,7 +55,6 @@ export const savedModels: SavedModel[] = [
     parts: 1,
     size: "180 × 156 × 90 mm",
     hex: "#d8c3a0",
-    fit: fits,
     grams: 88,
     minutes: 280,
   },
@@ -80,7 +66,6 @@ export const savedModels: SavedModel[] = [
     parts: 1,
     size: "40 × 12 × 18 mm",
     hex: "#3a3d45",
-    fit: fits,
     grams: 6,
     minutes: 25,
   },
@@ -107,7 +92,6 @@ export const savedModels: SavedModel[] = [
     parts: 2,
     size: "120 × 120 × 110 mm",
     hex: "#f4f4f1",
-    fit: fits,
     grams: 95,
     minutes: 330,
   },
@@ -123,7 +107,6 @@ const orderedModels: SavedModel[] = [
     parts: 1,
     size: "70 × 40 × 55 mm",
     hex: "#9a9ea8",
-    fit: fits,
     grams: 32,
     minutes: 110,
   },
@@ -135,7 +118,6 @@ const orderedModels: SavedModel[] = [
     parts: 1,
     size: "28 × 28 × 40 mm",
     hex: "#9a9ea8",
-    fit: fits,
     grams: 9,
     minutes: 45,
   },
@@ -147,7 +129,6 @@ const orderedModels: SavedModel[] = [
     parts: 2,
     size: "60 × 60 × 120 mm",
     hex: "#2f4a8a",
-    fit: fits,
     grams: 28,
     minutes: 110,
   },

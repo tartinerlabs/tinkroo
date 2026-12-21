@@ -90,7 +90,11 @@ export default function NotificationsScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name={list.isError ? "wifi.exclamationmark" : "bell"}
+                name={
+                  list.isError
+                    ? { ios: "wifi.exclamationmark", android: "wifi_off" }
+                    : { ios: "bell", android: "notifications" }
+                }
                 size={26}
                 tintColor={muted}
               />

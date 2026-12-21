@@ -397,7 +397,11 @@ export default function HomeScreen() {
             onPress={() => switchMode("maker")}
           >
             <ListGroup.ItemPrefix>
-              <SymbolView name="printer" size={22} tintColor={ink} />
+              <SymbolView
+                name={{ ios: "printer", android: "print" }}
+                size={22}
+                tintColor={ink}
+              />
             </ListGroup.ItemPrefix>
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle>

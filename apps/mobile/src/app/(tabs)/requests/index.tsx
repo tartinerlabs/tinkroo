@@ -171,7 +171,7 @@ export default function RequestsScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name="wifi.exclamationmark"
+                name={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
                 size={26}
                 tintColor={muted}
               />
@@ -220,7 +220,9 @@ export default function RequestsScreen() {
           <ListGroup.ItemPrefix>
             <SymbolView
               name={
-                acceptingJobs ? "checkmark.circle.fill" : "pause.circle.fill"
+                acceptingJobs
+                  ? { ios: "checkmark.circle.fill", android: "check_circle" }
+                  : { ios: "pause.circle.fill", android: "pause_circle" }
               }
               size={22}
               tintColor={acceptingJobs ? success : muted}
@@ -249,7 +251,11 @@ export default function RequestsScreen() {
             <EmptyState.Header>
               <EmptyState.Media variant="icon">
                 <SymbolView
-                  name={acceptingJobs ? "tray" : "pause.circle"}
+                  name={
+                    acceptingJobs
+                      ? { ios: "tray", android: "inbox" }
+                      : { ios: "pause.circle", android: "pause_circle" }
+                  }
                   size={26}
                   tintColor={muted}
                 />

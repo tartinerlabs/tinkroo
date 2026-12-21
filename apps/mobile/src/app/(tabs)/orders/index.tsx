@@ -51,7 +51,11 @@ function UnreadBadge({ count }: { count: number }) {
       accessibilityLabel={unreadLabel(count)}
       className="flex-row items-center gap-1"
     >
-      <SymbolView name="bubble.left" size={14} tintColor={mutedColor} />
+      <SymbolView
+        name={{ ios: "bubble.left", android: "chat_bubble" }}
+        size={14}
+        tintColor={mutedColor}
+      />
       <Badge size="sm" color="danger">
         <Badge.Label>{count}</Badge.Label>
       </Badge>
@@ -164,7 +168,11 @@ export default function OrdersScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name={loggedOut ? "person.crop.circle" : "wifi.exclamationmark"}
+                name={
+                  loggedOut
+                    ? { ios: "person.crop.circle", android: "account_circle" }
+                    : { ios: "wifi.exclamationmark", android: "wifi_off" }
+                }
                 size={26}
                 tintColor={mutedColor}
               />
@@ -204,7 +212,11 @@ export default function OrdersScreen() {
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
-              <SymbolView name="shippingbox" size={26} tintColor={mutedColor} />
+              <SymbolView
+                name={{ ios: "shippingbox", android: "package_2" }}
+                size={26}
+                tintColor={mutedColor}
+              />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
               No orders yet

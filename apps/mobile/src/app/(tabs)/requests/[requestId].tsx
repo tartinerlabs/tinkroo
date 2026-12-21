@@ -99,7 +99,11 @@ export default function RequestScreen() {
             <EmptyState.Header>
               <EmptyState.Media variant="icon">
                 <SymbolView
-                  name={query.isError ? "wifi.exclamationmark" : "tray"}
+                  name={
+                    query.isError
+                      ? { ios: "wifi.exclamationmark", android: "wifi_off" }
+                      : { ios: "tray", android: "inbox" }
+                  }
                   size={26}
                   tintColor={muted}
                 />
@@ -142,9 +146,9 @@ export default function RequestScreen() {
     success: "text-success",
   };
   const toneSymbol = {
-    danger: "xmark.circle.fill",
-    warning: "exclamationmark.triangle.fill",
-    success: "checkmark.circle.fill",
+    danger: { ios: "xmark.circle.fill", android: "cancel" },
+    warning: { ios: "exclamationmark.triangle.fill", android: "warning" },
+    success: { ios: "checkmark.circle.fill", android: "check_circle" },
   } as const;
   const toneColor: Record<string, string> = { danger, warning, success };
 
@@ -391,7 +395,7 @@ export default function RequestScreen() {
         {open && linked > 0 ? (
           <View className="flex-row gap-2 px-1">
             <SymbolView
-              name="exclamationmark.triangle"
+              name={{ ios: "exclamationmark.triangle", android: "warning" }}
               size={18}
               tintColor={warning}
             />

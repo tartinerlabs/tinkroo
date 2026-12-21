@@ -75,7 +75,11 @@ export default function RescheduleScreen() {
         <EmptyState>
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
-              <SymbolView name="calendar" size={26} tintColor={muted} />
+              <SymbolView
+                name={{ ios: "calendar", android: "calendar_month" }}
+                size={26}
+                tintColor={muted}
+              />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
               No pickup for this order

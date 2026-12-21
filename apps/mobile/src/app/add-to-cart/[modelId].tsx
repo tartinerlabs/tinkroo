@@ -12,7 +12,7 @@ import {
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
-import { colours, formatMinutes, materials, stock } from "@mobile/data/mock";
+import { colours, formatMinutes, materials } from "@mobile/data/mock";
 import { useCart, useSaved } from "@mobile/data/store";
 import type { Material } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
@@ -101,7 +101,6 @@ export default function AddToCartScreen() {
   }
 
   const colour = colours.find((c) => c.id === colourId) ?? colours[0];
-  const makersInStock = stock[colour.id]?.[material] ?? 0;
   const materialHint = materials.find((m) => m.id === material)?.hint;
   /** Gives the small text buttons a 44pt tap target. */
   const tapTarget =
@@ -238,8 +237,7 @@ export default function AddToCartScreen() {
             ))}
           </RadioGroup>
           <Typography.Paragraph type="body-sm" color="muted">
-            {makersInStock} {makersInStock === 1 ? "maker" : "makers"} near you
-            stock {material} {colour.name}
+            Makers near you confirm they have it when you send your request.
           </Typography.Paragraph>
         </View>
 

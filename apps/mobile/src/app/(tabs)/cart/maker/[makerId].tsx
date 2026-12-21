@@ -62,7 +62,7 @@ export default function MakerProfileScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name="person.crop.circle"
+                name={{ ios: "person.crop.circle", android: "account_circle" }}
                 size={26}
                 tintColor={muted}
               />

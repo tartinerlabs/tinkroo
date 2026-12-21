@@ -59,6 +59,59 @@
 }
 
 /*
+ * Dark, as in the app: dark stone neutrals, orange lightened to #fb923c for
+ * links, and deep orange primary buttons. next-themes sets the .dark class
+ * from the device's setting; marketing, terms and privacy stay light.
+ */
+.dark,
+[data-theme="dark"] {
+  --background: #0c0a09;
+  --foreground: #fafaf9;
+  --surface: #1c1917;
+  --surface-secondary: #292524;
+  --overlay: #1c1917;
+  --muted: #a8a29e;
+  --default: #292524;
+  --default-foreground: #fafaf9;
+  --border: #292524;
+  --separator: #292524;
+  --link: #fb923c;
+
+  --field-background: #1c1917;
+  --field-foreground: #fafaf9;
+  --field-placeholder: #a8a29e;
+  --field-border: #78716c;
+
+  --accent: #c2410c;
+  --accent-foreground: #ffffff;
+  --focus: #fb923c;
+
+  --success: #4ade80;
+  --success-foreground: #052e16;
+  --danger: #f87171;
+  --danger-foreground: #1c1917;
+
+  --accent-soft: #292524;
+  --accent-soft-foreground: #fafaf9;
+  --success-soft: #052e16;
+  --success-soft-foreground: #4ade80;
+  --default-soft: #292524;
+  --default-soft-foreground: #d6d3d1;
+
+  --warning: #facc15;
+  --warning-foreground: #1c1917;
+  --warning-soft: #422006;
+  --warning-soft-foreground: #facc15;
+
+  --printing-soft: #431407;
+  --printing-soft-foreground: #fdba74;
+
+  --surface-shadow: 0 0 0 1px #292524;
+  --overlay-shadow: 0 24px 48px rgb(0 0 0 / 0.5);
+  --backdrop: rgb(0 0 0 / 0.6);
+}
+
+/*
  * Marketing motion. On load: hero words and pieces (--d staggers them).
  * On scroll (view timelines): sections, previews, pops (--i staggers a row),
  * highlights, rolling digits and parallax. Loops: tile bob, the order status

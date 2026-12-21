@@ -1,5 +1,6 @@
 import { AppShell } from "@web/components/app-shell";
 import { NotificationsBell } from "@web/components/notifications-bell";
+import { DeviceTheme } from "@web/components/providers";
 import {
   getCurrentUser,
   getCustomerItems,
@@ -15,25 +16,27 @@ export default function CustomerLayout({
   // Logged out, Saved and the cart stay in this browser until login.
   const user = getCurrentUser();
   return (
-    <CustomerStoreProvider
-      items={user.then((u) => (u ? getCustomerItems() : null))}
-    >
-      <AppShell
-        side="customer"
-        user={user}
-        maker={user.then((u) =>
-          u ? getMakerState() : { isMaker: false, waiting: 0 },
-        )}
-        chips={{ "/dashboard/cart": <CartCount /> }}
-        headerEnd={
-          <Suspense fallback={<NotificationsBell.Fallback />}>
-            <Bell />
-          </Suspense>
-        }
+    <DeviceTheme>
+      <CustomerStoreProvider
+        items={user.then((u) => (u ? getCustomerItems() : null))}
       >
-        {children}
-      </AppShell>
-    </CustomerStoreProvider>
+        <AppShell
+          side="customer"
+          user={user}
+          maker={user.then((u) =>
+            u ? getMakerState() : { isMaker: false, waiting: 0 },
+          )}
+          chips={{ "/dashboard/cart": <CartCount /> }}
+          headerEnd={
+            <Suspense fallback={<NotificationsBell.Fallback />}>
+              <Bell />
+            </Suspense>
+          }
+        >
+          {children}
+        </AppShell>
+      </CustomerStoreProvider>
+    </DeviceTheme>
   );
 }
 

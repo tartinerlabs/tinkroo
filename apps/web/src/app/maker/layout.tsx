@@ -1,34 +1,37 @@
 import { AppShell } from "@web/components/app-shell";
 import { NotificationsBell } from "@web/components/notifications-bell";
+import { DeviceTheme } from "@web/components/providers";
 import { getCurrentUser, getOwnerNavCounts } from "@web/lib/data";
 import { Suspense } from "react";
 
 export default function MakerLayout({ children }: LayoutProps<"/maker">) {
   return (
-    <AppShell
-      side="owner"
-      user={getCurrentUser()}
-      maker={Promise.resolve({ isMaker: true, waiting: 0 })}
-      headerEnd={
-        <Suspense fallback={<NotificationsBell.Fallback />}>
-          <NotificationsBell />
-        </Suspense>
-      }
-      chips={{
-        "/maker/requests": (
-          <Suspense fallback={null}>
-            <NavCount which="requests" />
+    <DeviceTheme>
+      <AppShell
+        side="owner"
+        user={getCurrentUser()}
+        maker={Promise.resolve({ isMaker: true, waiting: 0 })}
+        headerEnd={
+          <Suspense fallback={<NotificationsBell.Fallback />}>
+            <NotificationsBell />
           </Suspense>
-        ),
-        "/maker/jobs": (
-          <Suspense fallback={null}>
-            <NavCount which="activeJobs" />
-          </Suspense>
-        ),
-      }}
-    >
-      {children}
-    </AppShell>
+        }
+        chips={{
+          "/maker/requests": (
+            <Suspense fallback={null}>
+              <NavCount which="requests" />
+            </Suspense>
+          ),
+          "/maker/jobs": (
+            <Suspense fallback={null}>
+              <NavCount which="activeJobs" />
+            </Suspense>
+          ),
+        }}
+      >
+        {children}
+      </AppShell>
+    </DeviceTheme>
   );
 }
 

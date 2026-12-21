@@ -1,5 +1,6 @@
 import { Link } from "@heroui/react";
 import brand from "@tinkroo/brand";
+import { DeviceTheme } from "@web/components/providers";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -67,29 +68,31 @@ const sections = [
 
 export default function TermsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-semibold text-3xl">Terms</h1>
-        <p className="text-sm text-muted">Last updated 13 December 2026</p>
-        <p className="text-muted">
-          These terms apply when you use {brand.name}, in the app or on the web.
-          Read them with our{" "}
-          <Link href="/privacy" className="text-link underline">
-            Privacy Policy
-          </Link>
-          .
-        </p>
-      </header>
-      {sections.map((s) => (
-        <section key={s.title} className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{s.title}</h2>
-          {s.body.map((p) => (
-            <p key={p} className="text-muted">
-              {p}
-            </p>
-          ))}
-        </section>
-      ))}
-    </main>
+    <DeviceTheme light>
+      <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 py-12">
+        <header className="flex flex-col gap-2">
+          <h1 className="font-semibold text-3xl">Terms</h1>
+          <p className="text-sm text-muted">Last updated 13 December 2026</p>
+          <p className="text-muted">
+            These terms apply when you use {brand.name}, in the app or on the
+            web. Read them with our{" "}
+            <Link href="/privacy" className="text-link underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </header>
+        {sections.map((s) => (
+          <section key={s.title} className="flex flex-col gap-2">
+            <h2 className="text-lg font-semibold">{s.title}</h2>
+            {s.body.map((p) => (
+              <p key={p} className="text-muted">
+                {p}
+              </p>
+            ))}
+          </section>
+        ))}
+      </main>
+    </DeviceTheme>
   );
 }

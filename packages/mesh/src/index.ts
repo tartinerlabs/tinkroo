@@ -3,6 +3,8 @@ import type { Mesh } from "./mesh";
 import { readObj } from "./obj";
 import { readStl } from "./stl";
 
+export type { Mesh };
+
 /** Something the Maker should look at. None of these stop an order. */
 export type ModelIssue = "gaps" | "tiny" | "huge";
 
@@ -17,6 +19,8 @@ export type ModelCheck =
       /** Separate pieces (not touching each other). */
       parts: number;
       issues: ModelIssue[];
+      /** The shape itself, for the 3D preview. */
+      mesh: Mesh;
     }
   | {
       ok: false;
@@ -131,5 +135,5 @@ export function checkModel(fileName: string, bytes: Uint8Array): ModelCheck {
   if (longest < 3) issues.push("tiny");
   if (longest > 1000) issues.push("huge");
 
-  return { ok: true, sizeMm, parts: boxes.size, issues };
+  return { ok: true, sizeMm, parts: boxes.size, issues, mesh };
 }

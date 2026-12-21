@@ -22,10 +22,20 @@ import {
 import { formatBytes } from "@web/lib/format";
 import { linkedModel, parseModelLink } from "@web/lib/model-link";
 import { FileUp } from "lucide-react";
+import dynamic from "next/dynamic";
 import { type FormEvent, useRef, useState, useTransition } from "react";
 import { MAX_NAME, useCustomerStore } from "../../components/customer-store";
 
 const FILE_TYPES = ".stl,.3mf,.obj,.step,.stp";
+
+/** Colour of models uploaded from a file, until a filament is picked. */
+const FILE_HEX = "#e7e5e4";
+
+/** three.js needs the browser, so the preview loads only when shown. */
+const ModelViewer = dynamic(() => import("./model-viewer"), {
+  ssr: false,
+  loading: () => <Spinner color="current" size="sm" />,
+});
 
 /** "cable-clip_v3.stl" -> "Cable clip v3" */
 const nameFromFile = (file: string) => {
@@ -110,7 +120,7 @@ export function AddModelModal({
         id: `file-${Date.now()}`,
         name,
         source: file.name,
-        hex: "#e7e5e4",
+        hex: FILE_HEX,
         fileCount: 1,
         sizeMm: check?.ok ? check.sizeMm : undefined,
       }),
@@ -242,8 +252,15 @@ export function AddModelModal({
                     </p>
                   ) : check?.ok ? (
                     <>
+                      <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl bg-surface-secondary">
+                        <ModelViewer
+                          mesh={check.mesh}
+                          hex={FILE_HEX}
+                          label={fileName || file?.name || "your model"}
+                        />
+                      </div>
                       <p className="text-sm text-muted tabular-nums">
-                        {formatSize(check.sizeMm)}
+                        Drag to turn · {formatSize(check.sizeMm)}
                         {check.parts > 1 ? ` · ${check.parts} parts` : ""}
                       </p>
                       {check.issues.length > 0 ? (

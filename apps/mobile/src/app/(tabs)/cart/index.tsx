@@ -10,16 +10,23 @@ import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { colours } from "@mobile/data/mock";
 import { useCart, useProfile } from "@mobile/data/store";
+import { authClient } from "@mobile/lib/auth-client";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Card, Separator, Typography, useThemeColor } from "heroui-native";
 import { EmptyState, NumberStepper } from "heroui-native-pro";
+import { useEffect, useRef } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function CartScreen() {
   const { lines, remove, setQty } = useCart();
   const { profile, isLoaded: isProfileLoaded } = useProfile();
+  const { data: session, isPending: isSessionPending } =
+    authClient.useSession();
+  const loggedIn = !!session?.user;
+  // Set when Choose makers asked for a login, to carry on once it's done.
+  const isWaitingForLogin = useRef(false);
   const insets = useSafeAreaInsets();
   const [accent, link, muted, foreground] = useThemeColor([
     "accent",
@@ -28,6 +35,26 @@ export default function CartScreen() {
     "foreground",
   ]);
   const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
+
+  const chooseMakers = () =>
+    // The first time, ask where they'll collect before listing makers.
+    profile
+      ? router.push("/cart/choose-owners")
+      : router.push({ pathname: "/postal-code", params: { next: "choose" } });
+
+  // Runs after every render, so it sees the login as soon as it lands.
+  useEffect(() => {
+    if (!isWaitingForLogin.current || !loggedIn) return;
+    isWaitingForLogin.current = false;
+    chooseMakers();
+  });
+
+  // Sending to Makers needs an account; the cart itself doesn't.
+  const onChooseMakers = () => {
+    if (loggedIn) return chooseMakers();
+    isWaitingForLogin.current = true;
+    router.push({ pathname: "/login", params: { reason: "cart" } });
+  };
 
   // Each line carries its model, so it stays even if removed from Saved.
   const items = lines.map((line) => ({
@@ -228,16 +255,8 @@ export default function CartScreen() {
             <Button
               variant="filled"
               modifiers={largeButton}
-              disabled={!isProfileLoaded}
-              onPress={() =>
-                // The first time, ask where they'll collect before listing makers.
-                profile
-                  ? router.push("/cart/choose-owners")
-                  : router.push({
-                      pathname: "/postal-code",
-                      params: { next: "choose" },
-                    })
-              }
+              disabled={!isProfileLoaded || isSessionPending}
+              onPress={onChooseMakers}
             >
               <Text
                 style={{ width: "100%" }}

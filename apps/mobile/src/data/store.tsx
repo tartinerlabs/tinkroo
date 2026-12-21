@@ -437,7 +437,8 @@ export function useProfile() {
   return store;
 }
 
-// The cart needs an account: adding while logged out asks to log in first.
+// Logged out, the cart stays on this phone, like Saved, and is merged into
+// the account at login. Sending it to Makers needs the account.
 
 type CartStore = {
   lines: CartLine[];
@@ -461,28 +462,35 @@ export function CartProvider({ children }: { children: ReactNode }) {
     trpc.customer.merge.mutationOptions(),
   );
   const { userId, settle } = account;
-  // Lines added while the login was still finishing, sent once it has.
-  const [pending, setPending] = useState<CartLine[]>([]);
-  const isSending = useRef(false);
+  // Added while logged out, kept on this phone until login.
+  const [local, setLocal, isLocalLoaded] = usePersisted<CartLine[]>(
+    "cart-lines-v1",
+    [],
+  );
+  // Tried once per login, so a failed merge doesn't repeat on every render.
+  const mergedFor = useRef<string>(undefined);
 
+  // At login, the cart on this phone moves into the account.
   useEffect(() => {
-    if (!userId || pending.length === 0 || isSending.current) return;
-    isSending.current = true;
-    const sent = pending;
+    if (!userId || !isLocalLoaded || local.length === 0) return;
+    if (mergedFor.current === userId) return;
+    mergedFor.current = userId;
+    const sent = local;
     mergeAsync({ saved: [], cart: sent.map(toCustomerLine) })
-      .catch(() => undefined)
-      // Sent or not, these lines don't go again: a failed send would repeat.
-      .finally(() => {
-        isSending.current = false;
-        setPending((current) => current.filter((l) => !sent.includes(l)));
-        settle();
-      });
-  }, [userId, pending, mergeAsync, settle]);
+      .then((result) => {
+        // Kept on a failure, to try again at the next launch.
+        if (result.ok)
+          setLocal((current) => current.filter((l) => !sent.includes(l)));
+      })
+      .catch(() => {})
+      .finally(settle);
+  }, [userId, isLocalLoaded, local, mergeAsync, setLocal, settle]);
 
   const synced = account.items?.cart.map(toCartLine) ?? [];
+  // Until the merge finishes, lines from this phone still show.
   const lines = [
     ...synced,
-    ...pending.filter((p) => !synced.some((l) => l.modelId === p.modelId)),
+    ...local.filter((p) => !synced.some((l) => l.modelId === p.modelId)),
   ];
 
   const changeCart = (
@@ -493,7 +501,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     lines,
     upsert: (line) => {
       if (!account.loggedIn) {
-        setPending((current) => [
+        setLocal((current) => [
           ...current.filter((l) => l.modelId !== line.modelId),
           line,
         ]);
@@ -513,18 +521,28 @@ export function CartProvider({ children }: { children: ReactNode }) {
     },
     setQty: (modelId, qty) => {
       const quantity = Math.max(1, Math.min(20, qty));
+      if (!account.loggedIn) {
+        setLocal((current) =>
+          current.map((l) =>
+            l.modelId === modelId ? { ...l, qty: quantity } : l,
+          ),
+        );
+        return;
+      }
       changeCart((current) =>
         current.map((l) => (l.model.id === modelId ? { ...l, quantity } : l)),
       );
       setQuantity.mutate({ modelId, quantity }, { onSettled: account.settle });
     },
     remove: (modelId) => {
-      setPending((current) => current.filter((l) => l.modelId !== modelId));
+      setLocal((current) => current.filter((l) => l.modelId !== modelId));
+      if (!account.loggedIn) return;
       changeCart((current) => current.filter((l) => l.model.id !== modelId));
       removeLine.mutate({ modelId }, { onSettled: account.settle });
     },
     clear: () => {
-      setPending([]);
+      setLocal(() => []);
+      if (!account.loggedIn) return;
       changeCart(() => []);
       clearCart.mutate(undefined, { onSettled: account.settle });
     },

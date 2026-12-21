@@ -15,7 +15,6 @@ import { ModelTile } from "@mobile/components/model-tile";
 import { colours, formatMinutes, materials } from "@mobile/data/mock";
 import { useCart, useSaved } from "@mobile/data/store";
 import type { Material } from "@mobile/data/types";
-import { authClient } from "@mobile/lib/auth-client";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   ListGroup,
@@ -24,7 +23,7 @@ import {
   useThemeColor,
 } from "heroui-native";
 import { NumberStepper } from "heroui-native-pro";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Linking, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -33,12 +32,6 @@ export default function AddToCartScreen() {
   const insets = useSafeAreaInsets();
   const { lines, upsert } = useCart();
   const saved = useSaved();
-  const { data, isPending: isSessionPending } = authClient.useSession();
-  // Logged in only when the session carries a user; the client can return
-  // an object without one (e.g. when the API is unreachable).
-  const session = data?.user ? data : null;
-  // True once the login sheet is open for this add.
-  const pendingAdd = useRef(false);
 
   const existing = lines.find((l) => l.modelId === modelId);
   // A cart line keeps its own copy, so it can be edited after leaving Saved.
@@ -73,16 +66,6 @@ export default function AddToCartScreen() {
     });
   };
 
-  // Runs after every render, so it sees the session as soon as it changes.
-  useEffect(() => {
-    if (!pendingAdd.current || !session) return;
-    // Logged in with an add pending: add it, then show the cart.
-    pendingAdd.current = false;
-    addLine();
-    router.dismissAll();
-    router.navigate("/cart");
-  });
-
   const cancel = <CloseToolbar />;
 
   if (!model && !saved.isLoaded) {
@@ -108,14 +91,10 @@ export default function AddToCartScreen() {
       ? [frame({ minHeight: 44 }), contentShape(shapes.rectangle())]
       : [];
 
+  // No account needed: logged out, the cart stays on this phone.
   const addToCart = () => {
-    if (session) {
-      addLine();
-      router.back();
-    } else {
-      pendingAdd.current = true;
-      router.push({ pathname: "/login", params: { reason: "cart" } });
-    }
+    addLine();
+    router.back();
   };
 
   return (
@@ -320,10 +299,8 @@ export default function AddToCartScreen() {
           seedColor={accent}
           style={{ width: "100%" }}
         >
-          {/* Disabled until we know whether there's a session. */}
           <Button
             variant="filled"
-            disabled={isSessionPending}
             onPress={addToCart}
             modifiers={Platform.OS === "ios" ? [controlSize("large")] : []}
           >

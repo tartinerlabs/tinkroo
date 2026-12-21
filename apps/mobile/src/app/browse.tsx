@@ -1,4 +1,3 @@
-import { CloseToolbar } from "@mobile/components/header-actions";
 import { ModelTile } from "@mobile/components/model-tile";
 import {
   formatMinutes,
@@ -7,13 +6,8 @@ import {
   models,
 } from "@mobile/data/mock";
 import { useSaved } from "@mobile/data/store";
-import { Stack } from "expo-router";
-import {
-  PressableFeedback,
-  TagGroup,
-  Typography,
-  useToast,
-} from "heroui-native";
+import { router, Stack } from "expo-router";
+import { PressableFeedback, TagGroup, Typography } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 
@@ -28,7 +22,6 @@ const categories: ("All" | IdeaCategory)[] = [
  */
 export default function BrowseScreen() {
   const saved = useSaved();
-  const { toast } = useToast();
   const [category, setCategory] = useState<(typeof categories)[number]>("All");
   const [query, setQuery] = useState("");
   const { width } = useWindowDimensions();
@@ -47,19 +40,9 @@ export default function BrowseScreen() {
     rows.push(shown.slice(i, i + columns));
   }
 
-  const save = (model: (typeof models)[number]) => {
-    if (saved.has(model.id)) {
-      toast.show({ label: `${model.name} is already in Saved` });
-      return;
-    }
-    saved.add({ ...model, isNew: true });
-    toast.show({ label: `Saved ${model.name}` });
-  };
-
   return (
     <>
       <Stack.Screen options={{ headerLargeTitle: true }} />
-      <CloseToolbar label="Done" placement="right" tinted={false} />
       <Stack.SearchBar
         placeholder="Search ideas"
         onChangeText={(event) => setQuery(event.nativeEvent.text)}
@@ -105,10 +88,13 @@ export default function BrowseScreen() {
                     key={model.id}
                     accessibilityRole="button"
                     accessibilityLabel={`${model.name}, ${c}, about ${formatMinutes(model.minutes ?? 0)}`}
-                    accessibilityHint={
-                      isSaved ? "Already in Saved" : "Adds it to Saved"
+                    accessibilityHint="Opens the model"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/model/[modelId]",
+                        params: { modelId: model.id },
+                      })
                     }
-                    onPress={() => save(model)}
                     className="flex-1 gap-2"
                   >
                     <ModelTile

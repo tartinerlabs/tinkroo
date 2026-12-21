@@ -149,7 +149,14 @@ function RootLayout() {
                     <OrdersProvider>
                       <StatusBar style="auto" />
                       <PushNotifications />
-                      <Stack screenOptions={{ headerShadowVisible: false }}>
+                      <Stack
+                        screenOptions={{
+                          headerShadowVisible: false,
+                          // The tabs have no title to show, so back is a
+                          // chevron only.
+                          headerBackButtonDisplayMode: "minimal",
+                        }}
+                      >
                         <Stack.Screen
                           name="(tabs)"
                           options={{ headerShown: false }}
@@ -165,7 +172,7 @@ function RootLayout() {
                         />
                         <Stack.Screen
                           name="model/[modelId]"
-                          options={{ title: "", headerBackTitle: "Saved" }}
+                          options={{ title: "" }}
                         />
                         <Stack.Screen
                           name="add-model"
@@ -187,10 +194,9 @@ function RootLayout() {
                         />
                         <Stack.Screen
                           name="browse"
-                          options={{
-                            presentation: "modal",
-                            title: "Browse ideas",
-                          }}
+                          // A page, not a sheet, so models open on top of it
+                          // with a back button.
+                          options={{ title: "Browse ideas" }}
                         />
                         <Stack.Screen
                           name="upload-model"

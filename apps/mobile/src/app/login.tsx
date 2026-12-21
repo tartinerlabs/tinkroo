@@ -66,7 +66,7 @@ export default function LoginScreen() {
           </Typography.Heading>
           <Typography type="body-sm" color="muted">
             {isCart
-              ? "Your saved models come with you. Makers see your first name only after they accept."
+              ? "Your saved models and cart come with you. Makers see your first name only after they accept."
               : "Log in to order prints. Your saved models come with you."}
           </Typography>
         </View>

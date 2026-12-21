@@ -10,19 +10,14 @@ import { Platform } from "react-native";
 // Stack.Toolbar.View, which Android does render.
 
 /**
- * Leaves a sheet: a "Cancel", "Close" or "Done" text button on iOS. Android
- * keeps its own Up arrow.
+ * Leaves a sheet: a "Cancel" or "Close" text button on iOS. Android keeps its
+ * own Up arrow.
  */
 export function CloseToolbar({
   label = "Cancel",
-  placement = "left",
-  tinted = true,
   onPress = () => router.back(),
 }: {
-  label?: "Cancel" | "Close" | "Done";
-  placement?: "left" | "right";
-  /** iOS only: tint the label with the link colour. */
-  tinted?: boolean;
+  label?: "Cancel" | "Close";
   onPress?: () => void;
 }) {
   const link = useThemeColor("link");
@@ -30,11 +25,8 @@ export function CloseToolbar({
   // system back closes them, so there is nothing to add.
   if (Platform.OS === "android") return null;
   return (
-    <Stack.Toolbar placement={placement}>
-      <Stack.Toolbar.Button
-        tintColor={tinted ? link : undefined}
-        onPress={onPress}
-      >
+    <Stack.Toolbar placement="left">
+      <Stack.Toolbar.Button tintColor={link} onPress={onPress}>
         {label}
       </Stack.Toolbar.Button>
     </Stack.Toolbar>

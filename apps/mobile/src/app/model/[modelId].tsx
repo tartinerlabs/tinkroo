@@ -93,6 +93,12 @@ export default function ModelDetailScreen() {
       model.name,
     );
 
+  // Ideas open here unsaved; saving is the customer's choice.
+  const save = () => {
+    saved.add({ ...model, isNew: true });
+    toast.show({ label: `Saved ${model.name}` });
+  };
+
   // No confirm: the toast offers Undo instead, as on the Saved grid.
   const remove = () => {
     const index = saved.models.findIndex((m) => m.id === model.id);
@@ -305,7 +311,7 @@ export default function ModelDetailScreen() {
         className="w-full border-t border-border bg-background px-4 pt-4"
         style={{ paddingBottom: insets.bottom + 16 }}
       >
-        <View className="w-full max-w-2xl self-center">
+        <View className="w-full max-w-2xl self-center gap-2">
           <Host
             matchContents={{ vertical: true }}
             seedColor={accent}
@@ -317,6 +323,19 @@ export default function ModelDetailScreen() {
               </Text>
             </Button>
           </Host>
+          {isSaved ? null : (
+            <Host
+              matchContents={{ vertical: true }}
+              seedColor={accent}
+              style={{ width: "100%" }}
+            >
+              <Button variant="outlined" onPress={save} modifiers={largeButton}>
+                <Text style={{ width: "100%" }} modifiers={fullWidth}>
+                  Save for later
+                </Text>
+              </Button>
+            </Host>
+          )}
         </View>
       </View>
     </View>

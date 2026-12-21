@@ -247,35 +247,7 @@ function useWays(): Way[] {
   ];
 }
 
-/** Three tiles in a row, for people who have used the app before. */
-function WayTiles({ ways }: { ways: Way[] }) {
-  const foreground = useThemeColor("foreground");
-  return (
-    <View className="flex-row gap-2">
-      {ways.map((way) => (
-        <PressableFeedback
-          key={way.title}
-          accessibilityRole="button"
-          accessibilityLabel={`${way.title}. ${way.description}.`}
-          onPress={way.onPress}
-          className="h-22 flex-1 items-center justify-center gap-2 rounded-2xl bg-default"
-        >
-          <SymbolView
-            name={way.icon}
-            size={24}
-            tintColor={foreground}
-            accessible={false}
-          />
-          <Typography type="body-sm" weight="semibold">
-            {way.title}
-          </Typography>
-        </PressableFeedback>
-      ))}
-    </View>
-  );
-}
-
-/** The same three ways as a list with descriptions, for a first launch. */
+/** The three ways to add a model, as a list with descriptions. */
 function WayList({ ways }: { ways: Way[] }) {
   const foreground = useThemeColor("foreground");
   return (
@@ -345,7 +317,6 @@ export default function HomeScreen() {
   const saved = useSaved();
   const { orders } = useOrders();
   const ways = useWays();
-  const { toast } = useToast();
   const { width } = useWindowDimensions();
   const ink = useThemeColor("foreground");
 
@@ -360,26 +331,19 @@ export default function HomeScreen() {
   const needsYou = ordersNeedingYou(orders ?? []).map(orderItem);
   const [lead, ...rest] = needsYou;
 
-  const firstLaunch =
-    saved.isLoaded && saved.models.length === 0 && needsYou.length === 0;
-
   // Two ideas per row on phones, more on wider windows.
   const columns = width >= 1024 ? 4 : width >= 700 ? 3 : 2;
+  const tileWidth = (Math.min(width, 1024) - 32 - (columns - 1) * 8) / columns;
+  // One row of Saved, at the ideas' size; See all opens the rest.
+  const shownSaved = saved.models.slice(0, columns);
+  const openModel = (modelId: string) =>
+    router.push({ pathname: "/model/[modelId]", params: { modelId } });
   const starterIdeas = ideas
     .flatMap((idea) => {
       const model = models.find((m) => m.id === idea.modelId);
       return model ? [{ ...idea, model }] : [];
     })
     .slice(0, columns * 2);
-
-  const saveIdea = (model: (typeof models)[number]) => {
-    if (saved.has(model.id)) {
-      toast.show({ label: `${model.name} is already in Saved` });
-      return;
-    }
-    saved.add({ ...model, isNew: true });
-    toast.show({ label: `Saved ${model.name}` });
-  };
 
   return (
     <ScrollView
@@ -416,121 +380,99 @@ export default function HomeScreen() {
         </ListGroup>
       ) : null}
 
-      {firstLaunch ? (
-        <>
-          <View className="gap-2 px-1">
-            <Typography type="h3" weight="bold" accessibilityRole="header">
-              Get it 3D printed by a Maker near you
-            </Typography>
-            <Typography color="muted">
-              Add a model you like, choose a Maker nearby, and collect it.
-            </Typography>
-          </View>
+      {lead ? (
+        <View className="gap-2">
+          <SectionHeader title="Needs you" />
+          <LeadCard item={lead} />
+          {rest.length > 0 ? <NeedsYouRows items={rest} /> : null}
+        </View>
+      ) : null}
 
-          <WayList ways={ways} />
-
-          <View className="gap-2">
-            <SectionHeader
-              title="Ideas to start with"
-              more={{ label: "Browse all", href: "/browse" }}
-            />
-            <View className="flex-row flex-wrap gap-x-2 gap-y-6">
-              {starterIdeas.map(({ model, category }) => (
-                <PressableFeedback
-                  key={model.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${model.name}. ${category}.`}
-                  accessibilityHint="Adds it to Saved"
-                  onPress={() => saveIdea(model)}
-                  className="gap-2 rounded-2xl"
-                  style={{
-                    width:
-                      (Math.min(width, 1024) - 32 - (columns - 1) * 8) /
-                      columns,
-                  }}
-                >
-                  <ModelTile image={model.image} hex={model.hex} size="fill" />
-                  <View className="gap-0.5 px-0.5">
-                    <Typography type="body-sm" weight="semibold">
-                      {model.name}
-                    </Typography>
-                    <Typography type="body-xs" color="muted">
-                      {category}
-                    </Typography>
-                  </View>
-                </PressableFeedback>
-              ))}
-            </View>
-          </View>
-        </>
-      ) : (
-        <>
-          {lead ? (
-            <View className="gap-2">
-              <SectionHeader title="Needs you" />
-              <LeadCard item={lead} />
-              {rest.length > 0 ? <NeedsYouRows items={rest} /> : null}
-            </View>
-          ) : null}
-
-          <View className="gap-2">
-            <SectionHeader title="Print something" />
-            <WayTiles ways={ways} />
-          </View>
-
-          {saved.models.length > 0 ? (
-            <View className="gap-2">
-              <SectionHeader
-                title="Saved"
-                more={{
-                  label: `See all ${saved.models.length}`,
-                  href: "/home/saved",
-                  accessibilityLabel: `See all ${saved.models.length} saved models`,
-                }}
-              />
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                className="-mx-4"
-                contentContainerClassName="gap-2 px-4"
+      {shownSaved.length > 0 ? (
+        <View className="gap-2">
+          <SectionHeader
+            title="Saved"
+            more={
+              saved.models.length > shownSaved.length
+                ? {
+                    label: `See all ${saved.models.length}`,
+                    href: "/home/saved",
+                    accessibilityLabel: `See all ${saved.models.length} saved models`,
+                  }
+                : undefined
+            }
+          />
+          <View className="flex-row gap-x-2">
+            {shownSaved.map((model) => (
+              <PressableFeedback
+                key={model.id}
+                accessibilityRole="button"
+                accessibilityLabel={model.name}
+                accessibilityHint="Opens the model"
+                onPress={() => openModel(model.id)}
+                className="gap-2 rounded-2xl"
+                style={{ width: tileWidth }}
               >
-                {saved.models.map((model) => (
-                  <Link
-                    key={model.id}
-                    href={{
-                      pathname: "/model/[modelId]",
-                      params: { modelId: model.id },
-                    }}
-                    asChild
-                  >
-                    <PressableFeedback
-                      accessibilityRole="button"
-                      accessibilityLabel={model.name}
-                      accessibilityHint="Shows the model's details"
-                      className="w-26 gap-2 rounded-2xl"
-                    >
-                      <ModelTile
-                        image={model.image}
-                        hex={model.hex}
-                        size="fill"
-                        kind={model.url ? "link" : "file"}
-                      />
-                      <Typography
-                        type="body-sm"
-                        weight="semibold"
-                        numberOfLines={2}
-                        className="px-0.5"
-                      >
-                        {model.name}
-                      </Typography>
-                    </PressableFeedback>
-                  </Link>
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
-        </>
-      )}
+                <ModelTile
+                  image={model.image}
+                  hex={model.hex}
+                  size="fill"
+                  kind={model.url ? "link" : "file"}
+                />
+                <Typography
+                  type="body-sm"
+                  weight="semibold"
+                  numberOfLines={2}
+                  className="px-0.5"
+                >
+                  {model.name}
+                </Typography>
+              </PressableFeedback>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      <View className="gap-2 px-1">
+        <Typography type="h3" weight="bold" accessibilityRole="header">
+          Get it 3D printed by a Maker near you
+        </Typography>
+        <Typography color="muted">
+          Add a model you like, choose a Maker nearby, and collect it.
+        </Typography>
+      </View>
+
+      <WayList ways={ways} />
+
+      <View className="gap-2">
+        <SectionHeader
+          title="Ideas to start with"
+          more={{ label: "Browse all", href: "/browse" }}
+        />
+        <View className="flex-row flex-wrap gap-x-2 gap-y-6">
+          {starterIdeas.map(({ model, category }) => (
+            <PressableFeedback
+              key={model.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${model.name}. ${category}.`}
+              accessibilityHint="Opens the model"
+              onPress={() => openModel(model.id)}
+              className="gap-2 rounded-2xl"
+              style={{ width: tileWidth }}
+            >
+              <ModelTile image={model.image} hex={model.hex} size="fill" />
+              <View className="gap-0.5 px-0.5">
+                <Typography type="body-sm" weight="semibold">
+                  {model.name}
+                </Typography>
+                <Typography type="body-xs" color="muted">
+                  {category}
+                </Typography>
+              </View>
+            </PressableFeedback>
+          ))}
+        </View>
+      </View>
     </ScrollView>
   );
 }

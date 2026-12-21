@@ -20,7 +20,7 @@ import {
 import { serializeLogin } from "@web/app/login/search-params";
 import type { Colour, Material } from "@web/lib/data/types";
 import { formatMinutes } from "@web/lib/format";
-import { ShoppingCart } from "lucide-react";
+import { Plus, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { AddToCartModal } from "../../components/add-to-cart-modal";
@@ -30,6 +30,7 @@ import {
   useCustomerStore,
 } from "../../components/customer-store";
 import { ModelTile } from "../../components/model-tile";
+import { AddModelModal } from "../../saved/components/add-model-modal";
 
 /**
  * The cart: every line goes out as ONE request to the Makers the customer
@@ -43,6 +44,7 @@ export function CartView({
   colours: Colour[];
 }) {
   const { isLoaded, loggedIn, cart } = useCustomerStore();
+  const [adding, setAdding] = useState(false);
 
   if (!isLoaded) {
     return (
@@ -63,17 +65,19 @@ export function CartView({
               </EmptyStateMedia>
               <EmptyStateTitle>Your cart is empty</EmptyStateTitle>
               <EmptyStateDescription>
-                Add models from Saved, each with its own material, colour and
-                quantity.
+                Paste a link or upload a model file to get started. One Maker
+                prints everything in your cart as one request.
               </EmptyStateDescription>
             </EmptyStateHeader>
             <EmptyStateContent>
-              <Link href="/dashboard/saved" className={buttonVariants()}>
-                Go to Saved
-              </Link>
+              <Button onPress={() => setAdding(true)}>
+                <Plus />
+                Add a model
+              </Button>
             </EmptyStateContent>
           </EmptyState>
         </Card>
+        <AddModelModal isOpen={adding} onOpenChange={setAdding} />
       </Shell>
     );
   }

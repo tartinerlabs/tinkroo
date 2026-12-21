@@ -93,42 +93,46 @@ export function MenuToolbar({
 }) {
   const [link, foreground] = useThemeColor(["link", "foreground"]);
   if (Platform.OS === "android") {
+    // A plain headerRight, not Stack.Toolbar: on Android the toolbar also
+    // fills the header's left side, which hides the back arrow and the title.
     return (
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.View>
-          <Menu>
-            <Menu.Trigger asChild>
-              <Button
-                isIconOnly
-                variant="ghost"
-                accessibilityLabel={accessibilityLabel}
-              >
-                <SymbolView
-                  name={{ ios: "ellipsis", android: "more_vert" }}
-                  size={24}
-                  tintColor={foreground}
-                />
-              </Button>
-            </Menu.Trigger>
-            <Menu.Portal>
-              <Menu.Overlay />
-              <Menu.Content presentation="popover" width={240}>
-                {items
-                  .filter((item) => !item.hidden)
-                  .map((item) => (
-                    <Menu.Item
-                      key={item.label}
-                      variant={item.destructive ? "danger" : "default"}
-                      onPress={item.onPress}
-                    >
-                      <Menu.ItemTitle>{item.label}</Menu.ItemTitle>
-                    </Menu.Item>
-                  ))}
-              </Menu.Content>
-            </Menu.Portal>
-          </Menu>
-        </Stack.Toolbar.View>
-      </Stack.Toolbar>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Menu>
+              <Menu.Trigger asChild>
+                <Button
+                  isIconOnly
+                  variant="ghost"
+                  accessibilityLabel={accessibilityLabel}
+                >
+                  <SymbolView
+                    name={{ ios: "ellipsis", android: "more_vert" }}
+                    size={24}
+                    tintColor={foreground}
+                  />
+                </Button>
+              </Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Overlay />
+                <Menu.Content presentation="popover" width={240}>
+                  {items
+                    .filter((item) => !item.hidden)
+                    .map((item) => (
+                      <Menu.Item
+                        key={item.label}
+                        variant={item.destructive ? "danger" : "default"}
+                        onPress={item.onPress}
+                      >
+                        <Menu.ItemTitle>{item.label}</Menu.ItemTitle>
+                      </Menu.Item>
+                    ))}
+                </Menu.Content>
+              </Menu.Portal>
+            </Menu>
+          ),
+        }}
+      />
     );
   }
   return (

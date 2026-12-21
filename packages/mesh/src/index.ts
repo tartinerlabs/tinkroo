@@ -36,9 +36,9 @@ const READERS: Record<string, (bytes: Uint8Array) => Mesh> = {
 
 /** Plain words for customers; the maker makes the final call. */
 export const ISSUE_MESSAGES: Record<ModelIssue, string> = {
-  gaps: "The file may have small gaps. Your maker will check it.",
-  tiny: "It looks very small. It may be saved in another unit. Your maker will check it.",
-  huge: "It looks very large. It may be saved in another unit. Your maker will check it.",
+  gaps: "The file may have small gaps. Your Maker will check it.",
+  tiny: "It looks very small. It may be saved in another unit. Your Maker will check it.",
+  huge: "It looks very large. It may be saved in another unit. Your Maker will check it.",
 };
 
 /** "118 × 64 × 40 mm" */

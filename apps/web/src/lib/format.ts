@@ -48,11 +48,12 @@ export function formatSgd(cents: number) {
   return `S$ ${(cents / 100).toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-/** "3 h 20 m" */
+/** "3 h 20 min", "7 h", "45 min" */
 export function formatMinutes(minutes: number) {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return h ? `${h} h ${String(m).padStart(2, "0")} m` : `${m} m`;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 }
 
 export const REPORT_LABEL: Record<ReportReason, string> = {

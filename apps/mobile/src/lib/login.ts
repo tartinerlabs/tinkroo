@@ -21,7 +21,9 @@ export function useGoogleLogin(onLoggedIn?: () => void) {
           callbackURL: "/home",
         });
         if (error) {
-          toast.show({ label: error.message ?? "Couldn't log in" });
+          // Server and Google messages can be technical: log them, show plain words.
+          if (__DEV__) console.warn("Login failed", error);
+          toast.show({ label: "Couldn't log in. Please try again." });
           return;
         }
         // Closing the Google browser also resolves without an error, so only
@@ -32,8 +34,12 @@ export function useGoogleLogin(onLoggedIn?: () => void) {
         // "Log in to see your orders"). Reset them so they fetch as this user.
         queryClient.resetQueries();
         onLoggedIn?.();
-      } catch {
-        toast.show({ label: "Couldn't log in" });
+      } catch (cause) {
+        // A throw means the request didn't reach the server.
+        if (__DEV__) console.warn("Login couldn't connect", cause);
+        toast.show({
+          label: "Couldn't connect. Check your internet and try again.",
+        });
       }
     });
 

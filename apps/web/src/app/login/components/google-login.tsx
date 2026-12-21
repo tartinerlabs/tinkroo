@@ -64,9 +64,18 @@ export function GoogleLogin() {
               // Failed Google logins come back here with ?error=<code>.
               errorCallbackURL: "/login",
             });
-            if (error) toast.danger(error.message ?? "Couldn't log in");
-          } catch {
-            toast.danger("Couldn't log in");
+            if (error) {
+              // Server and Google messages can be technical: log them,
+              // show plain words.
+              console.warn("Login failed", error);
+              toast.danger("Couldn't log in. Please try again.");
+            }
+          } catch (cause) {
+            // A throw means the request didn't reach the server.
+            console.warn("Login couldn't connect", cause);
+            toast.danger(
+              "Couldn't connect. Check your internet and try again.",
+            );
           }
         })
       }

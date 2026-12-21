@@ -355,7 +355,7 @@ function EndedCard({ job, chat }: { job: Job; chat: JobChat }) {
         <Card.Description>
           {cancelled
             ? "Stop printing. The order is closed and nothing is handed over."
-            : `${job.customer.firstName} is choosing new makers. You won't be asked for this order again.`}
+            : `${job.customer.firstName} is choosing new Makers. You won't be asked for this order again.`}
         </Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">

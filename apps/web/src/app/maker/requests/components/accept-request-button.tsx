@@ -370,7 +370,7 @@ export function AcceptRequestButton({
                   />
                   <span>
                     The customer sees your total and your note, then pays or
-                    chooses another maker. You start printing once they've paid.
+                    chooses another Maker. You start printing once they've paid.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">

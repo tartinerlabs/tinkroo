@@ -249,7 +249,7 @@ export function RequestDetail({
                 <>
                   <p className="text-sm text-default-soft-foreground">
                     You can't accept part of a request. If one model doesn't
-                    suit you, decline and the customer's other makers can still
+                    suit you, decline and the customer's other Makers can still
                     take it.
                     {r.fileCount > 0 &&
                       " You get the files from the customer after you accept."}
@@ -370,7 +370,7 @@ function Closed({ request: r }: { request: Request }) {
               "It's no longer open. Nothing changes for you.",
             ]
           : [
-              "Another maker accepted this first",
+              "Another Maker accepted this first",
               "It's no longer open. Nothing changes for you.",
             ];
   return (

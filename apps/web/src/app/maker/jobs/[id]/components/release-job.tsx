@@ -47,7 +47,7 @@ export function ReleaseJob({ jobId, models, firstName }: Props) {
       const result = await releaseJobAction(jobId, message);
       if (result.ok) {
         modal.close();
-        toast.success(`Released. ${firstName} is choosing another maker.`);
+        toast.success(`Released. ${firstName} is choosing another Maker.`);
       } else {
         setError(result.error);
       }
@@ -66,7 +66,7 @@ export function ReleaseJob({ jobId, models, firstName }: Props) {
               models,
             </>
           )}{" "}
-          to {firstName} to choose another maker. You can't release part of it.
+          to {firstName} to choose another Maker. You can't release part of it.
         </Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">
@@ -128,7 +128,7 @@ export function ReleaseJob({ jobId, models, firstName }: Props) {
             <Modal.Body className="flex flex-col gap-4">
               <p>
                 {firstName} sees your reason, "{message}", and chooses another
-                maker. You won't be asked for this order again, and the chat
+                Maker. You won't be asked for this order again, and the chat
                 turns read-only.
               </p>
               <div aria-live="polite">

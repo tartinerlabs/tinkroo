@@ -324,7 +324,7 @@ function Intro() {
       text: (
         <>
           Each request goes to up to{" "}
-          <span className="font-mono tabular-nums">3</span> makers and waits{" "}
+          <span className="font-mono tabular-nums">3</span> Makers and waits{" "}
           <span className="font-mono tabular-nums">24</span> hours. The first to
           accept gets it.
         </>
@@ -364,7 +364,7 @@ function Intro() {
       </ul>
       <p className="text-muted text-sm">
         You stay a customer too. Your Saved, Cart and Orders in the app don't
-        change, and you're never offered as a maker for your own requests.
+        change, and you're never offered as a Maker for your own requests.
       </p>
     </section>
   );

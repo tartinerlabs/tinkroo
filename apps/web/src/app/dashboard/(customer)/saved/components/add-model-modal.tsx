@@ -260,8 +260,8 @@ export function AddModelModal({
                   ) : check ? (
                     <p className="text-sm text-muted">
                       {check.reason === "unreadable"
-                        ? "We couldn't read this file. You can still save it, and your maker will check it."
-                        : "Your maker will check the size and fit."}
+                        ? "We couldn't read this file. You can still save it, and your Maker will check it."
+                        : "Your Maker will check the size and fit."}
                     </p>
                   ) : null}
                   {file ? (

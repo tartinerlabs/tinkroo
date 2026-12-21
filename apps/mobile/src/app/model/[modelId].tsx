@@ -27,7 +27,7 @@ const tapTarget =
     ? [frame({ minHeight: 44 }), contentShape(shapes.rectangle())]
     : [];
 
-export function ModelDetailScreen() {
+export default function ModelDetailScreen() {
   const { modelId } = useLocalSearchParams<{ modelId: string }>();
   const insets = useSafeAreaInsets();
   const { toast } = useToast();

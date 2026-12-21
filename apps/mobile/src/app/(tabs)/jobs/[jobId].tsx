@@ -39,7 +39,7 @@ import { useState, useTransition } from "react";
 import { Alert, View } from "react-native";
 
 /** One accepted order, from the Maker's side, as the web's job page. */
-export function JobScreen() {
+export default function JobScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   const trpc = useTRPC();
   const query = useQuery(trpc.maker.job.queryOptions({ id: jobId }));

@@ -228,7 +228,7 @@ const firstName = (name: string) => name.replace(/ \S+\.$/, "");
 const joinNames = (names: string[]) =>
   names.join(", ").replace(/, ([^,]*)$/, " and $1");
 
-export function ChooseOwnersScreen() {
+export default function ChooseOwnersScreen() {
   const { orderId, pick, picked, pickedAt } = useLocalSearchParams<{
     orderId?: string;
     /** Set by the maker profile sheet: the maker to pick or untick. */

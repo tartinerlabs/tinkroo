@@ -53,7 +53,7 @@ const notificationLabel = {
   undetermined: "Not set",
 } as const;
 
-export function ProfileScreen() {
+export default function ProfileScreen() {
   const { toast } = useToast();
   const background = useThemeColor("background");
   const accent = useThemeColor("accent");

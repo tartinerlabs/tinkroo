@@ -92,7 +92,7 @@ function photosNeeded({ profile }: MakerSetup) {
   return `Add a photo of each printer. Still needed: ${names}.`;
 }
 
-export function MakerSetupScreen() {
+export default function MakerSetupScreen() {
   const [accent, muted] = useThemeColor(["accent", "muted"]);
   const { data, isPending: isSessionPending } = authClient.useSession();
   // Logged in only when the session carries a user.

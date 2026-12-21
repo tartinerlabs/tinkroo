@@ -154,7 +154,7 @@ function RequestList({ requests }: { requests: Request[] }) {
   );
 }
 
-export function RequestsScreen() {
+export default function RequestsScreen() {
   const trpc = useTRPC();
   const router = useRouter();
   const muted = useThemeColor("muted");

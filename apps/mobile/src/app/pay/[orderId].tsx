@@ -19,7 +19,7 @@ import {
   useThemeColor,
 } from "heroui-native";
 import { useState } from "react";
-import { Platform, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const large = Platform.OS === "ios" ? [controlSize("large")] : [];
@@ -61,12 +61,50 @@ const plural = (count: number, word: string) =>
  */
 export default function PayScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
-  const { orders, startPayment, confirmPayment } = useOrders();
+  const { orders, isPending, error, refetch, startPayment, confirmPayment } =
+    useOrders();
   const insets = useSafeAreaInsets();
   const { toast } = useToast();
   const [accent, muted] = useThemeColor(["accent", "muted"]);
   const [paying, setPaying] = useState(false);
   const order = orders.find((o) => o.id === orderId);
+
+  if (!order && isPending) {
+    return (
+      <View
+        className="items-center bg-background px-6 pt-6"
+        style={{ paddingBottom: insets.bottom + 16 }}
+      >
+        <ActivityIndicator accessibilityLabel="Loading order" />
+      </View>
+    );
+  }
+
+  if (!order && error) {
+    return (
+      <View
+        className="gap-4 bg-background px-6 pt-6"
+        style={{ paddingBottom: insets.bottom + 16 }}
+      >
+        <View className="gap-2">
+          <Typography.Heading type="h3" accessibilityRole="header">
+            Couldn’t load this order
+          </Typography.Heading>
+          <Typography color="muted">
+            Check your connection and try again.
+          </Typography>
+        </View>
+        <Host matchContents seedColor={accent}>
+          <Button
+            variant="filled"
+            label="Try again"
+            onPress={refetch}
+            modifiers={large}
+          />
+        </Host>
+      </View>
+    );
+  }
 
   if (!order?.awaitingPayment || !order.total) {
     return (

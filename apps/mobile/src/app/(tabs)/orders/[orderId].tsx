@@ -286,16 +286,27 @@ export default function OrderDetailScreen() {
     !order.report &&
     ["accepted", "printing", "ready", "collected"].includes(order.status);
   const collect = () =>
-    confirmCollected(order.id)
-      .then(() => {
-        toast.show({ label: "Marked as collected" });
-        openRate();
-      })
-      .catch(() =>
-        toast.show({
-          label: "Couldn't mark the order as collected. Try again.",
-        }),
-      );
+    Alert.alert(
+      "Collected every piece?",
+      "Only confirm once you've checked every piece. Something wrong? Report a problem instead.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Yes, I have them",
+          onPress: () =>
+            confirmCollected(order.id)
+              .then(() => {
+                toast.show({ label: "Marked as collected" });
+                openRate();
+              })
+              .catch(() =>
+                toast.show({
+                  label: "Couldn't mark the order as collected. Try again.",
+                }),
+              ),
+        },
+      ],
+    );
 
   // Accepted with a price, not paid yet (PriceQuote board).
   const awaiting = order.awaitingPayment && !!order.price;
@@ -524,7 +535,7 @@ export default function OrderDetailScreen() {
                   Sent {order.sentAt}
                   {round > 1
                     ? order.releasedBy
-                      ? `, after ${order.releasedBy} released it`
+                      ? `, after ${order.releasedBy} couldn’t print it`
                       : ", after no one accepted your first request"
                     : ""}
                   . {order.candidates.length === 1 ? "They" : "Each of them"}{" "}
@@ -644,12 +655,14 @@ export default function OrderDetailScreen() {
           <Card>
             <Card.Body className="gap-4">
               <View className="gap-1">
-                <Card.Title>{order.releasedBy} released your order</Card.Title>
+                <Card.Title>
+                  {order.releasedBy} can’t print your order
+                </Card.Title>
                 <Card.Description>
-                  {order.releasedBy} couldn’t finish it and released the whole
-                  order on {order.releasedAt}. Your files and options haven’t
-                  changed. Choose up to {maxOwners} new Makers who can print{" "}
-                  {allModels} {plural(models, "model")}.
+                  {order.releasedBy} couldn’t finish it and handed the whole
+                  order back on {order.releasedAt}. Your files and options
+                  haven’t changed. Choose up to {maxOwners} new Makers who can
+                  print {allModels} {plural(models, "model")}.
                 </Card.Description>
               </View>
               {order.releaseReason ? (

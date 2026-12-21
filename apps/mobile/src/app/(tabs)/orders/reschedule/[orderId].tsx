@@ -8,7 +8,7 @@ import { SymbolView } from "expo-symbols";
 import { ListGroup, Separator, Typography, useThemeColor } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { Fragment, useState, useTransition } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -48,7 +48,13 @@ const nextDays = () =>
 
 export default function RescheduleScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
-  const { orders, sendMessage } = useOrders();
+  const {
+    orders,
+    isPending: ordersPending,
+    error,
+    refetch,
+    sendMessage,
+  } = useOrders();
   const { toast } = useToast();
   const insets = useSafeAreaInsets();
   const [accent, muted, link] = useThemeColor(["accent", "muted", "link"]);
@@ -59,6 +65,47 @@ export default function RescheduleScreen() {
 
   const order = orders.find((o) => o.id === orderId);
   const owner = order?.owner;
+
+  if (!order && ordersPending) {
+    return (
+      <View className="flex-1 items-center justify-center bg-background">
+        <ActivityIndicator accessibilityLabel="Loading order" />
+      </View>
+    );
+  }
+
+  if (!order && error) {
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        className="bg-background"
+        contentContainerClassName="w-full max-w-2xl self-center flex-grow justify-center p-4"
+      >
+        <EmptyState>
+          <EmptyState.Header>
+            <EmptyState.Media variant="icon">
+              <SymbolView
+                name={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
+                size={26}
+                tintColor={muted}
+              />
+            </EmptyState.Media>
+            <EmptyState.Title className="font-semibold">
+              Couldn’t load this order
+            </EmptyState.Title>
+            <EmptyState.Description>
+              Check your connection and try again.
+            </EmptyState.Description>
+          </EmptyState.Header>
+          <EmptyState.Content>
+            <Host matchContents seedColor={accent}>
+              <Button variant="filled" label="Try again" onPress={refetch} />
+            </Host>
+          </EmptyState.Content>
+        </EmptyState>
+      </ScrollView>
+    );
+  }
 
   if (!order || !owner) {
     return (

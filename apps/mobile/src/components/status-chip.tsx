@@ -24,7 +24,7 @@ export function StatusChip({
     <Chip
       size="sm"
       variant={status === "collected" ? "tertiary" : "soft"}
-      color={awaitingPayment ? "default" : colorFor[status]}
+      color={awaitingPayment ? "warning" : colorFor[status]}
     >
       <Chip.Label>
         {awaitingPayment ? "Waiting for your payment" : statusLabel[status]}

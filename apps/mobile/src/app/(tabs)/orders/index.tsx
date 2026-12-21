@@ -22,8 +22,15 @@ import { Platform, ScrollView, View } from "react-native";
 
 const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
 
-/** Orders waiting on the customer: collect, or choose makers again. */
-const needsYouStatuses: Order["status"][] = ["ready", "expired", "released"];
+/**
+ * Orders waiting on the customer, most urgent first, as on Home: pay, collect,
+ * or choose Makers again.
+ */
+const ordersNeedingYou = (orders: Order[]) => [
+  ...orders.filter((o) => o.awaitingPayment),
+  ...orders.filter((o) => !o.awaitingPayment && o.status === "ready"),
+  ...orders.filter((o) => o.status === "expired" || o.status === "released"),
+];
 const inProgressStatuses: Order["status"][] = [
   "requested",
   "accepted",
@@ -42,7 +49,9 @@ const leadLine = (order: Order) =>
 const rowLabel = (order: Order) =>
   [
     order.title,
-    statusLabel[order.status],
+    order.awaitingPayment
+      ? "Waiting for your payment"
+      : statusLabel[order.status],
     order.summary,
     order.unread ? unreadLabel(order.unread) : null,
   ]
@@ -294,9 +303,9 @@ export default function OrdersScreen() {
     );
   }
 
-  const needsYou = orders.filter((o) => needsYouStatuses.includes(o.status));
-  const inProgress = orders.filter((o) =>
-    inProgressStatuses.includes(o.status),
+  const needsYou = ordersNeedingYou(orders);
+  const inProgress = orders.filter(
+    (o) => !o.awaitingPayment && inProgressStatuses.includes(o.status),
   );
   const done = orders.filter((o) => o.status === "collected");
 

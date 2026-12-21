@@ -31,6 +31,7 @@ import {
 import { EmptyState } from "heroui-native-pro";
 import { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Keyboard,
   KeyboardAvoidingView,
@@ -55,7 +56,8 @@ const SEND_ICON = Icon.select({
 export default function OrderChatScreen() {
   const fieldStyle = useFieldStyle();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
-  const { orders, markRead, sendMessage } = useOrders();
+  const { orders, isPending, error, refetch, markRead, sendMessage } =
+    useOrders();
   const { toast } = useToast();
   const insets = useSafeAreaInsets();
   const accent = useThemeColor("accent");
@@ -122,6 +124,49 @@ export default function OrderChatScreen() {
       hide.remove();
     };
   }, []);
+
+  if (!order && isPending) {
+    return (
+      <View className="flex-1 items-center justify-center bg-background">
+        <Stack.Screen options={{ title: "Chat" }} />
+        <ActivityIndicator accessibilityLabel="Loading chat" />
+      </View>
+    );
+  }
+
+  if (!order && error) {
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        className="bg-background"
+        contentContainerClassName="w-full max-w-2xl self-center flex-grow justify-center p-4"
+      >
+        <Stack.Screen options={{ title: "Chat" }} />
+        <EmptyState>
+          <EmptyState.Header>
+            <EmptyState.Media variant="icon">
+              <SymbolView
+                name={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
+                size={26}
+                tintColor={muted}
+              />
+            </EmptyState.Media>
+            <EmptyState.Title className="font-semibold">
+              Couldn’t load this chat
+            </EmptyState.Title>
+            <EmptyState.Description>
+              Check your connection and try again.
+            </EmptyState.Description>
+          </EmptyState.Header>
+          <EmptyState.Content>
+            <Host matchContents seedColor={accent}>
+              <Button variant="filled" label="Try again" onPress={refetch} />
+            </Host>
+          </EmptyState.Content>
+        </EmptyState>
+      </ScrollView>
+    );
+  }
 
   if (!order || !owner || !chat) {
     return (
@@ -302,7 +347,16 @@ export default function OrderChatScreen() {
             </Typography>
             {` · ${status}`}
           </Typography.Paragraph>
-          {chat.state === "ending" ? (
+          {chat.state === "read_only" ? (
+            <Typography.Paragraph
+              type="body-xs"
+              color="muted"
+              align="center"
+              className="px-4"
+            >
+              This order is closed, so the chat is read-only.
+            </Typography.Paragraph>
+          ) : chat.state === "ending" ? (
             <Card>
               <Card.Body className="flex-row items-center gap-2">
                 <Typography.Paragraph type="body-sm" className="flex-1">
@@ -425,99 +479,103 @@ export default function OrderChatScreen() {
           })}
         </ScrollView>
 
-        <View
-          className="border-t border-border bg-background px-4 pt-2"
-          style={{ paddingBottom: (keyboardShown ? 0 : insets.bottom) + 8 }}
-        >
-          {photo ? (
-            <View className="w-full max-w-2xl self-center flex-row items-center gap-2 pb-2">
-              <View className="size-12 overflow-hidden rounded-xl bg-surface-secondary">
-                <Image
-                  source={photo}
-                  contentFit="cover"
-                  accessible={false}
-                  style={{ width: "100%", height: "100%" }}
-                />
+        {chat.state === "read_only" ? null : (
+          <View
+            className="border-t border-border bg-background px-4 pt-2"
+            style={{ paddingBottom: (keyboardShown ? 0 : insets.bottom) + 8 }}
+          >
+            {photo ? (
+              <View className="w-full max-w-2xl self-center flex-row items-center gap-2 pb-2">
+                <View className="size-12 overflow-hidden rounded-xl bg-surface-secondary">
+                  <Image
+                    source={photo}
+                    contentFit="cover"
+                    accessible={false}
+                    style={{ width: "100%", height: "100%" }}
+                  />
+                </View>
+                <Typography type="body-sm" className="flex-1">
+                  Photo added
+                </Typography>
+                <Host
+                  matchContents
+                  seedColor={muted}
+                  accessible
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove photo"
+                >
+                  <Button variant="text" onPress={() => setPhoto(undefined)}>
+                    <Text textStyle={{ color: muted }} modifiers={tapTarget}>
+                      Remove
+                    </Text>
+                  </Button>
+                </Host>
               </View>
-              <Typography type="body-sm" className="flex-1">
-                Photo added
-              </Typography>
+            ) : null}
+            <View className="w-full max-w-2xl self-center flex-row items-center gap-2">
+              <Host matchContents seedColor={accent}>
+                <Button
+                  variant="text"
+                  onPress={choosePhoto}
+                  modifiers={
+                    Platform.OS === "ios"
+                      ? [
+                          controlSize("large"),
+                          accessibilityLabel(
+                            photo ? "Change photo" : "Add a photo",
+                          ),
+                        ]
+                      : []
+                  }
+                >
+                  <Icon
+                    name={PHOTO_ICON}
+                    accessibilityLabel={photo ? "Change photo" : "Add a photo"}
+                  />
+                </Button>
+              </Host>
               <Host
-                matchContents
-                seedColor={muted}
-                accessible
-                accessibilityRole="button"
-                accessibilityLabel="Remove photo"
+                matchContents={{ vertical: true }}
+                seedColor={accent}
+                style={{ flex: 1 }}
               >
-                <Button variant="text" onPress={() => setPhoto(undefined)}>
-                  <Text textStyle={{ color: muted }} modifiers={tapTarget}>
-                    Remove
-                  </Text>
+                <TextInput
+                  value={draft}
+                  placeholder="Message"
+                  placeholderTextColor={fieldPlaceholder}
+                  accessibilityLabel={`Message ${ownerFirstName}`}
+                  returnKeyType="send"
+                  onChangeText={(text) => setHasDraft(text.trim().length > 0)}
+                  onSubmitEditing={send}
+                  style={fieldStyle}
+                  modifiers={
+                    Platform.OS === "ios"
+                      ? [textFieldStyle("roundedBorder")]
+                      : []
+                  }
+                />
+              </Host>
+              <Host matchContents seedColor={accent}>
+                <Button
+                  variant="filled"
+                  disabled={!canSend}
+                  onPress={send}
+                  modifiers={
+                    Platform.OS === "ios"
+                      ? [
+                          controlSize("large"),
+                          buttonBorderShape("circle"),
+                          accessibilityLabel("Send message"),
+                        ]
+                      : []
+                  }
+                >
+                  <Icon name={SEND_ICON} accessibilityLabel="Send message" />
                 </Button>
               </Host>
             </View>
-          ) : null}
-          <View className="w-full max-w-2xl self-center flex-row items-center gap-2">
-            <Host matchContents seedColor={accent}>
-              <Button
-                variant="text"
-                onPress={choosePhoto}
-                modifiers={
-                  Platform.OS === "ios"
-                    ? [
-                        controlSize("large"),
-                        accessibilityLabel(
-                          photo ? "Change photo" : "Add a photo",
-                        ),
-                      ]
-                    : []
-                }
-              >
-                <Icon
-                  name={PHOTO_ICON}
-                  accessibilityLabel={photo ? "Change photo" : "Add a photo"}
-                />
-              </Button>
-            </Host>
-            <Host
-              matchContents={{ vertical: true }}
-              seedColor={accent}
-              style={{ flex: 1 }}
-            >
-              <TextInput
-                value={draft}
-                placeholder="Message"
-                placeholderTextColor={fieldPlaceholder}
-                accessibilityLabel={`Message ${ownerFirstName}`}
-                returnKeyType="send"
-                onChangeText={(text) => setHasDraft(text.trim().length > 0)}
-                onSubmitEditing={send}
-                style={fieldStyle}
-                modifiers={
-                  Platform.OS === "ios" ? [textFieldStyle("roundedBorder")] : []
-                }
-              />
-            </Host>
-            <Host matchContents seedColor={accent}>
-              <Button
-                variant="filled"
-                disabled={!canSend}
-                onPress={send}
-                modifiers={
-                  Platform.OS === "ios"
-                    ? [
-                        controlSize("large"),
-                        buttonBorderShape("circle"),
-                        accessibilityLabel("Send message"),
-                      ]
-                    : []
-                }
-              >
-                <Icon name={SEND_ICON} accessibilityLabel="Send message" />
-              </Button>
-            </Host>
           </View>
-        </View>
+        )}
       </KeyboardAvoidingView>
     </View>
   );

@@ -310,8 +310,8 @@ export const ratingTags: { id: RatingTag; label: string }[] = [
 
 export const statusLabel: Record<Order["status"], string> = {
   requested: "Requested",
-  expired: "Expired",
-  released: "Released",
+  expired: "No Maker accepted",
+  released: "Choose another Maker",
   accepted: "Accepted",
   printing: "Printing",
   ready: "Ready to collect",

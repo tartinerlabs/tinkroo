@@ -17,13 +17,14 @@ import {
 } from "@mobile/components/maker-setup";
 import { sgd } from "@mobile/data/orders";
 import { authClient } from "@mobile/lib/auth-client";
+import { switchMode, useMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createURL } from "expo-linking";
 import { router, Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { openAuthSessionAsync, openBrowserAsync } from "expo-web-browser";
+import { openAuthSessionAsync } from "expo-web-browser";
 import { useThemeColor } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { useState, useTransition } from "react";
@@ -182,6 +183,7 @@ function Overview({ setup }: { setup: MakerSetup }) {
   // Shown at once; put back if saving fails.
   const [on, setOn] = useState(state.acceptingJobs);
   const [isPending, startTransition] = useTransition();
+  const mode = useMode();
   const { mutateAsync: setAcceptingJobs } = useMutation(
     trpc.maker.setAcceptingJobs.mutationOptions(),
   );
@@ -226,11 +228,6 @@ function Overview({ setup }: { setup: MakerSetup }) {
       ],
     );
   };
-
-  const openWeb = (path: string) =>
-    openBrowserAsync(`${process.env.EXPO_PUBLIC_API_URL}${path}`).catch(() =>
-      toast.show({ label: "Couldn't open the page" }),
-    );
 
   return (
     <>
@@ -328,25 +325,15 @@ function Overview({ setup }: { setup: MakerSetup }) {
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
 
-          {state.acceptingJobs ? (
+          {state.acceptingJobs && mode !== "maker" ? (
             <FieldGroup.Section>
-              <ListItem
-                onPress={() => openWeb("/maker/requests")}
-                trailing={
-                  <SymbolView
-                    name={{ ios: "arrow.up.right", android: "open_in_new" }}
-                    size={13}
-                    weight="semibold"
-                    tintColor={link}
-                  />
-                }
-              >
-                <Text textStyle={{ color: link }}>See requests on the web</Text>
+              <ListItem onPress={() => switchMode("maker")}>
+                <Text textStyle={{ color: link }}>Switch to Maker mode</Text>
               </ListItem>
               <FieldGroup.SectionFooter>
                 <Text>
-                  Requests, jobs and your Maker profile are on the web for now.
-                  You'll log in there with the same Google account.
+                  See the requests sent to you and the jobs you're printing.
+                  Switch back to shopping any time from your profile.
                 </Text>
               </FieldGroup.SectionFooter>
             </FieldGroup.Section>

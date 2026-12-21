@@ -818,6 +818,55 @@ export default function ChooseOwnersScreen() {
     </View>
   );
 
+  // Why no one can be picked, from the reasons the API gives each Maker.
+  const reasons = [...new Set(ineligible.map(({ reason }) => reason))];
+  const noMakers = (
+    <EmptyState>
+      <EmptyState.Header>
+        <EmptyState.Media variant="icon">
+          <SymbolView
+            name={{
+              ios: "person.crop.circle.badge.xmark",
+              android: "person_off",
+            }}
+            size={26}
+            tintColor={muted}
+          />
+        </EmptyState.Media>
+        <EmptyState.Title className="font-semibold">
+          {reasons.length > 0
+            ? "No Maker nearby can print all of it"
+            : "No Makers nearby right now"}
+        </EmptyState.Title>
+        <EmptyState.Description>
+          {reasons.length > 0
+            ? `${ineligible.length === 1 ? "The Maker" : `The ${ineligible.length} Makers`} near you can’t print everything:\n${reasons.map((reason) => `• ${reason}`).join("\n")}\n${order ? "Try another postal code to see other Makers." : "Change the material or colour in your cart, or try another postal code."}`
+            : "No Makers near you are taking requests right now. Try another postal code, or check back later."}
+        </EmptyState.Description>
+      </EmptyState.Header>
+      <EmptyState.Content className="items-center gap-2">
+        {order ? null : (
+          <Host matchContents seedColor={accent}>
+            <Button
+              variant="filled"
+              label="Edit cart"
+              onPress={() => router.dismissTo("/cart")}
+              modifiers={large}
+            />
+          </Host>
+        )}
+        <Host matchContents seedColor={order ? accent : link}>
+          <Button
+            variant={order ? "filled" : "text"}
+            label="Change postal code"
+            onPress={() => router.push("/postal-code")}
+            modifiers={order ? large : undefined}
+          />
+        </Host>
+      </EmptyState.Content>
+    </EmptyState>
+  );
+
   const map = hasMap ? (
     <View
       accessible
@@ -1053,8 +1102,9 @@ export default function ChooseOwnersScreen() {
               }}
             />
             <Typography type="body-sm" color="muted">
-              {order.status === "released" ? "Released" : "Expired"} · round{" "}
-              {(order.round ?? 1) + 1}
+              {order.status === "released"
+                ? `${order.releasedBy ?? "Your Maker"} can’t print it`
+                : "No Maker accepted"}
             </Typography>
             <Typography.Heading type="h4">Choose new Makers</Typography.Heading>
             <Typography.Paragraph color="muted">
@@ -1127,7 +1177,7 @@ export default function ChooseOwnersScreen() {
                     accessible={false}
                   />
                   <Typography type="body-sm" color="muted">
-                    {hiddenCount} {hiddenCount === 1 ? "maker" : "makers"} you
+                    {hiddenCount} {hiddenCount === 1 ? "Maker" : "Makers"} you
                     asked before {hiddenCount === 1 ? "is" : "are"} hidden
                   </Typography>
                 </View>
@@ -1146,55 +1196,58 @@ export default function ChooseOwnersScreen() {
               </Notice.Content>
             </Notice>
           ) : null}
-          <ListGroup
-            accessibilityLabel={`Makers who can print all ${pieces} items, ${isByPrice ? "lowest estimate first" : "nearest first"}`}
-          >
-            {eligibleOwners.map((owner, index) => {
-              const isSelected = chosen.includes(owner.id);
-              const isDisabled = !isSelected && isFull;
-              return (
+          {eligibleOwners.length === 0 ? noMakers : null}
+          {eligibleOwners.length > 0 || lockedOwners.length > 0 ? (
+            <ListGroup
+              accessibilityLabel={`Makers who can print all ${pieces} items, ${isByPrice ? "lowest estimate first" : "nearest first"}`}
+            >
+              {eligibleOwners.map((owner, index) => {
+                const isSelected = chosen.includes(owner.id);
+                const isDisabled = !isSelected && isFull;
+                return (
+                  <Fragment key={owner.id}>
+                    {index > 0 ? <Separator className="mx-4" /> : null}
+                    <MakerRow
+                      owner={owner}
+                      price={priceFor(owner.id)}
+                      isSelected={isSelected}
+                      isDisabled={isDisabled}
+                      hint={
+                        isDisabled
+                          ? `You can pick up to ${max}. Untick one to swap.`
+                          : undefined
+                      }
+                      onPress={() => toggle(owner.id)}
+                      onShowProfile={
+                        order
+                          ? undefined
+                          : () =>
+                              router.push({
+                                pathname: "/cart/maker/[makerId]",
+                                params: {
+                                  makerId: owner.id,
+                                  state: isSelected
+                                    ? "picked"
+                                    : isDisabled
+                                      ? "full"
+                                      : "open",
+                                },
+                              })
+                      }
+                    />
+                  </Fragment>
+                );
+              })}
+              {lockedOwners.map(({ owner, reason }, index) => (
                 <Fragment key={owner.id}>
-                  {index > 0 ? <Separator className="mx-4" /> : null}
-                  <MakerRow
-                    owner={owner}
-                    price={priceFor(owner.id)}
-                    isSelected={isSelected}
-                    isDisabled={isDisabled}
-                    hint={
-                      isDisabled
-                        ? `You can pick up to ${max}. Untick one to swap.`
-                        : undefined
-                    }
-                    onPress={() => toggle(owner.id)}
-                    onShowProfile={
-                      order
-                        ? undefined
-                        : () =>
-                            router.push({
-                              pathname: "/cart/maker/[makerId]",
-                              params: {
-                                makerId: owner.id,
-                                state: isSelected
-                                  ? "picked"
-                                  : isDisabled
-                                    ? "full"
-                                    : "open",
-                              },
-                            })
-                    }
-                  />
+                  {eligibleOwners.length > 0 || index > 0 ? (
+                    <Separator className="mx-4" />
+                  ) : null}
+                  <MakerRow owner={owner} reason={reason} />
                 </Fragment>
-              );
-            })}
-            {lockedOwners.map(({ owner, reason }, index) => (
-              <Fragment key={owner.id}>
-                {eligibleOwners.length > 0 || index > 0 ? (
-                  <Separator className="mx-4" />
-                ) : null}
-                <MakerRow owner={owner} reason={reason} />
-              </Fragment>
-            ))}
-          </ListGroup>
+              ))}
+            </ListGroup>
+          ) : null}
 
           {order ? (
             <Typography type="body-xs" color="muted">
@@ -1275,7 +1328,7 @@ export default function ChooseOwnersScreen() {
             >
               {count === 0
                 ? "Pick at least 1 Maker"
-                : `Send request to ${count} ${count === 1 ? "maker" : "makers"}${count === max ? " (max)" : ""}`}
+                : `Send request to ${count} ${count === 1 ? "Maker" : "Makers"}${count === max ? " (max)" : ""}`}
             </Text>
           </Button>
         </Host>

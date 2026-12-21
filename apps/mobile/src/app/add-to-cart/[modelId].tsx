@@ -28,6 +28,7 @@ import {
 } from "@mobile/data/store";
 import type { Material } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
+import { useToast } from "@mobile/lib/use-toast";
 import type { UploadedFile } from "@web/lib/data/types";
 import { formatBytes } from "@web/lib/format";
 import { router, useLocalSearchParams } from "expo-router";
@@ -37,7 +38,6 @@ import {
   RadioGroup,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { NumberStepper } from "heroui-native-pro";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -164,9 +164,19 @@ export default function AddToCartScreen() {
       : [];
 
   // No account needed: logged out, the cart stays on this phone.
+  // Editing comes from the cart itself, so only a new line offers the way there.
   const addToCart = () => {
     addLine();
     router.back();
+    if (existing) return;
+    toast.show({
+      label: "Added to cart",
+      actionLabel: "View cart",
+      onActionPress: ({ hide }) => {
+        hide();
+        router.push("/cart");
+      },
+    });
   };
 
   return (

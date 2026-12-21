@@ -171,7 +171,7 @@ function timeline(order: ApiOrder): Order["timeline"] {
     ? {
         label: order.release?.byCustomer
           ? `You declined ${firstName(order.release.ownerName)}’s price`
-          : `Accepted by ${firstName(order.release?.ownerName ?? "")}, then released`,
+          : `${firstName(order.release?.ownerName ?? "")} accepted, then couldn’t print it`,
         date: day(releasedAt),
       }
     : {
@@ -209,7 +209,7 @@ function summary(
     case "released":
       return order.release?.byCustomer
         ? `${counts} · You declined the price, choose again`
-        : `${counts} · Released by ${releasedBy}, choose again`;
+        : `${counts} · ${releasedBy} can’t print it, choose again`;
     case "collected":
       return `${counts} · ${order.collectedAt ? day(order.collectedAt) : ""}`;
     default: {

@@ -17,27 +17,29 @@ import {
   useModelFileUpload,
   useProfile,
 } from "@mobile/data/store";
+import type { CartLine, SavedModel } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
+import { useToast } from "@mobile/lib/use-toast";
 import { formatBytes } from "@web/lib/format";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import {
-  Card,
-  Separator,
-  Typography,
-  useThemeColor,
-  useToast,
-} from "heroui-native";
+import { Card, Separator, Typography, useThemeColor } from "heroui-native";
 import { EmptyState, NumberStepper } from "heroui-native-pro";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
+import {
+  ActivityIndicator,
+  Linking,
+  Platform,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** Stepper buttons are 38pt: 44pt touch on iOS, 48dp on Android. */
 const stepperSlop = Platform.OS === "android" ? 5 : 3;
 
 export default function CartScreen() {
-  const { lines, remove, setQty, setFile } = useCart();
+  const { lines, remove, setQty, setFile, upsert } = useCart();
   const uploadModelFile = useModelFileUpload();
   const { toast } = useToast();
   // The line whose file is uploading, if any.
@@ -111,6 +113,28 @@ export default function CartScreen() {
     setFile(modelId, result.file);
     toast.show({ label: `Added the file for ${name}` });
   };
+  const openSource = (model: SavedModel) =>
+    model.url &&
+    Linking.openURL(model.url).catch(() =>
+      toast.show({ label: `Couldn't open ${model.source}` }),
+    );
+
+  // No confirm: the toast offers Undo, as Saved does. Undo puts the line
+  // back with its file and options.
+  const removeLine = (line: CartLine) => {
+    remove(line.modelId);
+    toast.show({
+      label: `Removed ${line.model.name} from your cart`,
+      actionLabel: "Undo",
+      // Longer than the 4 s default, so there is time to reach Undo.
+      duration: 8000,
+      onActionPress: ({ hide }) => {
+        upsert(line);
+        hide();
+      },
+    });
+  };
+
   /** Gives the small text buttons a 44pt tap target. */
   const tapTarget =
     Platform.OS === "ios"
@@ -198,30 +222,64 @@ export default function CartScreen() {
                         </Typography>
                       </View>
                     ) : (
-                      <View className="flex-row items-center gap-2">
-                        <Typography type="body-sm" className="text-warning">
-                          Model file needed
-                        </Typography>
-                        <Host
-                          matchContents
-                          seedColor={link}
-                          accessible
-                          accessibilityRole="button"
-                          accessibilityLabel={`Add file for ${model.name}`}
-                        >
-                          <Button
-                            variant="text"
-                            disabled={uploading !== undefined}
-                            onPress={() => addFile(line.modelId, model.name)}
+                      <View className="gap-1">
+                        <View className="flex-row items-center gap-2">
+                          <Typography type="body-sm" className="text-warning">
+                            Model file needed
+                          </Typography>
+                          <Host
+                            matchContents
+                            seedColor={link}
+                            accessible
+                            accessibilityRole="button"
+                            accessibilityLabel={`Add file for ${model.name}`}
                           >
-                            <Text
-                              textStyle={{ color: link }}
-                              modifiers={tapTarget}
+                            <Button
+                              variant="text"
+                              disabled={uploading !== undefined}
+                              onPress={() => addFile(line.modelId, model.name)}
                             >
-                              Add file
-                            </Text>
-                          </Button>
-                        </Host>
+                              <Text
+                                textStyle={{ color: link }}
+                                modifiers={tapTarget}
+                              >
+                                Add file
+                              </Text>
+                            </Button>
+                          </Host>
+                        </View>
+                        {model.url ? (
+                          <>
+                            <Typography type="body-sm" color="muted">
+                              {`Download the model file from ${model.source}, then add it here.`}
+                            </Typography>
+                            <Host
+                              matchContents
+                              seedColor={link}
+                              accessible
+                              accessibilityRole="link"
+                              accessibilityLabel={`Open ${model.name} on ${model.source}`}
+                            >
+                              <Button
+                                variant="text"
+                                modifiers={buttonTarget}
+                                onPress={() => openSource(model)}
+                              >
+                                <Text
+                                  textStyle={{ color: link }}
+                                  modifiers={tapTarget}
+                                >
+                                  {`Open on ${model.source}`}
+                                </Text>
+                              </Button>
+                            </Host>
+                          </>
+                        ) : (
+                          <Typography type="body-sm" color="muted">
+                            Add the model file from your phone to send it to
+                            Makers.
+                          </Typography>
+                        )}
                       </View>
                     )}
                     <View className="flex-row flex-wrap items-center justify-between gap-2">
@@ -253,7 +311,7 @@ export default function CartScreen() {
                           <Button
                             variant="text"
                             modifiers={buttonTarget}
-                            onPress={() => remove(line.modelId)}
+                            onPress={() => removeLine(line)}
                           >
                             <Text
                               textStyle={{ color: muted }}

@@ -1,6 +1,7 @@
 import { authClient } from "@mobile/lib/auth-client";
-import { setMode } from "@mobile/lib/mode";
+import { getMode, type Mode, setMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import {
@@ -97,6 +98,7 @@ export function usePushNotifications() {
   const queryClient = useQueryClient();
   const loggedIn = !!authClient.useSession().data?.user;
   const [status] = useNotificationStatus();
+  const { toast } = useToast();
   const { mutate: register } = useMutation(
     trpc.notifications.registerPushToken.mutationOptions(),
   );
@@ -116,7 +118,16 @@ export function usePushNotifications() {
         // Requests have their own tab now; older servers send /jobs/request/.
         const url = data.replace(/^\/jobs\/request\//, "/requests/");
         // Request and job updates open Maker mode; order updates, shopping.
-        setMode(/^\/(jobs|requests)\//.test(url) ? "maker" : "shopping");
+        const mode: Mode = /^\/(jobs|requests)\//.test(url)
+          ? "maker"
+          : "shopping";
+        if (mode !== getMode()) {
+          setMode(mode);
+          toast.show({
+            label:
+              mode === "maker" ? "Switched to Maker" : "Switched to shopping",
+          });
+        }
         router.push(url as Href, { withAnchor: true });
         clearLastNotificationResponse();
       }
@@ -128,7 +139,7 @@ export function usePushNotifications() {
       open(r.notification),
     );
     return () => subscription.remove();
-  }, []);
+  }, [toast]);
 
   // Something about this user changed: refetch the queries on screen; the
   // rest refetch when next shown.

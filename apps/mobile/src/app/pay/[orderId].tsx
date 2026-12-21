@@ -25,6 +25,33 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const large = Platform.OS === "ios" ? [controlSize("large")] : [];
 const fullWidth = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [];
 
+/**
+ * A Stripe error in plain words. Only says "you haven't been charged" where
+ * Stripe guarantees it: card errors and a failed bank check leave the payment
+ * unpaid. A lost connection might not, so that asks them to check first.
+ */
+function paymentErrorMessage(error: {
+  type?: string;
+  stripeErrorCode?: string;
+  declineCode?: string;
+}) {
+  const code = error.stripeErrorCode;
+  if (code === "payment_intent_authentication_failure")
+    return "Your bank couldn’t confirm it’s you. You haven’t been charged. Try again or use another card.";
+  if (error.type === "card_error" || error.declineCode) {
+    if (code === "expired_card")
+      return "Your card has expired. You haven’t been charged. Try another card.";
+    if (code === "incorrect_cvc" || code === "invalid_cvc")
+      return "The security code on your card didn’t match. You haven’t been charged. Check it and try again.";
+    if (code === "incorrect_number" || code === "invalid_number")
+      return "The card number isn’t right. You haven’t been charged. Check it and try again.";
+    return "Your card was declined. You haven’t been charged. Try another card.";
+  }
+  if (error.type === "api_connection_error")
+    return "We lost the connection. Check your internet, then open this order again to see if your payment went through.";
+  return "Your payment didn’t go through. Try again in a moment.";
+}
+
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -71,6 +98,8 @@ export default function PayScreen() {
 
   const pay = async () => {
     setPaying(true);
+    // Once the sheet says paid, a later error must not suggest paying again.
+    let sheetDone = false;
     try {
       const { clientSecret, publishableKey } = await startPayment(order.id);
       await initStripe({
@@ -90,14 +119,15 @@ export default function PayScreen() {
         },
         returnURL: Linking.createURL("stripe-redirect"),
       });
-      if (init.error) throw new Error(init.error.message);
+      if (init.error) throw new Error(paymentErrorMessage(init.error));
       const sheet = await presentPaymentSheet();
       if (sheet.error) {
         setPaying(false);
         if (sheet.error.code !== PaymentSheetError.Canceled)
-          toast.show({ label: sheet.error.message });
+          toast.show({ label: paymentErrorMessage(sheet.error) });
         return;
       }
+      sheetDone = true;
       const paid = await confirmPayment(order.id);
       router.back();
       toast.show({
@@ -108,10 +138,11 @@ export default function PayScreen() {
     } catch (error) {
       setPaying(false);
       toast.show({
-        label:
-          error instanceof Error && error.message
+        label: sheetDone
+          ? "We couldn’t check your payment. Open this order again in a moment before paying again."
+          : error instanceof Error && error.message
             ? error.message
-            : "Couldn’t pay. Try again.",
+            : "Your payment didn’t go through. Try again in a moment.",
       });
     }
   };

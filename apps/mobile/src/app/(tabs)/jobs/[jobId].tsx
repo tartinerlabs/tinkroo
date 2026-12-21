@@ -24,12 +24,13 @@ import {
   sgd,
 } from "@mobile/data/jobs";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import brand from "@tinkroo/brand";
 import type { Job } from "@web/lib/data/types";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { openBrowserAsync } from "expo-web-browser";
-import { useThemeColor, useToast } from "heroui-native";
+import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
 import { Alert, Platform, View } from "react-native";
 

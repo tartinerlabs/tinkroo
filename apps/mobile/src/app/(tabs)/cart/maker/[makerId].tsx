@@ -158,7 +158,7 @@ export default function MakerProfileScreen() {
           {stats.map((stat, index) => (
             <Fragment key={stat.label}>
               {index > 0 ? <Separator className="mx-4" /> : null}
-              <ListGroup.Item disabled>
+              <ListGroup.Item>
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle>{stat.value}</ListGroup.ItemTitle>
                   <ListGroup.ItemDescription>
@@ -180,7 +180,6 @@ export default function MakerProfileScreen() {
                 <Fragment key={`${printer.name}-${index}`}>
                   {index > 0 ? <Separator className="mx-4" /> : null}
                   <ListGroup.Item
-                    disabled
                     accessibilityLabel={`${printer.name}, prints up to ${printer.size}`}
                   >
                     <ListGroup.ItemContent>
@@ -200,7 +199,6 @@ export default function MakerProfileScreen() {
           <ListGroup>
             {swatches.length > 0 ? (
               <ListGroup.Item
-                disabled
                 accessibilityLabel={`${materials} in ${swatches.map((c) => c.name).join(", ")}`}
               >
                 <ListGroup.ItemContent>
@@ -215,7 +213,7 @@ export default function MakerProfileScreen() {
               <Separator className="mx-4" />
             ) : null}
             {owner.hours ? (
-              <ListGroup.Item disabled>
+              <ListGroup.Item>
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle>Opening hours</ListGroup.ItemTitle>
                   <ListGroup.ItemDescription>

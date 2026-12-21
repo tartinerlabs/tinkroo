@@ -12,6 +12,7 @@ import {
   plural,
 } from "@mobile/data/jobs";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LineCheck } from "@web/lib/data/types";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -24,7 +25,6 @@ import {
   Separator,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { Fragment, useTransition } from "react";

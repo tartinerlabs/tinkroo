@@ -1,5 +1,6 @@
 import { Button, Text } from "@expo/ui";
 import { Host } from "@mobile/components/host";
+import { useToast } from "@mobile/lib/use-toast";
 import brand from "@tinkroo/brand";
 import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
@@ -10,7 +11,6 @@ import {
   Separator,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import type { ComponentProps } from "react";
 import { View } from "react-native";

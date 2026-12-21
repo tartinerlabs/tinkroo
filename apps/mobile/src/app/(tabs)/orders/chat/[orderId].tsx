@@ -16,6 +16,7 @@ import { useOrders } from "@mobile/data/store";
 import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -26,7 +27,6 @@ import {
   Separator,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { useEffect, useRef, useState } from "react";

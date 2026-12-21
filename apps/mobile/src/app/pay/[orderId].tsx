@@ -2,6 +2,7 @@ import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { Host } from "@mobile/components/host";
 import { useOrders } from "@mobile/data/store";
+import { useToast } from "@mobile/lib/use-toast";
 import {
   initPaymentSheet,
   initStripe,
@@ -16,7 +17,6 @@ import {
   ListGroup,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { useState } from "react";
 import { Platform, View } from "react-native";
@@ -129,7 +129,7 @@ export default function PayScreen() {
       </View>
 
       <ListGroup accessibilityLabel="Order total">
-        <ListGroup.Item disabled>
+        <ListGroup.Item>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle className="font-mono">
               {order.code}

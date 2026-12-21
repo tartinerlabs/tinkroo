@@ -7,6 +7,7 @@ import { StatusChip } from "@mobile/components/status-chip";
 import { formatMinutes, MAX_OWNERS_AGAIN } from "@mobile/data/mock";
 import { useOrders } from "@mobile/data/store";
 import type { OrderStatus } from "@mobile/data/types";
+import { useToast } from "@mobile/lib/use-toast";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
@@ -18,7 +19,6 @@ import {
   Surface,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { EmptyState, ProgressBar, Timeline } from "heroui-native-pro";
 import { Fragment } from "react";
@@ -660,7 +660,6 @@ export default function OrderDetailScreen() {
               {order.lines.map((line) => (
                 <Fragment key={`${line.name}-${line.material}-${line.colour}`}>
                   <ListGroup.Item
-                    disabled
                     accessibilityLabel={`${line.name}, ${line.material}, ${line.colour}, ${line.qty} ${plural(line.qty, "piece")}`}
                   >
                     <ListGroup.ItemContent>
@@ -674,7 +673,7 @@ export default function OrderDetailScreen() {
                   <Separator className="mx-4" />
                 </Fragment>
               ))}
-              <ListGroup.Item disabled>
+              <ListGroup.Item>
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle>
                     {ownerFirstName}’s price
@@ -692,7 +691,7 @@ export default function OrderDetailScreen() {
                 </ListGroup.ItemSuffix>
               </ListGroup.Item>
               <Separator className="mx-4" />
-              <ListGroup.Item disabled>
+              <ListGroup.Item>
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle>Service fee</ListGroup.ItemTitle>
                 </ListGroup.ItemContent>
@@ -703,7 +702,7 @@ export default function OrderDetailScreen() {
                 </ListGroup.ItemSuffix>
               </ListGroup.Item>
               <Separator className="mx-4" />
-              <ListGroup.Item disabled>
+              <ListGroup.Item>
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle className="font-semibold">
                     Total

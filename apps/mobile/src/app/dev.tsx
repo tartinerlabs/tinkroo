@@ -4,11 +4,12 @@ import { savedModels } from "@mobile/data/mock";
 import { useCart, useProfile, useSaved } from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";
 import { linkedModel, parseModelLink } from "@mobile/lib/model-link";
+import { useToast } from "@mobile/lib/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { type Href, Redirect, router } from "expo-router";
 import * as Updates from "expo-updates";
-import { useThemeColor, useToast } from "heroui-native";
+import { useThemeColor } from "heroui-native";
 import { Platform } from "react-native";
 
 // Developer tools: only in development builds, opened from the Expo dev menu

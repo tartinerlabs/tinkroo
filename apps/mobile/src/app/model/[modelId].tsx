@@ -11,15 +11,10 @@ import { ModelTile } from "@mobile/components/model-tile";
 import { formatMinutes } from "@mobile/data/mock";
 import { useCart, useSaved } from "@mobile/data/store";
 import { pickPhoto } from "@mobile/lib/photo";
-import { router, useLocalSearchParams } from "expo-router";
+import { useToast } from "@mobile/lib/use-toast";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import {
-  ListGroup,
-  Separator,
-  Typography,
-  useThemeColor,
-  useToast,
-} from "heroui-native";
+import { ListGroup, Separator, Typography, useThemeColor } from "heroui-native";
 import { Fragment } from "react";
 import { Alert, Linking, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -148,6 +143,9 @@ export default function ModelDetailScreen() {
 
   return (
     <View className="flex-1 bg-background">
+      {/* Named for screen readers, which otherwise read "RNSScreen"; the
+          header stays empty because the name is the page's heading. */}
+      <Stack.Screen options={{ title: model.name }} />
       <MenuToolbar
         accessibilityLabel="Model actions"
         items={[
@@ -253,7 +251,7 @@ export default function ModelDetailScreen() {
             {facts.map((fact, i) => (
               <Fragment key={fact.label}>
                 {i > 0 ? <Separator className="mx-4" /> : null}
-                <ListGroup.Item disabled>
+                <ListGroup.Item>
                   <ListGroup.ItemPrefix>
                     <SymbolView
                       name={fact.icon}
@@ -276,7 +274,7 @@ export default function ModelDetailScreen() {
             {model.fit ? (
               <>
                 {facts.length > 0 ? <Separator className="mx-4" /> : null}
-                <ListGroup.Item disabled>
+                <ListGroup.Item>
                   <ListGroup.ItemPrefix>
                     <SymbolView
                       name={

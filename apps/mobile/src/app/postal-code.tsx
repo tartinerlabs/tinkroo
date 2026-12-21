@@ -20,8 +20,14 @@ import {
   Typography,
   useThemeColor,
 } from "heroui-native";
-import { Fragment, useState } from "react";
-import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
+import { Fragment, useEffect, useState } from "react";
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Platform,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const CODE_LENGTH = 6;
@@ -96,6 +102,12 @@ function PostalCodeForm({
         : lookup.data === null
           ? `We can’t find ${code} in Singapore. Check the number and try again.`
           : undefined;
+  // accessibilityLiveRegion reads the error out on Android only.
+  useEffect(() => {
+    if (Platform.OS === "ios" && error) {
+      AccessibilityInfo.announceForAccessibility(error);
+    }
+  }, [error]);
 
   const checkComplete = () => {
     if (code.length > 0 && !isComplete) setIsIncomplete(true);
@@ -236,7 +248,7 @@ function PostalCodeForm({
             {rows.map((row, index) => (
               <Fragment key={row.key}>
                 {index > 0 ? <Separator className="mx-4" /> : null}
-                <ListGroup.Item disabled>
+                <ListGroup.Item>
                   <ListGroup.ItemPrefix>
                     <SymbolView
                       name={row.symbol}

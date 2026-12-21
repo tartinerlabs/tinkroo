@@ -21,8 +21,8 @@ import {
 } from "@mobile/lib/model-link";
 import { router, useLocalSearchParams } from "expo-router";
 import { Typography, useThemeColor } from "heroui-native";
-import { useRef, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Platform, ScrollView, View } from "react-native";
 
 const MAX_NAME = 80;
 
@@ -54,6 +54,13 @@ export default function PasteLinkScreen() {
   const nameRef = useRef<TextInputRef>(null);
   // A link already in Saved can't be saved again; offer to open it instead.
   const isSaved = link ? saved.has(link.id) : false;
+  // accessibilityLiveRegion reads these out on Android only.
+  const message = error ?? nameError ?? (isSaved ? "Already in Saved." : null);
+  useEffect(() => {
+    if (Platform.OS === "ios" && message) {
+      AccessibilityInfo.announceForAccessibility(message);
+    }
+  }, [message]);
   const [accent, fieldForeground, fieldPlaceholder] = useThemeColor([
     "accent",
     "field-foreground",

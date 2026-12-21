@@ -107,14 +107,16 @@ function RootLayout() {
   const [trpcClient] = useState(makeTRPCClient);
   const colorScheme = useColorScheme();
   const safeTop = useSafeAreaInsets().top;
-  // Toasts sit below the navigation bar on iOS: its native buttons take
-  // touches even through the toast, so an Undo drawn over them would press
-  // them instead. A custom inset replaces the safe area, so add it back.
+  // Toasts sit below the header, so they never cover its buttons or title.
+  // On iOS its native buttons also take touches through the toast, so an Undo
+  // drawn over them would press them instead. A custom inset replaces the
+  // safe area, so add it back: 44 + 8 for the iOS bar, 64 for Android's.
   const heroConfig = useMemo(
-    () =>
-      Platform.OS === "ios"
-        ? { toast: { insets: { top: safeTop + 52 } } }
-        : undefined,
+    () => ({
+      toast: {
+        insets: { top: safeTop + (Platform.OS === "ios" ? 52 : 64) },
+      },
+    }),
     [safeTop],
   );
 

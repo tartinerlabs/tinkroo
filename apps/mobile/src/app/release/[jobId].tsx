@@ -4,10 +4,11 @@ import { ActionToolbar, CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { SetupFallback, saveFailed } from "@mobile/components/maker-setup";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Job } from "@web/lib/data/types";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useThemeColor, useToast } from "heroui-native";
+import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
 import { Alert, View } from "react-native";
 

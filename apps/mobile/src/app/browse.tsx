@@ -24,7 +24,10 @@ export default function BrowseScreen() {
   const saved = useSaved();
   const [category, setCategory] = useState<(typeof categories)[number]>("All");
   const [query, setQuery] = useState("");
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  // Names stop at two lines to keep the grid even, except with large text,
+  // where they would be cut off.
+  const nameLines = fontScale > 1.3 ? undefined : 2;
   const columns = width >= 1024 ? 4 : width >= 700 ? 3 : 2;
 
   const shown = ideas
@@ -106,7 +109,7 @@ export default function BrowseScreen() {
                       <Typography
                         type="body-sm"
                         weight="semibold"
-                        numberOfLines={2}
+                        numberOfLines={nameLines}
                       >
                         {model.name}
                       </Typography>

@@ -12,17 +12,12 @@ import {
   sentTo,
 } from "@mobile/data/jobs";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Request } from "@web/lib/data/types";
 import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import {
-  ListGroup,
-  Separator,
-  Typography,
-  useThemeColor,
-  useToast,
-} from "heroui-native";
+import { ListGroup, Separator, Typography, useThemeColor } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { Fragment, useTransition } from "react";
 import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
@@ -73,6 +68,18 @@ function RequestList({ requests }: { requests: Request[] }) {
                     ].join(", ")
                   : `${r.title}, ${closedText(r)[0]}`
               }
+              // The Dismiss button sits inside this row, which screen readers
+              // read as one element, so it is offered as a row action too.
+              accessibilityActions={
+                open
+                  ? undefined
+                  : [{ name: "dismiss", label: `Dismiss ${r.title}` }]
+              }
+              onAccessibilityAction={({ nativeEvent }) => {
+                if (nativeEvent.actionName === "dismiss" && !isPending) {
+                  onDismiss(r.id);
+                }
+              }}
               onPress={
                 open
                   ? () =>

@@ -17,6 +17,7 @@ import {
   useNotificationStatus,
 } from "@mobile/lib/notifications";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { AppleMaps } from "expo-maps";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -30,7 +31,6 @@ import {
   Separator,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { Fragment, useEffect, useState, useTransition } from "react";

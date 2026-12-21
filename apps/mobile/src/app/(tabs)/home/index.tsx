@@ -11,6 +11,7 @@ import { useOrders, useSaved } from "@mobile/data/store";
 import type { Order } from "@mobile/data/types";
 import { switchMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import * as DocumentPicker from "expo-document-picker";
 import { type Href, Link, router } from "expo-router";
@@ -22,7 +23,6 @@ import {
   Separator,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { type ComponentProps, Fragment } from "react";
 import { Platform, ScrollView, useWindowDimensions, View } from "react-native";
@@ -317,7 +317,10 @@ export default function HomeScreen() {
   const saved = useSaved();
   const { orders } = useOrders();
   const ways = useWays();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  // Names stop at two lines to keep the grid even, except with large text,
+  // where they would be cut off.
+  const nameLines = fontScale > 1.3 ? undefined : 2;
   const ink = useThemeColor("foreground");
 
   // A Maker's waiting requests stay in Maker mode; here one row says how
@@ -426,7 +429,7 @@ export default function HomeScreen() {
                 <Typography
                   type="body-sm"
                   weight="semibold"
-                  numberOfLines={2}
+                  numberOfLines={nameLines}
                   className="px-0.5"
                 >
                   {model.name}

@@ -1,3 +1,4 @@
+import { useToast } from "@mobile/lib/use-toast";
 import brand from "@tinkroo/brand";
 import Constants from "expo-constants";
 import { router } from "expo-router";
@@ -8,7 +9,6 @@ import {
   Separator,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { Linking, ScrollView, View } from "react-native";
 

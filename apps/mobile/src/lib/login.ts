@@ -1,6 +1,6 @@
 import { authClient } from "@mobile/lib/auth-client";
+import { useToast } from "@mobile/lib/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { useToast } from "heroui-native";
 import { useTransition } from "react";
 
 /**

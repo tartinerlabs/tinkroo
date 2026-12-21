@@ -10,6 +10,7 @@ import { ModelTile } from "@mobile/components/model-tile";
 import { ratingTags } from "@mobile/data/mock";
 import { useOrders } from "@mobile/data/store";
 import type { RatingTag } from "@mobile/data/types";
+import { useToast } from "@mobile/lib/use-toast";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Label,
@@ -18,7 +19,6 @@ import {
   TextField,
   Typography,
   useThemeColor,
-  useToast,
 } from "heroui-native";
 import { Rating } from "heroui-native-pro";
 import { useState, useTransition } from "react";

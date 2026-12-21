@@ -78,6 +78,26 @@ function OrderList({ orders, label }: { orders: Order[]; label: string }) {
             <ListGroup.Item
               accessibilityRole="button"
               accessibilityLabel={rowLabel(order)}
+              // The Rate button sits inside this row, which screen readers
+              // read as one element, so it is offered as a row action too.
+              accessibilityActions={
+                order.status === "collected" && !order.rating && !order.unread
+                  ? [
+                      {
+                        name: "rate",
+                        label: `Rate ${order.owner?.name ?? "your maker"}`,
+                      },
+                    ]
+                  : undefined
+              }
+              onAccessibilityAction={({ nativeEvent }) => {
+                if (nativeEvent.actionName === "rate") {
+                  router.push({
+                    pathname: "/rate/[orderId]",
+                    params: { orderId: order.id },
+                  });
+                }
+              }}
               onPress={() =>
                 router.push({
                   pathname: "/orders/[orderId]",

@@ -13,12 +13,13 @@ import {
   useNotificationStatus,
 } from "@mobile/lib/notifications";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import brand from "@tinkroo/brand";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { openBrowserAsync } from "expo-web-browser";
-import { Avatar, Typography, useThemeColor, useToast } from "heroui-native";
+import { Avatar, Typography, useThemeColor } from "heroui-native";
 import { useTransition } from "react";
 import { Alert, Linking, Platform, View } from "react-native";
 

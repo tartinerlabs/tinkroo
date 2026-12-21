@@ -42,6 +42,8 @@ type NeedsYouItem = {
   kind: "link" | "file";
   action: string;
   href: Href;
+  /** The order itself, for the lead card's body. */
+  orderHref: Href;
 };
 
 const orderItem = (order: Order): NeedsYouItem => {
@@ -53,6 +55,10 @@ const orderItem = (order: Order): NeedsYouItem => {
     hex: lead?.hex ?? "#e7e5e4",
     kind: "link" as const,
     href: {
+      pathname: "/orders/[orderId]",
+      params: { orderId: order.id },
+    } as Href,
+    orderHref: {
       pathname: "/orders/[orderId]",
       params: { orderId: order.id },
     } as Href,
@@ -102,11 +108,13 @@ function LeadCard({ item }: { item: NeedsYouItem }) {
   return (
     <Card>
       <Card.Body className="gap-4">
-        <View
-          accessible
+        <PressableFeedback
+          accessibilityRole="button"
           accessibilityLabel={[item.status, item.title, ...item.details].join(
             ", ",
           )}
+          accessibilityHint="Opens the order"
+          onPress={() => router.push(item.orderHref)}
           className="flex-row items-center gap-4"
         >
           <ModelTile
@@ -126,7 +134,7 @@ function LeadCard({ item }: { item: NeedsYouItem }) {
               </Typography>
             ))}
           </View>
-        </View>
+        </PressableFeedback>
         <Host
           matchContents={{ vertical: true }}
           seedColor={accent}

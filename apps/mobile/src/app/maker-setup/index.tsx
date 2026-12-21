@@ -319,9 +319,11 @@ function Overview({ setup }: { setup: MakerSetup }) {
             />
             <FieldGroup.SectionFooter>
               <Text>
-                {state.canGoLive
-                  ? `Turn on to let customers near ${profile.area} pick you. Turn it off any time, like when you're away or your printers are busy.`
-                  : "Turns on after your details, printers, filament, pickup area, prices and payouts are set up."}
+                {on && !state.canGoLive
+                  ? "You're taking requests. Finish setting up how you get paid so we can pay you for jobs."
+                  : state.canGoLive
+                    ? `Turn on to let customers near ${profile.area} pick you. Turn it off any time, like when you're away or your printers are busy.`
+                    : "Turns on after your details, printers, filament, pickup area, prices and payouts are set up."}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

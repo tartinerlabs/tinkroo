@@ -202,7 +202,7 @@ function summary(
   switch (order.status) {
     case "requested": {
       const hours = hoursLeft(order.expiresAt);
-      return `${counts} · Sent to ${plural(candidates, "maker")} · ${hours} h left`;
+      return `${counts} · Sent to ${plural(candidates, "Maker")} · ${hours} h left`;
     }
     case "expired":
       return `${counts} · No one accepted, choose again`;
@@ -218,8 +218,6 @@ function summary(
         order.status !== "ready" && order.expectedReadyOn
           ? weekdayDay(order.expectedReadyOn)
           : undefined;
-      if (order.status === "accepted" && order.quote && !order.payment)
-        return `${counts} · Waiting for your payment`;
       const owner = !order.owner
         ? ""
         : readyBy

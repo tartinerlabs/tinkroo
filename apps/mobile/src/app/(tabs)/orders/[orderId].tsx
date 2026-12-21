@@ -204,7 +204,8 @@ export default function OrderDetailScreen() {
       : askedNames.join("");
   const collected = order.status === "collected";
   const maxOwners = order.maxOwners ?? MAX_OWNERS_AGAIN;
-  const allModels = models === 2 ? "both" : `all ${models}`;
+  const allModels =
+    models === 1 ? "the" : models === 2 ? "both" : `all ${models}`;
   const chatDeleted = order.chat?.state === "deleted";
   const mapsQuery = owner ? `Singapore ${owner.postalCode}` : "";
   const openMaps = () =>
@@ -488,7 +489,7 @@ export default function OrderDetailScreen() {
                 <Card.Title>
                   Request sent to {order.candidates.length}{" "}
                   {round > 1 ? "new " : ""}
-                  {plural(order.candidates.length, "maker")}
+                  {plural(order.candidates.length, "Maker")}
                 </Card.Title>
                 <Card.Description>
                   Sent {order.sentAt}

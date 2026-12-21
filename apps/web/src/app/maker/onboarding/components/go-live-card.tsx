@@ -54,9 +54,11 @@ export function GoLiveCard({
               Accept new requests
             </h2>
             <p className="mt-1 text-muted text-sm">
-              {canGoLive
-                ? `Turn on to let customers near ${area} pick you. Turn it off any time, like when you're away or your printers are busy.`
-                : "Turns on after your details, printers (each with a photo), filament, pickup area, prices and payouts are set up."}
+              {on && !canGoLive
+                ? "You're taking requests. Finish setting up how you get paid so we can pay you for jobs."
+                : canGoLive
+                  ? `Turn on to let customers near ${area} pick you. Turn it off any time, like when you're away or your printers are busy.`
+                  : "Turns on after your details, printers (each with a photo), filament, pickup area, prices and payouts are set up."}
             </p>
           </div>
           <Switch

@@ -435,7 +435,7 @@ export default function AddToCartScreen() {
           <Typography type="body-xs" color="muted" align="center">
             {model.grams != null && model.minutes != null
               ? `About ${model.grams * qty} g of filament · about ${formatMinutes(model.minutes * qty)} printing`
-              : "The Maker checks the size and print time from the link."}
+              : "We measure your file to estimate each Maker’s price."}
           </Typography>
           <Host
             matchContents={{ vertical: true }}

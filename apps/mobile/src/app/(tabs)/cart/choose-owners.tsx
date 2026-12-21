@@ -137,7 +137,7 @@ function MakerRow({
   return (
     <ListGroup.Item
       accessibilityRole="checkbox"
-      accessibilityLabel={`${name}, ${owner.area}, ${owner.distance}, ${owner.printer}${price ? `, ${priceLabel(price).toLowerCase()}` : ""}${isLocked ? `. Can’t pick: ${reason}` : ""}`}
+      accessibilityLabel={`${name}, ${owner.area}, ${owner.distance}, ${owner.printer}${price ? `, ${priceLabel(price)}` : ""}${isLocked ? `. Can’t pick: ${reason}` : ""}`}
       accessibilityHint={hint}
       accessibilityActions={
         onShowProfile ? [{ name: "profile", label: "View profile" }] : undefined

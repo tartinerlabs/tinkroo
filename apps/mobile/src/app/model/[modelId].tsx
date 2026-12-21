@@ -73,20 +73,26 @@ export default function ModelDetailScreen() {
       toast.show({ label: `Couldn't open ${model.source}` }),
     );
 
+  // Alert.prompt is iOS-only, so Android renames on a small form screen.
   const rename = () =>
-    Alert.prompt(
-      "Rename model",
-      undefined,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Save",
-          onPress: (name?: string) => saved.rename(model.id, name ?? ""),
-        },
-      ],
-      "plain-text",
-      model.name,
-    );
+    Platform.OS !== "ios"
+      ? router.push({
+          pathname: "/rename/[modelId]",
+          params: { modelId: model.id },
+        })
+      : Alert.prompt(
+          "Rename model",
+          undefined,
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Save",
+              onPress: (name?: string) => saved.rename(model.id, name ?? ""),
+            },
+          ],
+          "plain-text",
+          model.name,
+        );
 
   // Ideas open here unsaved; saving is the customer's choice.
   const save = () => {

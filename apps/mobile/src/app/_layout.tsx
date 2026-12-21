@@ -208,6 +208,13 @@ function RootLayout() {
                           }}
                         />
                         <Stack.Screen
+                          name="rename/[modelId]"
+                          options={{
+                            presentation: "modal",
+                            title: "Rename model",
+                          }}
+                        />
+                        <Stack.Screen
                           name="help"
                           options={{ presentation: "modal", title: "Help" }}
                         />

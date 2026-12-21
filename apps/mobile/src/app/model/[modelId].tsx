@@ -163,7 +163,7 @@ export default function ModelDetailScreen() {
           {
             label: "Rename",
             icon: "pencil",
-            hidden: !isSaved || Platform.OS !== "ios",
+            hidden: !isSaved,
             onPress: rename,
           },
           {

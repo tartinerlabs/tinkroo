@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgSequence,
   primaryKey,
   real,
@@ -15,6 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type {
+  MakerEstimate,
   OrderStatus,
   PaymentMethod,
   RatingTag,
@@ -145,6 +147,8 @@ export const orderCandidates = snakeCase.table(
       enum: ["waiting", "declined", "accepted", "cleared", "expired"],
     }).notNull(),
     distanceKm: real().notNull(),
+    /** This Maker's estimate as the customer saw it when sent. Unset without one. */
+    estimate: jsonb().$type<MakerEstimate>(),
     /** Optional reason given when declining. */
     note: text(),
     /** The Maker dismissed the "accepted by someone else" card. */

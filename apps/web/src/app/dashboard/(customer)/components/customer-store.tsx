@@ -16,6 +16,7 @@ import {
 import type {
   CustomerItems,
   CustomerModel,
+  LineMeasure,
   MaterialId,
   NewRequestLine,
   UploadedFile,
@@ -58,6 +59,8 @@ export type CartLine = {
   note?: string;
   /** Unset until the model file is added. Needed to send the order. */
   file?: UploadedFile;
+  /** How Tinkroo measured the file, for price estimates. From the account only. */
+  measure?: LineMeasure;
 };
 
 export type Pickup = { postalCode: string; area: string };

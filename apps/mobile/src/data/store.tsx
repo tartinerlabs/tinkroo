@@ -127,6 +127,7 @@ const toCartLine = (line: CustomerCartLine): CartLine => ({
   qty: line.quantity,
   note: line.note,
   file: line.file,
+  measure: line.measure,
 });
 
 const toCustomerLine = (line: CartLine) => ({

@@ -4,6 +4,7 @@ import {
   Alert,
   Button,
   Description,
+  Disclosure,
   FieldError,
   Label,
   Link,
@@ -32,6 +33,10 @@ import { expiresIn, MATERIAL_NAME, plural, weekday } from "./request-format";
 
 /** Outcomes the page shows by itself once it refreshes (the request turns into a cleared card). */
 const CLEARED = new Set(["taken", "cancelled", "expired"]);
+
+/** "S$ 36–50": an estimate's range in whole dollars, as the customer saw it. */
+const rangeSgd = (e: { lowCents: number; highCents: number }) =>
+  `S$ ${Math.floor(e.lowCents / 100)}–${Math.ceil(e.highCents / 100)}`;
 
 /**
  * The Accept button and its confirm dialog. Accepting takes the whole order;
@@ -67,7 +72,7 @@ export function AcceptRequestButton({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
-  const { models, pieces } = request;
+  const { models, pieces, estimate } = request;
   const linked = request.lines.some((l) => l.sourceUrl);
   // Totals only when every line has them; linked models have none.
   const known = request.lines.every(
@@ -83,6 +88,12 @@ export function AcceptRequestButton({
       : models > 1
         ? `Accept all ${models} models`
         : "Accept order";
+  // Above the range the customer saw, the note has to say what the extra is for
+  const isOver =
+    estimate !== undefined &&
+    totalCents !== undefined &&
+    totalCents > estimate.highCents;
+  const needsNote = isOver && !note.trim();
   // This order's facts, to check against the rates
   const gramsBy = new Map<MaterialId, number>();
   for (const l of request.lines) {
@@ -106,7 +117,7 @@ export function AcceptRequestButton({
 
   const open = () => {
     setDay(suggested?.isoDate ?? "");
-    setTotal(undefined);
+    setTotal(estimate ? estimate.cents / 100 : undefined);
     setTotalError(undefined);
     setNote("");
     setError(undefined);
@@ -238,18 +249,95 @@ export function AcceptRequestButton({
                 isDisabled={isPending}
               >
                 <Label>Your total for this order</Label>
-                <NumberField.Group>
-                  <span id={totalPrefixId} className="pl-3 text-muted">
+                <div className="flex items-center gap-2">
+                  <span
+                    id={totalPrefixId}
+                    className="shrink-0 text-sm text-default-soft-foreground"
+                  >
                     S$
                   </span>
-                  <NumberField.Input className="font-mono tabular-nums" />
-                </NumberField.Group>
+                  <NumberField.Group className="flex-1">
+                    <NumberField.Input className="font-mono tabular-nums" />
+                  </NumberField.Group>
+                </div>
                 <Description>
                   One price for everything. The customer pays it before you
                   start printing.
                 </Description>
                 <FieldError>{totalError}</FieldError>
               </NumberField>
+
+              {estimate && (
+                <div className="-mt-2 flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <p className="text-default-soft-foreground">
+                      Your prices come to{" "}
+                      <span className="font-mono tabular-nums">
+                        {formatSgd(estimate.cents)}
+                      </span>{" "}
+                      for this order. The customer saw about{" "}
+                      <span className="font-mono tabular-nums">
+                        {rangeSgd(estimate)}
+                      </span>
+                      .
+                    </p>
+                    {totalCents !== estimate.cents && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        isDisabled={isPending}
+                        onPress={() => {
+                          setTotal(estimate.cents / 100);
+                          setTotalError(undefined);
+                        }}
+                      >
+                        Use {formatSgd(estimate.cents)}
+                      </Button>
+                    )}
+                  </div>
+                  {isOver && (
+                    <Alert status="warning">
+                      <Alert.Indicator />
+                      <Alert.Content>
+                        <Alert.Title>
+                          That’s more than the customer expected.
+                        </Alert.Title>
+                        <Alert.Description>
+                          To accept at this total, add a note saying what the
+                          extra is for.
+                        </Alert.Description>
+                      </Alert.Content>
+                    </Alert>
+                  )}
+                  {estimate.breakdown.length > 0 && (
+                    <Disclosure>
+                      <Disclosure.Heading>
+                        <Disclosure.Trigger className="min-h-11 text-sm font-medium text-link">
+                          How {formatSgd(estimate.cents)} was worked out
+                          <Disclosure.Indicator />
+                        </Disclosure.Trigger>
+                      </Disclosure.Heading>
+                      <Disclosure.Content>
+                        <Disclosure.Body>
+                          <dl className="flex flex-col text-sm">
+                            {estimate.breakdown.map((b) => (
+                              <div
+                                key={b.label}
+                                className="flex justify-between gap-2 py-1"
+                              >
+                                <dt className="text-muted">{b.label}</dt>
+                                <dd className="text-right font-mono tabular-nums">
+                                  {formatSgd(b.cents)}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </Disclosure.Body>
+                      </Disclosure.Content>
+                    </Disclosure>
+                  )}
+                </div>
+              )}
 
               <div className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-4 text-sm">
                 {prices ? (
@@ -301,7 +389,9 @@ export function AcceptRequestButton({
               <TextField value={note} onChange={setNote} isDisabled={isPending}>
                 <Label>
                   Note for the customer{" "}
-                  <span className="font-normal text-muted">(optional)</span>
+                  <span className="font-normal text-muted">
+                    {isOver ? "(needed for this total)" : "(optional)"}
+                  </span>
                 </Label>
                 <TextArea rows={2} maxLength={300} />
                 <Description>
@@ -417,7 +507,11 @@ export function AcceptRequestButton({
               <Button slot="close" variant="outline" isDisabled={isPending}>
                 Cancel
               </Button>
-              <Button isPending={isPending} isDisabled={!day} onPress={accept}>
+              <Button
+                isPending={isPending}
+                isDisabled={!day || needsNote}
+                onPress={accept}
+              >
                 {acceptLabel}
               </Button>
             </Modal.Footer>

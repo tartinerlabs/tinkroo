@@ -2,6 +2,7 @@ import { defineRelationsPart } from "drizzle-orm";
 import {
   integer,
   primaryKey,
+  real,
   snakeCase,
   text,
   timestamp,
@@ -73,6 +74,14 @@ export const customerCartLines = snakeCase.table(
     fileKey: text(),
     fileName: text(),
     fileSizeBytes: integer(),
+    /**
+     * Measuring the file in the line's material, for price estimates. Unset
+     * with no file. A run only saves when the file and material still match.
+     */
+    measureState: text({ enum: ["measuring", "done", "failed"] }),
+    /** One piece, as measured. Set only when done. */
+    gramsEach: real(),
+    minutesEach: real(),
     addedAt: timestamp().notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.modelId] })],

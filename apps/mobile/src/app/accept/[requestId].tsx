@@ -1,4 +1,6 @@
 import {
+  Button,
+  Collapsible,
   FieldGroup,
   ListItem,
   Picker,
@@ -38,6 +40,13 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
 import { Alert, Platform, View } from "react-native";
+
+/** "36–50": the range the customer saw, in whole dollars. */
+const range = (lowCents: number, highCents: number) =>
+  `${Math.floor(lowCents / 100)}–${Math.ceil(highCents / 100)}`;
+
+/** The estimate as text for the total field, e.g. "42.80". */
+const toField = (cents: number) => (cents / 100).toFixed(2);
 
 /** Outcomes where the request is gone: the screens behind show why. */
 const CLEARED = new Set(["taken", "cancelled", "expired"]);
@@ -130,8 +139,11 @@ function AcceptForm({
   ]);
   const suggested = readyOn.find((d) => d.suggested) ?? readyOn[0];
   const [day, setDay] = useState(suggested?.isoDate ?? "");
-  const [total, setTotal] = useState("");
-  const totalText = useNativeState("");
+  const { estimate } = request;
+  // The total starts at this Maker's own estimate, when there is one.
+  const [total, setTotal] = useState(estimate ? toField(estimate.cents) : "");
+  const totalText = useNativeState(estimate ? toField(estimate.cents) : "");
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
   const [note, setNote] = useState("");
   const noteText = useNativeState("");
   const [isPending, startTransition] = useTransition();
@@ -156,6 +168,24 @@ function AcceptForm({
     totalCents !== undefined &&
     prices !== undefined &&
     totalCents < prices.minOrderCents;
+
+  // Above the range the customer saw, the note has to say what the extra is for.
+  const isAboveEstimate =
+    estimate !== undefined &&
+    totalCents !== undefined &&
+    totalCents > estimate.highCents;
+  const isNoteMissing = isAboveEstimate && note.trim() === "";
+  const isEstimateChanged =
+    estimate !== undefined && totalCents !== estimate.cents;
+  const applyEstimate = () => {
+    if (!estimate) return;
+    const text = toField(estimate.cents);
+    setTotal(text);
+    totalText.set(text);
+  };
+  const worked = estimate
+    ? `Worked out from your prices${request.grams !== undefined && request.minutes !== undefined ? `: ${request.grams} g of filament and ${duration(request.minutes)} of printing` : ""}. The customer saw about S$ ${range(estimate.lowCents, estimate.highCents)}. `
+    : "";
 
   // This order's facts, to check against the rates
   const gramsBy = new Map<MaterialId, number>();
@@ -230,7 +260,9 @@ function AcceptForm({
         label={
           totalCents !== undefined ? `Accept for ${sgd(totalCents)}` : "Accept"
         }
-        disabled={isPending || !day || totalCents === undefined}
+        disabled={
+          isPending || !day || totalCents === undefined || isNoteMissing
+        }
         onPress={confirm}
       />
       <Stack.Screen options={{ title: "Accept request" }} />
@@ -277,12 +309,38 @@ function AcceptForm({
               style={fieldStyle}
               textStyle={{ color: fieldForeground }}
             />
+            {estimate && isEstimateChanged ? (
+              <Button
+                variant="text"
+                label={`Use ${sgd(estimate.cents)}`}
+                onPress={applyEstimate}
+              />
+            ) : null}
             <FieldGroup.SectionFooter>
               <Text>
-                {`${belowMinimum && prices ? `Below your ${sgd(prices.minOrderCents)} minimum order. ` : ""}One price for everything. The customer sees it with your note, then pays or chooses another Maker. You start printing once they've paid. They also see your postal code, ${postalCode} (${area}), never your street or unit.`}
+                {`${isAboveEstimate ? "That’s more than the customer expected. To accept at this total, add a note saying what the extra is for. " : ""}${worked}${belowMinimum && prices ? `Below your ${sgd(prices.minOrderCents)} minimum order. ` : ""}One price for everything. The customer sees it with your note, then pays or chooses another Maker. You start printing once they've paid. They also see your postal code, ${postalCode} (${area}), never your street or unit.`}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
+
+          {estimate && estimate.breakdown.length > 0 ? (
+            <FieldGroup.Section>
+              <Collapsible
+                label={`How ${sgd(estimate.cents)} was worked out`}
+                isOpen={isBreakdownOpen}
+                onOpenChange={setIsBreakdownOpen}
+              >
+                {estimate.breakdown.map((row) => (
+                  <ListItem
+                    key={row.label}
+                    trailing={<Text>{sgd(row.cents)}</Text>}
+                  >
+                    {row.label}
+                  </ListItem>
+                ))}
+              </Collapsible>
+            </FieldGroup.Section>
+          ) : null}
 
           <FieldGroup.Section title="Your rates">
             {prices ? (
@@ -303,14 +361,24 @@ function AcceptForm({
             ) : null}
           </FieldGroup.Section>
 
-          <FieldGroup.Section title="Note for the customer (optional)">
+          <FieldGroup.Section
+            title={
+              isAboveEstimate
+                ? "Note for the customer (needed)"
+                : "Note for the customer (optional)"
+            }
+          >
             <TextInput
               value={noteText}
               onChangeText={setNote}
               multiline
               maxLength={300}
               placeholder="Say what's in the price"
-              accessibilityLabel="Note for the customer"
+              accessibilityLabel={
+                isAboveEstimate
+                  ? "Note for the customer, needed to accept at this total"
+                  : "Note for the customer"
+              }
               placeholderTextColor={fieldPlaceholder}
               selectionColor={accent}
               cursorColor={accent}
@@ -318,7 +386,11 @@ function AcceptForm({
               textStyle={{ color: fieldForeground }}
             />
             <FieldGroup.SectionFooter>
-              <Text>Like design changes or finishing.</Text>
+              <Text>
+                {isNoteMissing
+                  ? "Say what the extra is for, like sanding or a design change."
+                  : "Like design changes or finishing."}
+              </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
 

@@ -1,15 +1,24 @@
-import { Button, Text } from "@expo/ui";
+import { BottomSheet, Button, Column, Row, Spacer, Text } from "@expo/ui";
+import {
+  Text as ComposeText,
+  SegmentedButton,
+  SingleChoiceSegmentedButtonRow,
+} from "@expo/ui/jetpack-compose";
+import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { Picker as SwiftPicker, Text as SwiftText } from "@expo/ui/swift-ui";
 import {
   contentShape,
   controlSize,
   frame,
+  pickerStyle,
   shapes,
+  tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { MenuToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
-import { toOwner } from "@mobile/data/orders";
+import { plural, toOwner } from "@mobile/data/orders";
 import { sizeMm, useCart, useOrders, useProfile } from "@mobile/data/store";
 import type { Material, Owner } from "@mobile/data/types";
 import {
@@ -18,7 +27,9 @@ import {
 } from "@mobile/lib/notifications";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { SERVICE_FEE_CENTS } from "@web/lib/data/mock-store";
+import type { PriceEstimate } from "@web/lib/data/types";
 import { AppleMaps } from "expo-maps";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -27,19 +38,21 @@ import {
   Card,
   colorKit,
   ListGroup,
+  Alert as Notice,
   PressableFeedback,
   Separator,
   Typography,
   useThemeColor,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
-import { Fragment, useEffect, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import {
   ActivityIndicator,
   Alert,
   Linking,
   Platform,
   ScrollView,
+  StyleSheet,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -74,10 +87,31 @@ const fitCamera = (
   };
 };
 
+/** "S$ 42.80": an estimate as the customer reads it. */
+const dollars = (cents: number) => `S$ ${(cents / 100).toFixed(2)}`;
+
+/** "About S$ 36–50": the range around an estimate, in whole dollars. */
+const aboutRange = ({ lowCents, highCents }: PriceEstimate) =>
+  `About S$ ${Math.floor(lowCents / 100)}–${Math.ceil(highCents / 100)}`;
+
+/** A maker row's price line: the range, still measuring, or priced later. */
+type RowPrice =
+  | { state: "ready"; estimate: PriceEstimate }
+  | { state: "measuring" }
+  | { state: "later" };
+
+const priceLabel = (price: RowPrice) =>
+  price.state === "ready"
+    ? aboutRange(price.estimate)
+    : price.state === "measuring"
+      ? "Working out a price"
+      : "Price when they accept";
+
 /** One maker in the picker: avatar leading, a checkmark trailing when picked. */
 function MakerRow({
   owner,
   reason,
+  price,
   isSelected = false,
   isDisabled = false,
   hint,
@@ -85,6 +119,8 @@ function MakerRow({
   onShowProfile,
 }: {
   owner: Owner;
+  /** The estimate line under the details. Nothing shows when unset. */
+  price?: RowPrice;
   /** Why this maker can't be picked; locks the row. */
   reason?: string;
   isSelected?: boolean;
@@ -101,7 +137,7 @@ function MakerRow({
   return (
     <ListGroup.Item
       accessibilityRole="checkbox"
-      accessibilityLabel={`${name}, ${owner.area}, ${owner.distance}, ${owner.printer}${isLocked ? `. Can’t pick: ${reason}` : ""}`}
+      accessibilityLabel={`${name}, ${owner.area}, ${owner.distance}, ${owner.printer}${price ? `, ${priceLabel(price).toLowerCase()}` : ""}${isLocked ? `. Can’t pick: ${reason}` : ""}`}
       accessibilityHint={hint}
       accessibilityActions={
         onShowProfile ? [{ name: "profile", label: "View profile" }] : undefined
@@ -124,6 +160,25 @@ function MakerRow({
         <ListGroup.ItemDescription>
           {owner.area} · {owner.distance} · {owner.printer}
         </ListGroup.ItemDescription>
+        {price?.state === "ready" ? (
+          <Typography
+            weight="semibold"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            {priceLabel(price)}
+          </Typography>
+        ) : price?.state === "measuring" ? (
+          <View className="flex-row items-center gap-2">
+            <ActivityIndicator size="small" />
+            <ListGroup.ItemDescription>
+              {priceLabel(price)}
+            </ListGroup.ItemDescription>
+          </View>
+        ) : price ? (
+          <ListGroup.ItemDescription>
+            {priceLabel(price)}
+          </ListGroup.ItemDescription>
+        ) : null}
         {isLocked ? (
           <ListGroup.ItemDescription>
             Can’t pick: {reason}
@@ -190,17 +245,19 @@ export default function ChooseOwnersScreen() {
     cancel,
   } = useOrders();
   const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const { profile } = useProfile();
   const [notificationStatus, setNotificationStatus] = useNotificationStatus();
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const insets = useSafeAreaInsets();
-  const [accent, muted, link, foreground, success] = useThemeColor([
+  const [accent, muted, link, foreground, success, ink] = useThemeColor([
     "accent",
     "muted",
     "link",
     "default-foreground",
     "success",
+    "foreground",
   ]);
   const order = orderId ? orders.find((o) => o.id === orderId) : undefined;
   // The cart as the API takes it: one line per model. Size and estimates go
@@ -254,7 +311,28 @@ export default function ChooseOwnersScreen() {
       !sent &&
       !!profile &&
       (order ? true : !orderId && requestLines.length > 0),
+    // While a file is still being measured, ask again until the prices are in.
+    refetchInterval: (query) =>
+      query.state.data?.estimateState === "measuring" ? 3000 : false,
   });
+  const estimateState = makers.data?.estimateState;
+  const estimates = makers.data?.estimates ?? {};
+  const [sortBy, setSortBy] = useState<"nearest" | "price">("nearest");
+  const [isExplaining, setIsExplaining] = useState(false);
+
+  // Once measuring ends, fetch the cart again so its lines carry the
+  // measurements "How estimates work" shows.
+  const lastEstimateState = useRef(estimateState);
+  useEffect(() => {
+    if (
+      lastEstimateState.current === "measuring" &&
+      estimateState !== "measuring"
+    )
+      queryClient.invalidateQueries({
+        queryKey: trpc.customer.items.queryKey(),
+      });
+    lastEstimateState.current = estimateState;
+  }, [estimateState, queryClient, trpc]);
 
   if (sent) {
     const goToOrder = () => {
@@ -594,7 +672,27 @@ export default function ChooseOwnersScreen() {
     : 0;
 
   // The API leaves out makers asked before or who released this order.
-  const eligibleOwners = (makers.data?.eligible ?? []).map(toOwner);
+  const nearestOwners = (makers.data?.eligible ?? []).map(toOwner);
+  const canSortByPrice = estimateState === "ready";
+  const isByPrice = canSortByPrice && sortBy === "price";
+  // Lowest estimate first; makers without one go last, nearest first.
+  const eligibleOwners = isByPrice
+    ? [...nearestOwners].sort((a, b) => {
+        const [x, y] = [estimates[a.id]?.cents, estimates[b.id]?.cents];
+        if (x === undefined || y === undefined)
+          return (x === undefined ? 1 : 0) - (y === undefined ? 1 : 0);
+        return x - y;
+      })
+    : nearestOwners;
+  const priceFor = (ownerId: string): RowPrice | undefined => {
+    if (estimateState === "measuring") return { state: "measuring" };
+    if (estimateState === "unavailable") return { state: "later" };
+    const estimate = estimates[ownerId];
+    return estimate ? { state: "ready", estimate } : undefined;
+  };
+  // The file that couldn't be measured, for the note above the list.
+  const unmeasured = lines.find((l) => l.measure?.state === "failed")?.model
+    .name;
   const ineligible = (makers.data?.ineligible ?? []).map(
     ({ maker, reason }) => ({ owner: toOwner(maker), reason }),
   );
@@ -757,6 +855,152 @@ export default function ChooseOwnersScreen() {
     </View>
   ) : null;
 
+  const sortOptions = [
+    { id: "nearest", label: "Nearest" },
+    { id: "price", label: "Lowest price" },
+  ] as const;
+  const sortControl = canSortByPrice ? (
+    <Host
+      matchContents={{ vertical: true }}
+      seedColor={accent}
+      style={{ width: "100%" }}
+    >
+      {Platform.OS === "ios" ? (
+        <SwiftPicker
+          label="Sort Makers"
+          selection={sortBy}
+          onSelectionChange={(value: "nearest" | "price") => setSortBy(value)}
+          modifiers={[pickerStyle("segmented")]}
+        >
+          {sortOptions.map((option) => (
+            <SwiftText key={option.id} modifiers={[tag(option.id)]}>
+              {option.label}
+            </SwiftText>
+          ))}
+        </SwiftPicker>
+      ) : (
+        <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
+          {sortOptions.map((option) => (
+            <SegmentedButton
+              key={option.id}
+              selected={sortBy === option.id}
+              onClick={() => setSortBy(option.id)}
+            >
+              <SegmentedButton.Label>
+                <ComposeText>{option.label}</ComposeText>
+              </SegmentedButton.Label>
+            </SegmentedButton>
+          ))}
+        </SingleChoiceSegmentedButtonRow>
+      )}
+    </Host>
+  ) : null;
+
+  // "How estimates work": what was measured, for the cart being sent.
+  const measures = order
+    ? []
+    : lines.flatMap((line) =>
+        line.measure?.state === "done"
+          ? [{ ...line.measure, qty: line.qty }]
+          : [],
+      );
+  const isMeasured = measures.length > 0 && measures.length === lines.length;
+  const grams = Math.round(
+    measures.reduce((sum, m) => sum + m.gramsEach * m.qty, 0),
+  );
+  const minutes = measures.reduce((sum, m) => sum + m.minutesEach * m.qty, 0);
+  const hours = Math.round(minutes / 60);
+  const facts: [string, string][] = isMeasured
+    ? [
+        ["Models", `${items.length}, with ${plural(pieces, "piece")}`],
+        ["Filament", `about ${grams} g`],
+        [
+          "Printing time",
+          hours >= 1
+            ? `about ${plural(hours, "hour")}`
+            : `about ${Math.max(1, Math.round(minutes))} minutes`,
+        ],
+      ]
+    : [];
+  // With one Maker picked, the sheet is about their estimate.
+  const pickedOwner =
+    chosen.length === 1
+      ? eligibleOwners.find((o) => o.id === chosen[0])
+      : undefined;
+  const pickedEstimate = pickedOwner ? estimates[pickedOwner.id] : undefined;
+  const pickedName = pickedOwner
+    ? (pickedOwner.displayName ?? firstName(pickedOwner.name))
+    : undefined;
+  const fee = dollars(SERVICE_FEE_CENTS);
+  const sheetText = { color: ink, fontSize: 17 } as const;
+  const explainer = (
+    <Host
+      seedColor={accent}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+    >
+      <BottomSheet
+        isPresented={isExplaining}
+        onDismiss={() => setIsExplaining(false)}
+        contentPadding={{ top: 24, bottom: 16, left: 16, right: 16 }}
+      >
+        <Column spacing={16}>
+          <Column spacing={8}>
+            <Text textStyle={{ color: muted, fontSize: 15 }}>
+              How estimates work
+            </Text>
+            <Text textStyle={{ color: ink, fontSize: 22, fontWeight: "700" }}>
+              {pickedName && pickedEstimate
+                ? `${aboutRange(pickedEstimate)} with ${pickedName}`
+                : "An estimate from each Maker"}
+            </Text>
+          </Column>
+          {facts.length > 0 ? (
+            <Column spacing={8}>
+              <Text textStyle={sheetText}>
+                We measured the models in your cart:
+              </Text>
+              {facts.map(([label, value]) => (
+                <Row key={label}>
+                  <Text textStyle={{ color: muted, fontSize: 17 }}>
+                    {label}
+                  </Text>
+                  <Spacer />
+                  <Text textStyle={{ ...sheetText, fontWeight: "600" }}>
+                    {value}
+                  </Text>
+                </Row>
+              ))}
+            </Column>
+          ) : null}
+          <Text textStyle={sheetText}>
+            {pickedName && pickedEstimate
+              ? `${pickedName}’s prices turn that into about ${dollars(pickedEstimate.cents)}. A print can take a little more or less than we measure, so we show a range around it.`
+              : "Each Maker’s own prices turn that into an estimate. A print can take a little more or less than we measure, so we show a range around it."}
+          </Text>
+          <Text textStyle={sheetText}>
+            {pickedName
+              ? `${pickedName} confirms the exact total when accepting. You pay only after you’ve seen it, plus Tinkroo’s ${fee} service fee.`
+              : `The Maker who accepts confirms the exact total. You pay only after you’ve seen it, plus Tinkroo’s ${fee} service fee.`}
+          </Text>
+          <Button
+            variant="filled"
+            onPress={() => setIsExplaining(false)}
+            modifiers={large}
+          >
+            <Text
+              modifiers={
+                Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : []
+              }
+            >
+              Got it
+            </Text>
+          </Button>
+        </Column>
+      </BottomSheet>
+    </Host>
+  );
+
   return (
     <View className="flex-1 bg-background">
       {order ? (
@@ -869,8 +1113,19 @@ export default function ChooseOwnersScreen() {
             </View>
           ) : null}
 
+          {sortControl}
+          {estimateState === "unavailable" ? (
+            <Notice status="default">
+              <Notice.Indicator />
+              <Notice.Content>
+                <Notice.Description>
+                  {`We couldn’t measure ${unmeasured ?? "one of your models"}, so Makers will price your order when they accept. You can still send the request.`}
+                </Notice.Description>
+              </Notice.Content>
+            </Notice>
+          ) : null}
           <ListGroup
-            accessibilityLabel={`Makers who can print all ${pieces} items, nearest first`}
+            accessibilityLabel={`Makers who can print all ${pieces} items, ${isByPrice ? "lowest estimate first" : "nearest first"}`}
           >
             {eligibleOwners.map((owner, index) => {
               const isSelected = chosen.includes(owner.id);
@@ -880,6 +1135,7 @@ export default function ChooseOwnersScreen() {
                   {index > 0 ? <Separator className="mx-4" /> : null}
                   <MakerRow
                     owner={owner}
+                    price={priceFor(owner.id)}
                     isSelected={isSelected}
                     isDisabled={isDisabled}
                     hint={
@@ -954,9 +1210,30 @@ export default function ChooseOwnersScreen() {
       </ScrollView>
 
       <View
-        className="border-t border-border bg-background px-4 pt-4"
+        className="gap-2 border-t border-border bg-background px-4 pt-4"
         style={{ paddingBottom: insets.bottom + 16 }}
       >
+        {estimateState === "ready" || estimateState === "measuring" ? (
+          <View className="w-full max-w-2xl flex-row flex-wrap items-center self-center">
+            <Typography type="body-xs" color="muted">
+              Estimates from each Maker’s prices. They confirm the total before
+              you pay.{" "}
+            </Typography>
+            <Host
+              matchContents
+              seedColor={link}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel="How estimates work"
+            >
+              <Button variant="text" onPress={() => setIsExplaining(true)}>
+                <Text textStyle={{ color: link }} modifiers={tapTarget}>
+                  How estimates work
+                </Text>
+              </Button>
+            </Host>
+          </View>
+        ) : null}
         <Host
           matchContents={{ vertical: true }}
           seedColor={accent}
@@ -981,6 +1258,7 @@ export default function ChooseOwnersScreen() {
           </Button>
         </Host>
       </View>
+      {explainer}
     </View>
   );
 }

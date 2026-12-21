@@ -33,6 +33,7 @@
     "@tinkroo/mesh": "workspace:*",
     "@trpc/server": "11.36.11",
     "@vercel/functions": "3.12.2",
+    "@vercel/sandbox": "2.9.2",
     "better-auth": "1.7.30",
     "drizzle-orm": "1.0.0-rc.6",
     "expo-server-sdk": "8.0.0",
@@ -49,6 +50,7 @@
     "stripe": "23.3.0",
     "tailwind-merge": "3.7.3",
     "three": "0.187.0",
+    "workflow": "5.13.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

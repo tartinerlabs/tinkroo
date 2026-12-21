@@ -1771,6 +1771,7 @@ async function uploadedFile(
     !file.key.startsWith(modelFilePrefix(userId)) ||
     file.key.includes("..") ||
     !name ||
+    /[\\/]/.test(name) ||
     modelFileError(name, 1)
   )
     return null;

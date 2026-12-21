@@ -411,7 +411,7 @@ export function makerEstimate(
       label: "Minimum order",
       cents: prices.minOrderCents - sum,
     });
-  const cents = Math.round(Math.max(sum, prices.minOrderCents) / 10) * 10;
+  const cents = Math.max(sum, prices.minOrderCents);
   return {
     cents,
     // In whole cents, so 1.15 × an exact dollar amount doesn't round up a dollar

@@ -71,7 +71,6 @@ const aboutRange = (e: PriceEstimate) =>
 
 /** Measuring a file takes up to a minute or two; ask again this often, this many times. */
 const MEASURE_POLL_MS = 3000;
-const MEASURE_POLL_MAX = 40;
 
 const monthYear = (iso: string) =>
   new Intl.DateTimeFormat("en-SG", {
@@ -256,7 +255,6 @@ function MakerChoices({ mode }: { mode: PickerMode }) {
       .then((result) => {
         if (!active) return;
         if (result?.estimateState === "measuring") {
-          if (polls.current >= MEASURE_POLL_MAX) return;
           polls.current += 1;
           timer = setTimeout(
             () => startTransition(() => setMakers(fetchMakers())),

@@ -181,7 +181,8 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
       folder.create({ intermediates: true });
       const saved = await File.downloadFileAsync(
         result.data.url,
-        new File(folder, file.name),
+        // Never a path: only the last part of the name, whatever the customer sent
+        new File(folder, file.name.split(/[\\/]/).pop() || "model"),
       );
       await Sharing.shareAsync(saved.uri, { dialogTitle: file.name });
     } catch {

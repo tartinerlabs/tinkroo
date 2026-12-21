@@ -8,6 +8,7 @@ import {
   shapes,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { dayLabel, JOB_STATUS_LABEL } from "@mobile/data/jobs";
 import { toChatMessages } from "@mobile/data/orders";
@@ -43,6 +44,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** The Maker's chat with a job's customer, as the customer's order chat. */
 export default function JobChatScreen() {
+  const fieldStyle = useFieldStyle();
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -530,7 +532,7 @@ export default function JobChatScreen() {
                   returnKeyType="send"
                   onChangeText={(text) => setHasDraft(text.trim().length > 0)}
                   onSubmitEditing={send}
-                  style={{ width: "100%" }}
+                  style={fieldStyle}
                   modifiers={
                     Platform.OS === "ios"
                       ? [textFieldStyle("roundedBorder")]

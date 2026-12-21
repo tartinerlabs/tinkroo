@@ -8,6 +8,7 @@ import {
   shapes,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { statusLabel } from "@mobile/data/mock";
 import { toChatMessages } from "@mobile/data/orders";
@@ -42,6 +43,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function OrderChatScreen() {
+  const fieldStyle = useFieldStyle();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { orders, markRead, sendMessage } = useOrders();
   const { toast } = useToast();
@@ -477,7 +479,7 @@ export default function OrderChatScreen() {
                 returnKeyType="send"
                 onChangeText={(text) => setHasDraft(text.trim().length > 0)}
                 onSubmitEditing={send}
-                style={{ width: "100%" }}
+                style={fieldStyle}
                 modifiers={
                   Platform.OS === "ios" ? [textFieldStyle("roundedBorder")] : []
                 }

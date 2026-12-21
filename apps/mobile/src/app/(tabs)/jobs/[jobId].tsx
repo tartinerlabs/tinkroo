@@ -9,6 +9,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { SetupFallback, saveFailed } from "@mobile/components/maker-setup";
 import {
@@ -60,6 +61,7 @@ export default function JobScreen() {
 }
 
 function JobForm({ job, windows }: { job: Job; windows: string[] }) {
+  const fieldStyle = useFieldStyle();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -436,7 +438,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                   placeholderTextColor={fieldPlaceholder}
                   selectionColor={accent}
                   cursorColor={accent}
-                  style={{ width: "100%" }}
+                  style={fieldStyle}
                   textStyle={{ color: fieldForeground }}
                 />
                 <Button

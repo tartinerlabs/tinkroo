@@ -1,4 +1,10 @@
-import { Button, Picker, Text, TextInput, useNativeState } from "@expo/ui";
+import { Button, Text, TextInput, useNativeState } from "@expo/ui";
+import {
+  Text as ComposeText,
+  SegmentedButton,
+  SingleChoiceSegmentedButtonRow,
+} from "@expo/ui/jetpack-compose";
+import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { Picker as SwiftPicker, Text as SwiftText } from "@expo/ui/swift-ui";
 import {
   contentShape,
@@ -9,6 +15,7 @@ import {
   tag,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { useFieldStyle } from "@mobile/components/field-style";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
@@ -16,18 +23,23 @@ import { colours, formatMinutes, materials } from "@mobile/data/mock";
 import { useCart, useSaved } from "@mobile/data/store";
 import type { Material } from "@mobile/data/types";
 import { router, useLocalSearchParams } from "expo-router";
-import {
-  ListGroup,
-  RadioGroup,
-  Typography,
-  useThemeColor,
-} from "heroui-native";
+import { RadioGroup, Typography, useThemeColor } from "heroui-native";
 import { NumberStepper } from "heroui-native-pro";
-import { useState } from "react";
-import { Linking, Platform, ScrollView, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  ScrollView,
+  type ScrollViewInstance,
+  View,
+  type ViewInstance,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function AddToCartScreen() {
+  const fieldStyle = useFieldStyle();
   const { modelId } = useLocalSearchParams<{ modelId: string }>();
   const insets = useSafeAreaInsets();
   const { lines, upsert } = useCart();
@@ -47,6 +59,20 @@ export default function AddToCartScreen() {
   );
   const [qty, setQty] = useState(existing?.qty ?? 1);
   const note = useNativeState(existing?.note ?? "");
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const rootRef = useRef<ViewInstance>(null);
+  // Where this sheet starts on screen, so the keyboard offset is right.
+  const [topOffset, setTopOffset] = useState(0);
+  const [isNoteFocused, setIsNoteFocused] = useState(false);
+  // The note is last: once the keyboard is up, scroll it into view above
+  // the footer.
+  useEffect(() => {
+    if (!isNoteFocused) return;
+    const shown = Keyboard.addListener("keyboardDidShow", () =>
+      scrollRef.current?.scrollToEnd(),
+    );
+    return () => shown.remove();
+  }, [isNoteFocused]);
   const [accent, link, fieldForeground, fieldPlaceholder] = useThemeColor([
     "accent",
     "link",
@@ -98,134 +124,155 @@ export default function AddToCartScreen() {
   };
 
   return (
-    <View className="flex-1 bg-background">
-      {cancel}
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        className="bg-background"
-        contentContainerClassName="p-4 gap-6"
+    <KeyboardAvoidingView
+      className="flex-1 bg-background"
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={topOffset}
+    >
+      <View
+        ref={rootRef}
+        className="flex-1"
+        onLayout={() =>
+          rootRef.current?.measureInWindow((_x, y) => setTopOffset(y))
+        }
       >
-        <View className="flex-row items-center gap-4">
-          <ModelTile image={model.image} hex={colour.hex} size={112} />
-          <View className="flex-1 gap-1">
-            <Typography.Heading type="h4">{model.name}</Typography.Heading>
-            <Typography.Paragraph type="body-sm" color="muted">
-              {model.size ? `${model.source} · ${model.size}` : model.source}
-            </Typography.Paragraph>
-            {model.fit ? (
-              <Typography.Paragraph
-                type="body-sm"
-                color={model.fit.ok ? "muted" : undefined}
-                className={model.fit.ok ? undefined : "text-warning"}
-              >
-                {model.fit.message}
+        {cancel}
+        <ScrollView
+          ref={scrollRef}
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          className="bg-background"
+          contentContainerClassName="p-4 gap-6"
+        >
+          <View className="flex-row items-center gap-4">
+            <ModelTile image={model.image} hex={colour.hex} size={112} />
+            <View className="flex-1 gap-1">
+              <Typography.Heading type="h4">{model.name}</Typography.Heading>
+              <Typography.Paragraph type="body-sm" color="muted">
+                {model.size ? `${model.source} · ${model.size}` : model.source}
               </Typography.Paragraph>
-            ) : null}
-            {model.url ? (
-              <View className="items-start">
-                <Host
-                  matchContents
-                  seedColor={link}
-                  accessible
-                  accessibilityRole="link"
-                  accessibilityLabel={`Open ${model.name} on ${model.source}`}
+              {model.fit ? (
+                <Typography.Paragraph
+                  type="body-sm"
+                  color={model.fit.ok ? "muted" : undefined}
+                  className={model.fit.ok ? undefined : "text-warning"}
                 >
-                  <Button
-                    variant="text"
-                    onPress={() => model.url && Linking.openURL(model.url)}
+                  {model.fit.message}
+                </Typography.Paragraph>
+              ) : null}
+              {model.url ? (
+                <View className="items-start">
+                  <Host
+                    matchContents
+                    seedColor={link}
+                    accessible
+                    accessibilityRole="link"
+                    accessibilityLabel={`Open ${model.name} on ${model.source}`}
                   >
-                    <Text textStyle={{ color: link }} modifiers={tapTarget}>
-                      Open link
-                    </Text>
-                  </Button>
-                </Host>
-              </View>
-            ) : null}
+                    <Button
+                      variant="text"
+                      onPress={() => model.url && Linking.openURL(model.url)}
+                    >
+                      <Text textStyle={{ color: link }} modifiers={tapTarget}>
+                        Open link
+                      </Text>
+                    </Button>
+                  </Host>
+                </View>
+              ) : null}
+            </View>
           </View>
-        </View>
 
-        <View className="gap-2">
-          <Typography type="body-sm" color="muted">
-            Material
-          </Typography>
-          {Platform.OS === "ios" ? (
-            <Host
-              matchContents={{ vertical: true }}
-              seedColor={accent}
-              style={{ width: "100%" }}
+          <View className="gap-2">
+            <Typography type="body-sm" color="muted">
+              Material
+            </Typography>
+            {Platform.OS === "ios" ? (
+              <Host
+                matchContents={{ vertical: true }}
+                seedColor={accent}
+                style={{ width: "100%" }}
+              >
+                <SwiftPicker
+                  label="Material"
+                  selection={material}
+                  onSelectionChange={(value: Material) => setMaterial(value)}
+                  modifiers={[pickerStyle("segmented")]}
+                >
+                  {materials.map((m) => (
+                    <SwiftText key={m.id} modifiers={[tag(m.id)]}>
+                      {m.label}
+                    </SwiftText>
+                  ))}
+                </SwiftPicker>
+              </Host>
+            ) : (
+              // Material's segmented buttons: both options in view, read out
+              // as a choice rather than a text field.
+              <Host
+                matchContents={{ vertical: true }}
+                seedColor={accent}
+                style={{ width: "100%" }}
+              >
+                <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
+                  {materials.map((m) => (
+                    <SegmentedButton
+                      key={m.id}
+                      selected={material === m.id}
+                      onClick={() => setMaterial(m.id)}
+                    >
+                      <SegmentedButton.Label>
+                        <ComposeText>{m.label}</ComposeText>
+                      </SegmentedButton.Label>
+                    </SegmentedButton>
+                  ))}
+                </SingleChoiceSegmentedButtonRow>
+              </Host>
+            )}
+            <Typography.Paragraph type="body-sm" color="muted">
+              {materialHint}
+            </Typography.Paragraph>
+          </View>
+
+          <View className="gap-2">
+            <Typography type="body-sm" color="muted">
+              Colour · {colour.name}
+            </Typography>
+            <RadioGroup
+              className="flex-row flex-wrap gap-2"
+              value={colourId}
+              onValueChange={setColourId}
             >
-              <SwiftPicker
-                label="Material"
-                selection={material}
-                onSelectionChange={(value: Material) => setMaterial(value)}
-                modifiers={[pickerStyle("segmented")]}
-              >
-                {materials.map((m) => (
-                  <SwiftText key={m.id} modifiers={[tag(m.id)]}>
-                    {m.label}
-                  </SwiftText>
-                ))}
-              </SwiftPicker>
-            </Host>
-          ) : (
-            <Host matchContents seedColor={accent}>
-              <Picker
-                selectedValue={material}
-                onValueChange={setMaterial}
-                appearance="menu"
-                accessibilityLabel="Material"
-              >
-                {materials.map((m) => (
-                  <Picker.Item key={m.id} label={m.label} value={m.id} />
-                ))}
-              </Picker>
-            </Host>
-          )}
-          <Typography.Paragraph type="body-sm" color="muted">
-            {materialHint}
-          </Typography.Paragraph>
-        </View>
-
-        <View className="gap-4">
-          <Typography type="body-sm" color="muted">
-            Colour · {colour.name}
-          </Typography>
-          <RadioGroup
-            className="flex-row flex-wrap gap-2"
-            value={colourId}
-            onValueChange={setColourId}
-          >
-            {colours.map((c) => (
-              <RadioGroup.Item
-                key={c.id}
-                value={c.id}
-                accessibilityLabel={c.name}
-              >
-                {({ isSelected }) => (
-                  <View
-                    className={`size-12 items-center justify-center rounded-full bg-surface ${isSelected ? "border-2 border-accent" : "border border-border"}`}
-                  >
+              {colours.map((c) => (
+                <RadioGroup.Item
+                  key={c.id}
+                  value={c.id}
+                  accessibilityLabel={c.name}
+                >
+                  {({ isSelected }) => (
                     <View
-                      className="size-9 rounded-full border border-border"
-                      // The filament colour itself (data, not a theme colour).
-                      style={{ backgroundColor: c.hex }}
-                    />
-                  </View>
-                )}
-              </RadioGroup.Item>
-            ))}
-          </RadioGroup>
-          <Typography.Paragraph type="body-sm" color="muted">
-            Makers near you confirm they have it when you send your request.
-          </Typography.Paragraph>
-        </View>
+                      className={`size-12 items-center justify-center rounded-full bg-surface ${isSelected ? "border-2 border-accent" : "border border-border"}`}
+                    >
+                      <View
+                        className="size-9 rounded-full border border-border"
+                        // The filament colour itself (data, not a theme colour).
+                        style={{ backgroundColor: c.hex }}
+                      />
+                    </View>
+                  )}
+                </RadioGroup.Item>
+              ))}
+            </RadioGroup>
+            <Typography.Paragraph type="body-sm" color="muted">
+              Makers near you confirm they have it when you send your request.
+            </Typography.Paragraph>
+          </View>
 
-        <View className="gap-2">
-          <ListGroup>
-            <ListGroup.Item disabled>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle>Quantity</ListGroup.ItemTitle>
-              </ListGroup.ItemContent>
+          <View className="gap-2">
+            <Typography type="body-sm" color="muted">
+              Quantity
+            </Typography>
+            <View className="items-start">
               <NumberStepper
                 value={qty}
                 onValueChange={setQty}
@@ -243,78 +290,80 @@ export default function AddToCartScreen() {
                   hitSlop={3}
                 />
               </NumberStepper>
-            </ListGroup.Item>
-          </ListGroup>
-          {(model.parts ?? 0) > 1 && (
-            <Typography.Paragraph type="body-sm" color="muted">
-              Each set is all {model.parts} parts.
-            </Typography.Paragraph>
-          )}
-        </View>
+            </View>
+            {(model.parts ?? 0) > 1 && (
+              <Typography.Paragraph type="body-sm" color="muted">
+                Each set is all {model.parts} parts.
+              </Typography.Paragraph>
+            )}
+          </View>
 
-        <View className="gap-2">
-          <Typography type="body-sm" color="muted">
-            Note for the maker (optional)
+          <View className="gap-2">
+            <Typography type="body-sm" color="muted">
+              Note for the maker (optional)
+            </Typography>
+            <Host
+              matchContents={{ vertical: true }}
+              seedColor={accent}
+              style={{ width: "100%" }}
+            >
+              <TextInput
+                value={note}
+                multiline
+                numberOfLines={3}
+                placeholder="For example: matte finish if you have it"
+                accessibilityLabel="Note for the maker"
+                onFocus={() => setIsNoteFocused(true)}
+                onBlur={() => setIsNoteFocused(false)}
+                placeholderTextColor={fieldPlaceholder}
+                selectionColor={accent}
+                cursorColor={accent}
+                style={fieldStyle}
+                modifiers={
+                  Platform.OS === "ios" ? [textFieldStyle("roundedBorder")] : []
+                }
+                textStyle={{ color: fieldForeground }}
+              />
+            </Host>
+          </View>
+
+          <Typography.Paragraph type="body-sm" color="muted">
+            The maker tells you the price before they start. You don&apos;t pay
+            anything now.
+          </Typography.Paragraph>
+        </ScrollView>
+
+        <View
+          className="gap-2 border-t border-border bg-background px-4 pt-4"
+          style={{ paddingBottom: insets.bottom + 16 }}
+        >
+          <Typography type="body-xs" color="muted" align="center">
+            {model.grams != null && model.minutes != null
+              ? `About ${model.grams * qty} g of filament · about ${formatMinutes(model.minutes * qty)} printing`
+              : "The maker checks the size and print time from the link."}
           </Typography>
           <Host
             matchContents={{ vertical: true }}
             seedColor={accent}
             style={{ width: "100%" }}
           >
-            <TextInput
-              value={note}
-              multiline
-              numberOfLines={3}
-              placeholder="For example: matte finish if you have it"
-              accessibilityLabel="Note for the maker"
-              placeholderTextColor={fieldPlaceholder}
-              selectionColor={accent}
-              cursorColor={accent}
-              style={{ width: "100%" }}
-              modifiers={
-                Platform.OS === "ios" ? [textFieldStyle("roundedBorder")] : []
-              }
-              textStyle={{ color: fieldForeground }}
-            />
+            <Button
+              variant="filled"
+              onPress={addToCart}
+              modifiers={Platform.OS === "ios" ? [controlSize("large")] : []}
+            >
+              <Text
+                style={{ width: "100%" }}
+                modifiers={
+                  Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : []
+                }
+              >
+                {existing ? "Update cart" : `Add ${qty} to cart`}
+              </Text>
+            </Button>
           </Host>
         </View>
-
-        <Typography.Paragraph type="body-sm" color="muted">
-          The maker tells you the price before they start. You don&apos;t pay
-          anything now.
-        </Typography.Paragraph>
-      </ScrollView>
-
-      <View
-        className="gap-2 border-t border-border bg-background px-4 pt-4"
-        style={{ paddingBottom: insets.bottom + 16 }}
-      >
-        <Typography type="body-xs" color="muted" align="center">
-          {model.grams != null && model.minutes != null
-            ? `About ${model.grams * qty} g of filament · about ${formatMinutes(model.minutes * qty)} printing`
-            : "The maker checks the size and print time from the link."}
-        </Typography>
-        <Host
-          matchContents={{ vertical: true }}
-          seedColor={accent}
-          style={{ width: "100%" }}
-        >
-          <Button
-            variant="filled"
-            onPress={addToCart}
-            modifiers={Platform.OS === "ios" ? [controlSize("large")] : []}
-          >
-            <Text
-              style={{ width: "100%" }}
-              modifiers={
-                Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : []
-              }
-            >
-              {existing ? "Update cart" : `Add ${qty} to cart`}
-            </Text>
-          </Button>
-        </Host>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

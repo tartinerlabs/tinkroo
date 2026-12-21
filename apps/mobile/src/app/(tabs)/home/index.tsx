@@ -333,7 +333,11 @@ export default function HomeScreen() {
 
   // Two ideas per row on phones, more on wider windows.
   const columns = width >= 1024 ? 4 : width >= 700 ? 3 : 2;
-  const tileWidth = (Math.min(width, 1024) - 32 - (columns - 1) * 8) / columns;
+  // Rounded down: an exact fit can wrap the last tile on screens whose width
+  // is a fraction of a point (426.67 on a Pixel 9 Pro).
+  const tileWidth = Math.floor(
+    (Math.min(width, 1024) - 32 - (columns - 1) * 8) / columns,
+  );
   // One row of Saved, at the ideas' size; See all opens the rest.
   const shownSaved = saved.models.slice(0, columns);
   const openModel = (modelId: string) =>

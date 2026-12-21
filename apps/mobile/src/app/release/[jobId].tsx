@@ -1,4 +1,5 @@
 import { FieldGroup, Picker, Text, TextInput, useNativeState } from "@expo/ui";
+import { useFieldStyle } from "@mobile/components/field-style";
 import { ActionToolbar, CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { SetupFallback, saveFailed } from "@mobile/components/maker-setup";
@@ -37,6 +38,7 @@ export default function ReleaseScreen() {
 }
 
 function ReleaseForm({ job }: { job: Job }) {
+  const fieldStyle = useFieldStyle();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -133,7 +135,7 @@ function ReleaseForm({ job }: { job: Job }) {
               placeholderTextColor={fieldPlaceholder}
               selectionColor={accent}
               cursorColor={accent}
-              style={{ width: "100%" }}
+              style={fieldStyle}
               textStyle={{ color: fieldForeground }}
             />
             <FieldGroup.SectionFooter>

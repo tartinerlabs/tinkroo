@@ -5,6 +5,7 @@ import {
   monospacedDigit,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { useFieldStyle } from "@mobile/components/field-style";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { useProfile } from "@mobile/data/store";
@@ -64,6 +65,7 @@ function PostalCodeForm({
   next?: string;
   setPostalCode: ReturnType<typeof useProfile>["setPostalCode"];
 }) {
+  const fieldStyle = useFieldStyle();
   const trpc = useTRPC();
   const insets = useSafeAreaInsets();
   const [accent, foreground, fieldForeground, fieldPlaceholder] = useThemeColor(
@@ -176,7 +178,7 @@ function PostalCodeForm({
                 placeholderTextColor={fieldPlaceholder}
                 selectionColor={accent}
                 cursorColor={accent}
-                style={{ width: "100%" }}
+                style={fieldStyle}
                 textStyle={{
                   color: fieldForeground,
                   fontSize: 22,

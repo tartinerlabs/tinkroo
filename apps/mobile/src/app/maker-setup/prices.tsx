@@ -5,6 +5,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import {
   type MakerSetup,
@@ -39,6 +40,7 @@ export default function PricesStepScreen() {
 }
 
 function PricesForm({ setup }: { setup: MakerSetup }) {
+  const fieldStyle = useFieldStyle();
   const trpc = useTRPC();
   const afterSave = useAfterSave();
   const [accent, fieldForeground, fieldPlaceholder] = useThemeColor([
@@ -83,7 +85,7 @@ function PricesForm({ setup }: { setup: MakerSetup }) {
     placeholderTextColor: fieldPlaceholder,
     selectionColor: accent,
     cursorColor: accent,
-    style: { width: "100%" },
+    style: fieldStyle,
     textStyle: { color: fieldForeground },
     keyboardType: "decimal-pad",
     maxLength: 8,

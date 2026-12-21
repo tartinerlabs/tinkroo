@@ -7,6 +7,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import {
   type MakerSetup,
@@ -119,6 +120,7 @@ function PrinterForm({
   savedPhotos?: PrinterPhotos;
   models: MakerSetup["printerModels"];
 }) {
+  const fieldStyle = useFieldStyle();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [accent, danger, fieldForeground, fieldPlaceholder] = useThemeColor([
@@ -181,7 +183,7 @@ function PrinterForm({
     placeholderTextColor: fieldPlaceholder,
     selectionColor: accent,
     cursorColor: accent,
-    style: { width: "100%" },
+    style: fieldStyle,
     textStyle: { color: fieldForeground },
   } as const;
 

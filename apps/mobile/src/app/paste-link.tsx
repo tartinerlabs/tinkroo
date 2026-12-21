@@ -10,6 +10,7 @@ import {
   frame,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { useFieldStyle } from "@mobile/components/field-style";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { useSaved } from "@mobile/data/store";
@@ -28,6 +29,7 @@ const MAX_NAME = 80;
 // Saves the link only: nothing is fetched from the model site. The customer
 // names the model, starting from the name in the link when it has one.
 export default function PasteLinkScreen() {
+  const fieldStyle = useFieldStyle();
   const saved = useSaved();
   // Text shared from another app that couldn't be saved straight away: a
   // link with no name in it, or one that isn't a model link.
@@ -37,6 +39,8 @@ export default function PasteLinkScreen() {
   // not arrived yet can't save an older link.
   const linkText = useNativeState(sharedLink?.url ?? shared);
   const [link, setLink] = useState<ModelLink | null>(sharedLink);
+  /** False while the link field is empty, so Save model waits for a link. */
+  const [hasText, setHasText] = useState(Boolean(sharedLink?.url ?? shared));
   // The name field's own text, so a suggested name can fill it in.
   const nameText = useNativeState(sharedLink?.suggestedName ?? "");
   /** Set once the customer types a name, so link edits stop replacing it. */
@@ -58,6 +62,7 @@ export default function PasteLinkScreen() {
 
   const changeLink = (value: string) => {
     const next = parseModelLink(value);
+    setHasText(value.trim().length > 0);
     setError(undefined);
     // Fill in the name from the link until the customer types their own,
     // and start over for a different model.
@@ -119,6 +124,9 @@ export default function PasteLinkScreen() {
         contentContainerClassName="p-4 gap-4"
       >
         <View className="gap-2">
+          <Typography type="body-sm" weight="medium" color="muted">
+            Link
+          </Typography>
           <Host
             matchContents={{ vertical: true }}
             seedColor={accent}
@@ -138,7 +146,7 @@ export default function PasteLinkScreen() {
               placeholderTextColor={fieldPlaceholder}
               selectionColor={accent}
               cursorColor={accent}
-              style={{ width: "100%" }}
+              style={fieldStyle}
               modifiers={
                 Platform.OS === "ios" ? [textFieldStyle("roundedBorder")] : []
               }
@@ -153,7 +161,11 @@ export default function PasteLinkScreen() {
             >
               {error}
             </Typography.Paragraph>
-          ) : null}
+          ) : (
+            <Typography type="body-sm" color="muted">
+              From Printables, MakerWorld or Thingiverse.
+            </Typography>
+          )}
         </View>
 
         {link && isSaved ? (
@@ -191,7 +203,7 @@ export default function PasteLinkScreen() {
                 placeholderTextColor={fieldPlaceholder}
                 selectionColor={accent}
                 cursorColor={accent}
-                style={{ width: "100%" }}
+                style={fieldStyle}
                 modifiers={
                   Platform.OS === "ios" ? [textFieldStyle("roundedBorder")] : []
                 }
@@ -217,6 +229,7 @@ export default function PasteLinkScreen() {
         >
           <Button
             variant="filled"
+            disabled={!hasText}
             onPress={link && isSaved ? () => openModel(link.id) : save}
             modifiers={Platform.OS === "ios" ? [controlSize("large")] : []}
           >

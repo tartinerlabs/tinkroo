@@ -87,6 +87,19 @@ export async function prepareModelUploadAction(file: {
   return data.prepareModelUpload(file);
 }
 
+/** Logs a model file upload that failed, with storage's error code. */
+export async function logModelUploadFailureAction(failure: {
+  status: number;
+  code?: string;
+  sizeBytes: number;
+}) {
+  await data.logModelUploadFailure({
+    status: Math.trunc(Number(failure.status)) || 0,
+    code: failure.code?.slice(0, 100),
+    sizeBytes: Math.trunc(Number(failure.sizeBytes)) || 0,
+  });
+}
+
 export async function setCartLineFileAction(
   modelId: string,
   file: UploadedFile,

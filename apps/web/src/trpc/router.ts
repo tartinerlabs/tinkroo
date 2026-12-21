@@ -196,6 +196,17 @@ export const appRouter = router({
       .input(z.object({ name: z.string().max(500), sizeBytes: z.number() }))
       .mutation(({ input }) => data.prepareModelUpload(input)),
 
+    /** Logs a model file upload that failed, with storage's error code. */
+    logUploadFailure: protectedProcedure
+      .input(
+        z.object({
+          status: z.number().int(),
+          code: z.string().max(100).optional(),
+          sizeBytes: z.number().int(),
+        }),
+      )
+      .mutation(({ input }) => data.logModelUploadFailure(input)),
+
     /** Adds an uploaded model file to a cart line. */
     setLineFile: protectedProcedure
       .input(modelId.extend({ file: uploadedFile }))

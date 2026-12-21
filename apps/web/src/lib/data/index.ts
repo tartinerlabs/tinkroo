@@ -1768,6 +1768,22 @@ export async function prepareModelUpload(file: {
 }
 
 /**
+ * Logs an upload that storage refused or that never arrived, with storage's
+ * error code (such as SignatureDoesNotMatch), so failures show in the logs.
+ */
+export async function logModelUploadFailure(failure: {
+  status: number;
+  code?: string;
+  sizeBytes: number;
+}) {
+  const user = await signedInUser();
+  console.error("[uploads] a model file didn't upload", {
+    userId: user.id,
+    ...failure,
+  });
+}
+
+/**
  * The uploaded file as stored, if it is this customer's and passes the checks.
  * The size comes from storage, not the client; a file over the limit is deleted.
  */

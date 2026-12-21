@@ -2,6 +2,7 @@
 
 import {
   clearCartAction,
+  logModelUploadFailureAction,
   mergeCustomerItemsAction,
   prepareModelUploadAction,
   removeCartLineAction,
@@ -349,10 +350,18 @@ export async function uploadModelFile(
     body: file,
     headers: prepared.data.headers,
   }).catch(() => null);
-  if (!response?.ok)
+  if (!response?.ok) {
+    // Storage explains a refusal in XML, e.g. <Code>SignatureDoesNotMatch</Code>
+    const body = (await response?.text().catch(() => "")) ?? "";
+    void logModelUploadFailureAction({
+      status: response?.status ?? 0,
+      code: /<Code>([^<]{1,100})<\/Code>/.exec(body)?.[1],
+      sizeBytes: file.size,
+    }).catch(() => {});
     return {
       error: "Your file didn't upload. Check your connection and try again.",
     };
+  }
   return {
     file: { key: prepared.data.key, name: file.name, sizeBytes: file.size },
   };

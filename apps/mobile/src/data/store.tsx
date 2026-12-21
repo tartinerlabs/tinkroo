@@ -603,6 +603,9 @@ export function useModelFileUpload() {
   const { mutateAsync: prepare } = useMutation(
     trpc.customer.prepareUpload.mutationOptions(),
   );
+  const { mutateAsync: logFailure } = useMutation(
+    trpc.customer.logUploadFailure.mutationOptions(),
+  );
   return async (
     picked: PickedModelFile,
   ): Promise<{ file: UploadedFile } | { error: string }> => {
@@ -617,7 +620,16 @@ export function useModelFileUpload() {
         body: new File(picked.uri),
         headers: prepared.data.headers,
       });
-      if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
+      if (!response.ok) {
+        // Storage explains a refusal in XML, e.g. <Code>SignatureDoesNotMatch</Code>
+        const body = await response.text().catch(() => "");
+        void logFailure({
+          status: response.status,
+          code: /<Code>([^<]{1,100})<\/Code>/.exec(body)?.[1],
+          sizeBytes: picked.sizeBytes,
+        }).catch(() => {});
+        throw new Error(`Upload failed: ${response.status}`);
+      }
       return {
         file: {
           key: prepared.data.key,

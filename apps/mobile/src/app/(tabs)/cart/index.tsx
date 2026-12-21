@@ -1,4 +1,5 @@
 import { Button, Text } from "@expo/ui";
+import { defaultMinSize } from "@expo/ui/jetpack-compose/modifiers";
 import {
   contentShape,
   controlSize,
@@ -18,6 +19,9 @@ import { EmptyState, NumberStepper } from "heroui-native-pro";
 import { useEffect, useRef } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+/** Stepper buttons are 38pt: 44pt touch on iOS, 48dp on Android. */
+const stepperSlop = Platform.OS === "android" ? 5 : 3;
 
 export default function CartScreen() {
   const { lines, remove, setQty } = useCart();
@@ -69,6 +73,9 @@ export default function CartScreen() {
     Platform.OS === "ios"
       ? [frame({ minHeight: 44 }), contentShape(shapes.rectangle())]
       : [];
+  /** Material's 48dp minimum for the same buttons on Android. */
+  const buttonTarget =
+    Platform.OS === "android" ? [defaultMinSize({ minHeight: 48 })] : [];
 
   if (items.length === 0) {
     return (
@@ -149,15 +156,14 @@ export default function CartScreen() {
                         maxValue={20}
                         accessibilityLabel={`Quantity of ${model.name}`}
                       >
-                        {/* 38pt buttons; hitSlop brings the touch target to 44pt. */}
                         <NumberStepper.DecrementButton
                           accessibilityLabel={`One fewer ${model.name}`}
-                          hitSlop={3}
+                          hitSlop={stepperSlop}
                         />
                         <NumberStepper.Value />
                         <NumberStepper.IncrementButton
                           accessibilityLabel={`One more ${model.name}`}
-                          hitSlop={3}
+                          hitSlop={stepperSlop}
                         />
                       </NumberStepper>
                       <View className="flex-row items-center gap-4">
@@ -170,6 +176,7 @@ export default function CartScreen() {
                         >
                           <Button
                             variant="text"
+                            modifiers={buttonTarget}
                             onPress={() => remove(line.modelId)}
                           >
                             <Text
@@ -189,6 +196,7 @@ export default function CartScreen() {
                         >
                           <Button
                             variant="text"
+                            modifiers={buttonTarget}
                             onPress={() =>
                               router.push({
                                 pathname: "/add-to-cart/[modelId]",

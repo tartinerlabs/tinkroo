@@ -61,7 +61,7 @@ export default function LoginScreen() {
       <Typography color="muted" className="px-2 text-center text-sm">
         By continuing you agree to the{" "}
         <Typography
-          className="text-sm text-link"
+          className="text-sm text-link underline"
           accessibilityRole="link"
           onPress={() => openWeb("/terms")}
         >
@@ -69,7 +69,7 @@ export default function LoginScreen() {
         </Typography>{" "}
         and{" "}
         <Typography
-          className="text-sm text-link"
+          className="text-sm text-link underline"
           accessibilityRole="link"
           onPress={() => openWeb("/privacy")}
         >

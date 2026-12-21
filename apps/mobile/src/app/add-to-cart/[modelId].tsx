@@ -38,6 +38,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+/** Stepper buttons are 38pt: 44pt touch on iOS, 48dp on Android. */
+const stepperSlop = Platform.OS === "android" ? 5 : 3;
+
 export default function AddToCartScreen() {
   const fieldStyle = useFieldStyle();
   const { modelId } = useLocalSearchParams<{ modelId: string }>();
@@ -251,10 +254,10 @@ export default function AddToCartScreen() {
                 >
                   {({ isSelected }) => (
                     <View
-                      className={`size-12 items-center justify-center rounded-full bg-surface ${isSelected ? "border-2 border-accent" : "border border-border"}`}
+                      className={`size-12 items-center justify-center rounded-full bg-surface ${isSelected ? "border-2 border-accent" : "border border-field-border"}`}
                     >
                       <View
-                        className="size-9 rounded-full border border-border"
+                        className="size-9 rounded-full border border-field-border"
                         // The filament colour itself (data, not a theme colour).
                         style={{ backgroundColor: c.hex }}
                       />
@@ -279,15 +282,14 @@ export default function AddToCartScreen() {
                 minValue={1}
                 maxValue={20}
               >
-                {/* 38pt buttons; hitSlop brings the touch target to 44pt. */}
                 <NumberStepper.DecrementButton
                   accessibilityLabel="One fewer"
-                  hitSlop={3}
+                  hitSlop={stepperSlop}
                 />
                 <NumberStepper.Value />
                 <NumberStepper.IncrementButton
                   accessibilityLabel="One more"
-                  hitSlop={3}
+                  hitSlop={stepperSlop}
                 />
               </NumberStepper>
             </View>

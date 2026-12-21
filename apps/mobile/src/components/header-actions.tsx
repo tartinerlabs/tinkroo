@@ -47,6 +47,7 @@ export function ActionToolbar({
   onPress: () => void;
   disabled: boolean;
 }) {
+  const link = useThemeColor("link");
   if (Platform.OS === "android") {
     return (
       <Stack.Toolbar placement="right">
@@ -62,6 +63,7 @@ export function ActionToolbar({
     <Stack.Toolbar placement="right">
       <Stack.Toolbar.Button
         variant="done"
+        tintColor={link}
         disabled={disabled}
         onPress={onPress}
       >

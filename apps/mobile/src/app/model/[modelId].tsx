@@ -211,7 +211,7 @@ export default function ModelDetailScreen() {
                   )
                 }
               >
-                <Row spacing={6} alignment="center">
+                <Row spacing={8} alignment="center">
                   <Icon name="camera" size={15} />
                   <Text>Add a photo</Text>
                 </Row>

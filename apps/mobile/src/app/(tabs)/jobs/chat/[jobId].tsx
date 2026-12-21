@@ -51,6 +51,7 @@ export default function JobChatScreen() {
   const insets = useSafeAreaInsets();
   const accent = useThemeColor("accent");
   const muted = useThemeColor("muted");
+  const fieldPlaceholder = useThemeColor("field-placeholder");
   const draft = useNativeState("");
   // The native draft state doesn't re-render, so track emptiness for Send.
   const [hasDraft, setHasDraft] = useState(false);
@@ -528,6 +529,7 @@ export default function JobChatScreen() {
                 <TextInput
                   value={draft}
                   placeholder="Message"
+                  placeholderTextColor={fieldPlaceholder}
                   accessibilityLabel={`Message ${ownerFirstName}`}
                   returnKeyType="send"
                   onChangeText={(text) => setHasDraft(text.trim().length > 0)}

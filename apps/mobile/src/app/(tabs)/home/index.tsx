@@ -121,7 +121,7 @@ function LeadCard({ item }: { item: NeedsYouItem }) {
             kind={item.kind}
             size={64}
           />
-          <View className="flex-1 gap-0.5">
+          <View className="flex-1 gap-1">
             <Typography type="body-sm" weight="semibold" className={item.tone}>
               {item.status}
             </Typography>
@@ -173,7 +173,7 @@ function NeedsYouRows({ items }: { items: NeedsYouItem[] }) {
                 size={48}
               />
             </ListGroup.ItemPrefix>
-            <ListGroup.ItemContent className="gap-0.5">
+            <ListGroup.ItemContent className="gap-1">
               <Typography
                 type="body-sm"
                 weight="semibold"
@@ -430,7 +430,6 @@ export default function HomeScreen() {
                   type="body-sm"
                   weight="semibold"
                   numberOfLines={nameLines}
-                  className="px-0.5"
                 >
                   {model.name}
                 </Typography>
@@ -468,7 +467,7 @@ export default function HomeScreen() {
               style={{ width: tileWidth }}
             >
               <ModelTile image={model.image} hex={model.hex} size="fill" />
-              <View className="gap-0.5 px-0.5">
+              <View className="gap-1">
                 <Typography type="body-sm" weight="semibold">
                   {model.name}
                 </Typography>

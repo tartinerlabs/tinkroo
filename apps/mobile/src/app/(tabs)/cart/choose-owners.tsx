@@ -135,6 +135,8 @@ function MakerRow({
         <PressableFeedback
           accessible={false}
           onPress={onShowProfile}
+          // 44pt; Android's minimum touch target is 48dp.
+          hitSlop={Platform.OS === "android" ? 2 : undefined}
           className="size-11 items-center justify-center"
         >
           <SymbolView

@@ -1,0 +1,253 @@
+import { FieldGroup, ListItem, Text } from "@expo/ui";
+import { initialsOf } from "@mobile/components/account-button";
+import { notSaved, saveFailed } from "@mobile/components/maker-setup";
+import {
+  Detail,
+  loadingRow,
+  logInRow,
+  RowAction,
+  SettingsForm,
+  useSave,
+} from "@mobile/components/settings";
+import { useProfile } from "@mobile/data/store";
+import { authClient } from "@mobile/lib/auth-client";
+import { pickPhoto } from "@mobile/lib/photo";
+import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { LoggedInDevice } from "@web/lib/data/settings/types";
+import { formatDay } from "@web/lib/format";
+import { router } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { Avatar, Typography, useThemeColor } from "heroui-native";
+import { useTransition } from "react";
+import { Alert } from "react-native";
+
+export default function AccountScreen() {
+  const { toast } = useToast();
+  const [link, danger, muted] = useThemeColor(["link", "danger", "muted"]);
+  const { data, refetch: refetchSession } = authClient.useSession();
+  // Logged in only when the session carries a user.
+  const user = data?.user;
+  const { clear: clearProfile } = useProfile();
+  const queryClient = useQueryClient();
+  const [isPending, startTransition] = useTransition();
+  const trpc = useTRPC();
+  const devices = useQuery({
+    ...trpc.settings.account.devices.queryOptions(),
+    enabled: !!user,
+  });
+  const save = useSave(trpc.settings.account.devices.queryKey());
+  const { mutateAsync: changePhoto, isPending: isPhotoSaving } = useMutation(
+    trpc.settings.account.changePhoto.mutationOptions(),
+  );
+  const { mutateAsync: logOutDevice } = useMutation(
+    trpc.settings.account.logOutDevice.mutationOptions(),
+  );
+  const { mutateAsync: logOutOthers } = useMutation(
+    trpc.settings.account.logOutOtherDevices.mutationOptions(),
+  );
+
+  const addPhoto = (source: "camera" | "library") =>
+    startTransition(async () => {
+      let photo: string | undefined;
+      try {
+        photo = await pickPhoto(source);
+      } catch {
+        notSaved("Couldn't use that photo. Try another one.");
+        return;
+      }
+      if (!photo) return;
+      try {
+        const result = await changePhoto({ photo });
+        if (!result.ok) {
+          notSaved(result.error);
+          return;
+        }
+        // The session cookie holds the old photo for up to 30 minutes.
+        await refetchSession({ query: { disableCookieCache: true } });
+      } catch (error) {
+        saveFailed(error);
+      }
+    });
+
+  const choosePhoto = () =>
+    Alert.alert("Change photo", "Only you see it. Others see your initials.", [
+      { text: "Take a photo", onPress: () => addPhoto("camera") },
+      { text: "Choose from library", onPress: () => addPhoto("library") },
+      { text: "Cancel", style: "cancel" },
+    ]);
+
+  /** Asks, then logs out one device, or every other one. */
+  const confirmLogOut = (device?: LoggedInDevice) =>
+    Alert.alert(
+      device ? `Log out ${device.name}?` : "Log out everywhere else?",
+      "It can take up to 30 minutes.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Log out",
+          onPress: () => {
+            const before = devices.data ?? [];
+            save(
+              (list) =>
+                list.filter((d) => (device ? d.id !== device.id : d.isCurrent)),
+              () => before,
+              () => (device ? logOutDevice({ id: device.id }) : logOutOthers()),
+            );
+          },
+        },
+      ],
+    );
+
+  const deleteAccount = () =>
+    Alert.alert(
+      "Delete your account?",
+      "This deletes your saved models, cart, orders, chats and postal code. Open requests are cancelled. If you're a Maker, your printer setup is deleted too. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete account",
+          style: "destructive",
+          onPress: () =>
+            startTransition(async () => {
+              try {
+                const { error } = await authClient.deleteUser();
+                if (error) {
+                  // Too long to read in a toast.
+                  if (error.code === "MAKER_HAS_JOBS") {
+                    Alert.alert(
+                      "Email us to close your account",
+                      error.message ??
+                        "Your customers' orders and receipts need your Maker details. Email help@tinkroo.com and we'll close your account.",
+                    );
+                    return;
+                  }
+                  // Google logins have no password, so Better Auth asks for a
+                  // recent login (within a day) before deleting.
+                  toast.show({
+                    label:
+                      error.code === "SESSION_EXPIRED"
+                        ? "Log out and log in again, then delete your account"
+                        : error.code === "UNSETTLED_PAYMENTS" && error.message
+                          ? error.message
+                          : "Couldn't delete your account. Try again.",
+                  });
+                  return;
+                }
+                // Leaves nothing behind for the next person on this phone.
+                clearProfile();
+                queryClient.clear();
+                toast.show({ label: "Account deleted" });
+                router.back();
+              } catch {
+                toast.show({ label: "Couldn't delete your account" });
+              }
+            }),
+        },
+      ],
+    );
+
+  if (!user) {
+    return (
+      <SettingsForm>
+        <FieldGroup.Section>{logInRow(link)}</FieldGroup.Section>
+      </SettingsForm>
+    );
+  }
+
+  return (
+    <SettingsForm>
+      <FieldGroup.Section title="Profile">
+        <ListItem
+          leading={
+            <Avatar size="lg" alt={user.name}>
+              {user.image ? (
+                <Avatar.Image source={{ uri: user.image }} />
+              ) : null}
+              <Avatar.Fallback>{initialsOf(user.name)}</Avatar.Fallback>
+            </Avatar>
+          }
+          supportingText="Only you see it. Others see your initials."
+          trailing={<RowAction label="Change" busy={isPhotoSaving} />}
+          onPress={isPending ? undefined : choosePhoto}
+        >
+          Photo
+        </ListItem>
+        <ListItem
+          supportingText={user.name}
+          trailing={<Detail />}
+          onPress={() => router.push("/settings/name")}
+        >
+          Name
+        </ListItem>
+        <ListItem
+          supportingText={`${user.email}. Comes from your Google account.`}
+        >
+          Email
+        </ListItem>
+      </FieldGroup.Section>
+
+      <FieldGroup.Section title="Logging in">
+        <ListItem
+          supportingText={user.email}
+          trailing={<Typography color="muted">Connected</Typography>}
+        >
+          Google
+        </ListItem>
+      </FieldGroup.Section>
+
+      <FieldGroup.Section title="Where you're logged in">
+        {devices.data
+          ? devices.data.map((device) => (
+              <ListItem
+                key={device.id}
+                leading={
+                  <SymbolView
+                    name={
+                      device.kind === "phone"
+                        ? { ios: "iphone", android: "smartphone" }
+                        : { ios: "laptopcomputer", android: "computer" }
+                    }
+                    size={22}
+                    tintColor={muted}
+                  />
+                }
+                supportingText={
+                  device.isCurrent
+                    ? "Active now"
+                    : `Last active around ${formatDay(device.lastActiveAt)}`
+                }
+                trailing={
+                  device.isCurrent ? undefined : <RowAction label="Log out" />
+                }
+                onPress={
+                  device.isCurrent ? undefined : () => confirmLogOut(device)
+                }
+              >
+                {device.isCurrent ? "This phone" : device.name}
+              </ListItem>
+            ))
+          : loadingRow(devices, link)}
+        {devices.data?.some((device) => !device.isCurrent) ? (
+          <ListItem onPress={() => confirmLogOut()}>
+            <Text textStyle={{ color: link }}>Log out everywhere else</Text>
+          </ListItem>
+        ) : null}
+        <FieldGroup.SectionFooter>
+          <Text>
+            See one you don't know? Log it out, then change your Google
+            password. The Tinkroo app on another phone shows as that phone's web
+            browser.
+          </Text>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+
+      <FieldGroup.Section>
+        <ListItem onPress={isPending ? undefined : deleteAccount}>
+          <Text textStyle={{ color: danger }}>Delete account</Text>
+        </ListItem>
+      </FieldGroup.Section>
+    </SettingsForm>
+  );
+}

@@ -267,7 +267,7 @@ function PostalCodeForm({
         </View>
 
         <Typography type="body-sm" color="muted">
-          Saved to your profile. Change it any time in Account.
+          Saved to your profile. Change it any time in Settings.
         </Typography>
       </ScrollView>
 

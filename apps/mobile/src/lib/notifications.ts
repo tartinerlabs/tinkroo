@@ -45,6 +45,18 @@ export async function getNotificationStatus() {
   return toStatus(await getPermissionsAsync());
 }
 
+/**
+ * Android takes a notification's sound from its channel, so quiet hours need
+ * a silent one. The server's push.ts sends to it by this id.
+ */
+const createQuietChannel = () =>
+  setNotificationChannelAsync("quiet", {
+    name: "Quiet hours",
+    importance: AndroidImportance.LOW,
+    sound: null,
+    enableVibrate: false,
+  });
+
 /** Shows the system prompt. Call it only after the customer asked for notifications. */
 export async function requestNotifications() {
   // Android 13+ shows the prompt only once a channel exists.
@@ -106,9 +118,21 @@ export function usePushNotifications() {
   useEffect(() => {
     if (!loggedIn || status !== "granted") return;
     // Tried again the next time the app comes to the front.
-    getPushToken()
-      .then((token) => register({ token }))
-      .catch(() => {});
+    const registerPhone = async () => {
+      const token = await getPushToken();
+      if (Platform.OS !== "android") {
+        register({ token });
+        return;
+      }
+      // A push to a channel the phone doesn't have is never shown, so the
+      // server only uses it once told it exists.
+      const hasQuietChannel = await createQuietChannel().then(
+        () => true,
+        () => false,
+      );
+      register({ token, hasQuietChannel });
+    };
+    registerPhone().catch(() => {});
   }, [loggedIn, status, register]);
 
   useEffect(() => {

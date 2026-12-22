@@ -60,7 +60,7 @@ const clock = (iso: string) => {
   return `${h % 12 || 12}:${pad(d.getUTCMinutes())} ${h < 12 ? "am" : "pm"}`;
 };
 /** "15 Dec 2026, 3:12 pm" */
-const fullDayClock = (iso: string) =>
+export const fullDayClock = (iso: string) =>
   `${day(iso)} ${sg(iso).getUTCFullYear()}, ${clock(iso)}`;
 /** "Today, 3:12 pm", "Tomorrow, 6 pm" or "15 Dec, 3:12 pm" */
 const relativeDayClock = (iso: string) => {
@@ -75,7 +75,7 @@ const relativeDayClock = (iso: string) => {
   return `${label}, ${clock(iso).replace(":00 ", " ")}`;
 };
 
-const PAYMENT_METHOD = {
+export const PAYMENT_METHOD = {
   apple_pay: "Apple Pay",
   google_pay: "Google Pay",
   card: "card",

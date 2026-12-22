@@ -144,7 +144,9 @@ export default function PayScreen() {
     // Once the sheet says paid, a later error must not suggest paying again.
     let sheetDone = false;
     try {
-      const { clientSecret, publishableKey } = await startPayment(order.id);
+      const { clientSecret, publishableKey, savedCards } = await startPayment(
+        order.id,
+      );
       await initStripe({
         publishableKey,
         // Apple Pay is off until the merchant ID is set up in Apple Developer.
@@ -153,6 +155,7 @@ export default function PayScreen() {
       });
       const init = await initPaymentSheet({
         paymentIntentClientSecret: clientSecret,
+        ...savedCards,
         merchantDisplayName: "Tinkroo",
         // applePay: { merchantCountryCode: "SG" },
         googlePay: {

@@ -8,6 +8,7 @@ import {
   shapes,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { BlockMenu } from "@mobile/components/block-menu";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { statusLabel } from "@mobile/data/mock";
@@ -83,6 +84,10 @@ export default function OrderChatScreen() {
     ...trpc.orders.chat.queryOptions({ id: orderId }),
     enabled: !!chat && chat.state !== "deleted",
   });
+  const isBlocked = !!useQuery({
+    ...trpc.settings.privacy.orderBlock.queryOptions({ orderId }),
+    enabled: !!chat,
+  }).data?.isBlocked;
   const messages = chatQuery.data ? toChatMessages(chatQuery.data) : [];
 
   // Remember where the unread messages started, so the divider stays visible
@@ -213,7 +218,12 @@ export default function OrderChatScreen() {
   const ownerFirstName = owner.name.replace(/\s+\S\.$/, "");
   const status = statusLabel[order.status];
 
-  const header = <Stack.Screen options={{ title: owner.name }} />;
+  const header = (
+    <>
+      <Stack.Screen options={{ title: owner.name }} />
+      <BlockMenu orderId={orderId} name={ownerFirstName} />
+    </>
+  );
 
   if (chat.state === "deleted") {
     return (
@@ -503,7 +513,16 @@ export default function OrderChatScreen() {
           })}
         </ScrollView>
 
-        {chat.state === "read_only" ? null : (
+        {chat.state === "read_only" ? null : isBlocked ? (
+          <View
+            className="border-t border-border bg-background px-4 pt-4"
+            style={{ paddingBottom: insets.bottom + 16 }}
+          >
+            <Typography.Paragraph type="body-sm" color="muted" align="center">
+              You blocked {ownerFirstName}. Unblock them to send a message.
+            </Typography.Paragraph>
+          </View>
+        ) : (
           <View
             className="border-t border-border bg-background px-4 pt-2"
             style={{ paddingBottom: (keyboardShown ? 0 : insets.bottom) + 8 }}

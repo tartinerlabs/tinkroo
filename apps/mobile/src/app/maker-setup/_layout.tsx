@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 
-/** The Maker setup, presented from Account. Requests and jobs are in the Jobs tab. */
+/** The Maker setup, presented from Settings. Requests and jobs are in the Jobs tab. */
 export default function MakerSetupLayout() {
   return (
     <Stack screenOptions={{ headerShadowVisible: false }}>

@@ -224,10 +224,6 @@ function RootLayout() {
                           }}
                         />
                         <Stack.Screen
-                          name="help"
-                          options={{ presentation: "modal", title: "Help" }}
-                        />
-                        <Stack.Screen
                           name="pay/[orderId]"
                           options={{
                             presentation: "formSheet",
@@ -255,8 +251,11 @@ function RootLayout() {
                           }}
                         />
                         <Stack.Screen
-                          name="profile"
-                          options={{ presentation: "modal", title: "Account" }}
+                          name="settings"
+                          options={{
+                            presentation: "modal",
+                            headerShown: false,
+                          }}
                         />
                         <Stack.Screen
                           name="notifications"

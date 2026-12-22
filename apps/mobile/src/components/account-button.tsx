@@ -184,13 +184,13 @@ export function AccountToolbar({
 
   const account = user ? (
     <Stack.Toolbar.View key="account" separateBackground>
-      <Link href="/profile" asChild>
+      <Link href="/settings" asChild>
         <PressableFeedback
           accessibilityRole="button"
           accessibilityLabel={
             waiting > 0
-              ? `Account, ${waiting} ${waiting === 1 ? "request" : "requests"} waiting`
-              : "Account"
+              ? `Settings, ${waiting} ${waiting === 1 ? "request" : "requests"} waiting`
+              : "Settings"
           }
           // The 40pt avatar gets a 48pt touch target.
           hitSlop={4}

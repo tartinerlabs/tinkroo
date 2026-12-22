@@ -23,6 +23,7 @@ import type {
   NewRequestLine as RequestLine,
   UploadedFile,
 } from "@web/lib/data/types";
+import type { SavedCardsSession } from "@web/lib/payments";
 import { fetch } from "expo/fetch";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
@@ -743,9 +744,12 @@ type OrdersStore = {
   /** Rates the maker of a collected order, once. */
   rate: (orderId: string, rating: Rating) => Promise<void>;
   /** Opens Stripe payment for the maker's price plus the fee; the server sets the amount. */
-  startPayment: (
-    orderId: string,
-  ) => Promise<{ clientSecret: string; publishableKey: string }>;
+  startPayment: (orderId: string) => Promise<{
+    clientSecret: string;
+    publishableKey: string;
+    /** Lets PaymentSheet show the cards they saved. */
+    savedCards?: SavedCardsSession;
+  }>;
   /** Re-reads the payment from Stripe once PaymentSheet closes. True when paid. */
   confirmPayment: (orderId: string) => Promise<boolean>;
   /** Turns down the maker's price, back to choosing makers. */

@@ -3,7 +3,7 @@ import { db } from "@web/db";
 import { users } from "@web/db/schema/auth";
 import { orderCandidates, orderReleases, orders } from "@web/db/schema/orders";
 import { blockedUsers, userSettings } from "@web/db/schema/settings";
-import { and, desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { getAreaForPostalCode } from "..";
 import { COLOURS } from "../mock-store";
 import { fail, ok } from "../result";
@@ -90,9 +90,26 @@ export async function listBlockedPeople() {
   }));
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Held until the transaction ends, so blocking someone and accepting their
+ * order can't both go through at once.
+ */
+export async function lockPair(tx: Tx, a: string, b: string) {
+  const pair = [a, b].sort().join(":");
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${pair}, 0))`,
+  );
+}
+
 /** "mine" when `me` blocked `other`, "theirs" when only `other` did. */
-export async function blockBetween(me: string, other: string) {
-  const rows = await db
+export async function blockBetween(
+  me: string,
+  other: string,
+  from: Tx | typeof db = db,
+) {
+  const rows = await from
     .select({ by: blockedUsers.userId })
     .from(blockedUsers)
     .where(
@@ -139,25 +156,22 @@ export async function blockUser(orderId: string): Promise<ActionResult> {
   const { id: me } = await signedInUser();
   const other = await otherOnOrder(me, orderId);
   if (!other) return fail("not_found", "Order not found.");
-  const [active] = await db
-    .select({ id: orders.id })
-    .from(orders)
-    .where(
-      and(
-        inArray(orders.status, ["accepted", "printing", "ready"]),
-        or(
-          and(eq(orders.customerUserId, me), eq(orders.makerUserId, other)),
-          and(eq(orders.customerUserId, other), eq(orders.makerUserId, me)),
+  const active = await db.transaction(async (tx) => {
+    await lockPair(tx, me, other);
+    const [active] = await tx
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(
+          inArray(orders.status, ["accepted", "printing", "ready"]),
+          or(
+            and(eq(orders.customerUserId, me), eq(orders.makerUserId, other)),
+            and(eq(orders.customerUserId, other), eq(orders.makerUserId, me)),
+          ),
         ),
-      ),
-    )
-    .limit(1);
-  if (active)
-    return fail(
-      "invalid_state",
-      `You still have order ${active.id} together, and you both need the chat to finish it. You can block them once it's collected or cancelled.`,
-    );
-  await db.transaction(async (tx) => {
+      )
+      .limit(1);
+    if (active) return active;
     await tx
       .insert(blockedUsers)
       .values({ userId: me, blockedUserId: other })
@@ -184,6 +198,11 @@ export async function blockUser(orderId: string): Promise<ActionResult> {
           ),
         );
   });
+  if (active)
+    return fail(
+      "invalid_state",
+      `You still have order ${active.id} together, and you both need the chat to finish it. You can block them once it's collected or cancelled.`,
+    );
   return ok;
 }
 

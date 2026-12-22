@@ -12,8 +12,9 @@ export type StatementPayment = {
   commissionCents: number;
   refundedCents: number;
   refundedAt: Date | null;
-  disputeStatus: string | null;
   disputedAt: Date | null;
+  /** The Maker's share taken back for a lost dispute. */
+  disputeReversedCents: number;
 };
 
 export type StatementLine = {
@@ -68,14 +69,12 @@ export function buildStatements(payments: StatementPayment[]): Statement[] {
     const { orderId, title } = p;
     const share = p.quoteCents - p.commissionCents;
     const returnedAt =
-      p.refundedAt ?? (p.disputeStatus === "lost" ? p.disputedAt : null);
+      p.refundedAt ?? (p.disputeReversedCents > 0 ? p.disputedAt : null);
     // Refunds take back the Maker's share of what was refunded; a lost card
-    // dispute takes back all of it
+    // dispute takes back what we stored when we reversed it
     const returnedCents = p.refundedAt
       ? Math.round((share * p.refundedCents) / p.amountCents)
-      : returnedAt
-        ? share
-        : 0;
+      : p.disputeReversedCents;
     const isSameMonth =
       returnedAt && singaporeMonth(returnedAt) === singaporeMonth(p.paidAt);
     add(p.paidAt, {

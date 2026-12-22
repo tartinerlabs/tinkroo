@@ -1,6 +1,6 @@
 import { AppShell } from "@web/components/app-shell";
+import { DeviceTheme } from "@web/components/device-theme";
 import { NotificationsBell } from "@web/components/notifications-bell";
-import { DeviceTheme } from "@web/components/providers";
 import { getCurrentUser, getOwnerNavCounts } from "@web/lib/data";
 import { Suspense } from "react";
 

@@ -111,7 +111,7 @@ import {
 import { fail, ok } from "./result";
 import { sessionUser, signedInSessionId, signedInUser } from "./session";
 import { hasAskedOthers, matchMaker } from "./settings/matching";
-import { blockBetween } from "./settings/privacy";
+import { blockBetween, lockPair } from "./settings/privacy";
 import { requestSettingsRow } from "./settings/requests";
 import type {
   ActionResult,
@@ -3691,16 +3691,14 @@ export async function acceptRequest(
     );
   const reason = cantPrint(row, ownerRow(s, s.me));
   if (reason) return fail("no_stock", `${reason}.`);
-  const [blocked, settings] = await Promise.all([
-    blockedWith(s.me),
-    requestSettingsRow(s.me),
-  ]);
-  if (blocked.has(row.customerId))
-    return fail("invalid_state", "This request is no longer open.");
+  const settings = await requestSettingsRow(s.me);
 
   const at = new Date();
   const t = totals(row.lines);
+  const customerId = row.customerId;
   const won = await postgres.transaction(async (tx) => {
+    await lockPair(tx, s.me, customerId);
+    if (await blockBetween(s.me, customerId, tx)) return "blocked";
     // Only while it's still open, unexpired, and still waiting on me
     const moved = await setStatus(
       tx,
@@ -3764,6 +3762,8 @@ export async function acceptRequest(
       });
     return true;
   });
+  if (won === "blocked")
+    return fail("invalid_state", "This request is no longer open.");
   if (won) {
     notify([row.customerId], {
       kind: "accepted",

@@ -285,6 +285,8 @@ export const orderPayments = snakeCase.table(
     refundedAt: timestamp(),
     disputeStatus: text(),
     disputedAt: timestamp(),
+    /** The Maker's share taken back for a lost dispute, in cents. */
+    disputeReversedCents: integer().notNull().default(0),
     createdAt: timestamp().notNull().defaultNow(),
     updatedAt: timestamp()
       .notNull()

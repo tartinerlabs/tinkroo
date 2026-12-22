@@ -637,28 +637,40 @@ export async function applyDispute(dispute: Stripe.Dispute) {
     expand: ["transfer"],
   });
   const transfer = typeof charge.transfer === "object" ? charge.transfer : null;
-  // Not a Tinkroo destination charge, or the transfer is already reversed
-  // (for example by an earlier refund)
-  if (!transfer || transfer.amount_reversed >= transfer.amount) return true;
+  // Not a Tinkroo destination charge
+  if (!transfer) return true;
+  /** Kept for the Maker's statements. */
+  const saveReversed = (disputeReversedCents: number) =>
+    db
+      .update(orderPayments)
+      .set({ disputeReversedCents })
+      .where(eq(orderPayments.stripePaymentIntentId, intentId));
   // Already reversed for this dispute. Checked before working out the amount,
   // which shrinks after the first reversal and would then clash with the
   // idempotency key on a redelivery.
   const reversals = await stripe.transfers.listReversals(transfer.id, {
     limit: 100,
   });
-  if (reversals.data.some((r) => r.metadata?.disputeId === dispute.id))
+  const reversed = reversals.data.find(
+    (r) => r.metadata?.disputeId === dispute.id,
+  );
+  if (reversed) {
+    await saveReversed(reversed.amount);
     return true;
+  }
   // The Maker's share of the disputed amount; Tinkroo covers its own fee
   const makerShare = charge.amount - (charge.application_fee_amount ?? 0);
   const amount = Math.min(
     Math.round((dispute.amount * makerShare) / charge.amount),
     transfer.amount - transfer.amount_reversed,
   );
+  // Nothing left to take back, for example after an earlier refund
   if (amount <= 0) return true;
   await stripe.transfers.createReversal(
     transfer.id,
     { amount, metadata: { disputeId: dispute.id, paymentIntentId: intentId } },
     { idempotencyKey: `dispute-reversal:${dispute.id}` },
   );
+  await saveReversed(amount);
   return true;
 }

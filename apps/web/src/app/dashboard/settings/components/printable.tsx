@@ -2,7 +2,7 @@
 
 import { Button, buttonVariants } from "@heroui/react";
 import { BrandLogo } from "@web/components/brand-logo";
-import { DeviceTheme } from "@web/components/providers";
+import { DeviceTheme } from "@web/components/device-theme";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";

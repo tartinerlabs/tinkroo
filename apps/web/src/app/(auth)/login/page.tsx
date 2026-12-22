@@ -1,6 +1,6 @@
 import { Card } from "@heroui/react";
 import { BrandLogo } from "@web/components/brand-logo";
-import { DeviceTheme } from "@web/components/providers";
+import { DeviceTheme } from "@web/components/device-theme";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";

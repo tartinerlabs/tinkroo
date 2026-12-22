@@ -104,8 +104,8 @@ export async function listStatements(): Promise<Statement[]> {
       commissionCents: orderPayments.commissionCents,
       refundedCents: orderPayments.refundedCents,
       refundedAt: orderPayments.refundedAt,
-      disputeStatus: orderPayments.disputeStatus,
       disputedAt: orderPayments.disputedAt,
+      disputeReversedCents: orderPayments.disputeReversedCents,
     })
     .from(orderPayments)
     .innerJoin(orders, eq(orders.id, orderPayments.orderId))

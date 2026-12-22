@@ -7,7 +7,7 @@ import {
   EmptyStateMedia,
   EmptyStateTitle,
 } from "@heroui-pro/react";
-import { DeviceTheme } from "@web/components/providers";
+import { DeviceTheme } from "@web/components/device-theme";
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";

@@ -6,7 +6,7 @@ import {
   SaveError,
   useAutosave,
 } from "@web/app/maker/profile/components/autosave";
-import { applyShareUsage } from "@web/components/providers";
+import { applyShareUsage } from "@web/components/analytics";
 import { authClient } from "@web/lib/auth-client";
 import { useState } from "react";
 import { setShareUsageAction } from "../actions";

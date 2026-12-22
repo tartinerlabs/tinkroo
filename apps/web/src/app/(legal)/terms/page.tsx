@@ -1,6 +1,6 @@
 import { Link } from "@heroui/react";
 import brand from "@tinkroo/brand";
-import { DeviceTheme } from "@web/components/providers";
+import { DeviceTheme } from "@web/components/device-theme";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {

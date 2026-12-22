@@ -6,7 +6,7 @@ import {
   SaveError,
   useAutosave,
 } from "@web/app/maker/profile/components/autosave";
-import { applyShareUsage } from "@web/components/analytics";
+import { setUsageSharing } from "@web/components/analytics";
 import { authClient } from "@web/lib/auth-client";
 import { useState } from "react";
 import { setShareUsageAction } from "../actions";
@@ -21,7 +21,7 @@ export function ShareUsageRow({ shareUsage }: { shareUsage: boolean }) {
     save(
       async () => {
         const result = await setShareUsageAction(on);
-        if (result.ok && session?.user) applyShareUsage(session.user, on);
+        if (result.ok && session?.user) setUsageSharing(on, session.user);
         return result;
       },
       () => setIsOn(!on),

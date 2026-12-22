@@ -4,69 +4,51 @@ import { authClient } from "@web/lib/auth-client";
 import posthog from "posthog-js";
 import { useEffect } from "react";
 
-const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
-
 type User = { id: string; email: string; name: string };
 
-function startPostHog() {
-  if (!token || posthog.__loaded) return;
-  posthog.init(token, {
-    // Proxied through next.config.ts rewrites so ad blockers don't drop events.
-    api_host: "/ingest",
-    ui_host: "https://eu.posthog.com",
-    defaults: "2026-05-30",
-    capture_exceptions: true,
-  });
-}
-
-/**
- * Turns PostHog on for this account, tied to it, or off in this browser. The
- * choice stays in the browser until logout, which resets PostHog.
- */
-export function applyShareUsage({ id, email, name }: User, on: boolean) {
-  if (!token) return;
-  startPostHog();
+/** Turns PostHog on, tied to the account if there is one, or off. */
+export function setUsageSharing(on: boolean, user?: User) {
+  if (!posthog.__loaded) return;
   if (!on) {
-    // PostHog sends nothing until the next tick, so this stops it in time
     posthog.opt_out_capturing();
+    // Forget who they are, so later logged-out visits aren't tied to them
+    if (posthog.get_distinct_id() === user?.id) posthog.reset();
     return;
   }
-  if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing();
-  posthog.identify(id, { email, name });
+  posthog.opt_in_capturing({ captureEventName: false });
+  if (user) posthog.identify(user.id, { email: user.email, name: user.name });
 }
 
-/** The account's "Help improve Tinkroo" setting. Off if it can't be read. */
-async function fetchShareUsage(): Promise<boolean> {
-  try {
-    const res = await fetch("/api/trpc/settings.privacy.shareUsage");
-    if (!res.ok) return false;
-    const body: { result: { data: boolean } } = await res.json();
-    return body.result.data;
-  } catch {
-    return false;
-  }
+/** The account's "Help improve Tinkroo" setting. */
+async function fetchUsageSharing(): Promise<boolean> {
+  const res = await fetch("/api/trpc/settings.privacy.shareUsage");
+  if (!res.ok) throw new Error(`Couldn't read the setting (${res.status})`);
+  return (await res.json()).result.data;
 }
 
-/** Starts PostHog once we know who's here and whether they allow it. */
+/** Turns PostHog on for visitors, and for accounts that allow it. */
 export function Analytics() {
   const { data: session, isPending, error } = authClient.useSession();
-  const { id, email, name } = session?.user ?? {};
-  const isKnown = !isPending && !error;
+  const user = session?.user;
 
   useEffect(() => {
-    if (!token || !isKnown) return;
-    if (!id || !email || !name) {
-      startPostHog();
+    if (isPending || error) return;
+    if (!user) {
+      setUsageSharing(true);
       return;
     }
-    let cancelled = false;
-    fetchShareUsage().then((on) => {
-      if (!cancelled) applyShareUsage({ id, email, name }, on);
-    });
+    let isStale = false;
+    fetchUsageSharing().then(
+      (on) => {
+        if (!isStale) setUsageSharing(on, user);
+      },
+      // Unknown, so it stays off
+      () => {},
+    );
     return () => {
-      cancelled = true;
+      isStale = true;
     };
-  }, [isKnown, id, email, name]);
+  }, [user, isPending, error]);
 
   return null;
 }

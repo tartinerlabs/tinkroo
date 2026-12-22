@@ -8,8 +8,8 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import type { StripeError } from "@stripe/stripe-js";
-import { stripeFor } from "@web/lib/stripe-js";
+import type { Stripe, StripeError } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { startAddingCardAction } from "../actions";
@@ -53,7 +53,7 @@ export function AddCardButton({ hasCards }: { hasCards: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [form, setForm] = useState<{
     clientSecret: string;
-    publishableKey: string;
+    stripe: Promise<Stripe | null>;
   }>();
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
@@ -66,7 +66,11 @@ export function AddCardButton({ hasCards }: { hasCards: boolean }) {
     setForm(undefined);
     startTransition(async () => {
       const result = await startAddingCardAction().catch(() => null);
-      if (result?.ok) setForm(result.data);
+      if (result?.ok)
+        setForm({
+          clientSecret: result.data.clientSecret,
+          stripe: loadStripe(result.data.publishableKey),
+        });
       else
         setError(
           result?.error ??
@@ -107,7 +111,7 @@ export function AddCardButton({ hasCards }: { hasCards: boolean }) {
             <Modal.Body className="flex flex-col gap-6">
               {form ? (
                 <Elements
-                  stripe={stripeFor(form.publishableKey)}
+                  stripe={form.stripe}
                   options={{ clientSecret: form.clientSecret }}
                 >
                   <CardForm

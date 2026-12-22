@@ -25,7 +25,8 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import type { StripeError } from "@stripe/stripe-js";
+import type { Stripe, StripeError } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import {
   confirmPaymentAction,
   declinePriceAction,
@@ -36,7 +37,6 @@ import {
 } from "@web/lib/actions";
 import type { Order, RatingTag, ReportReason } from "@web/lib/data/types";
 import { formatSgd, modelSite, REPORT_LABEL } from "@web/lib/format";
-import { stripeFor } from "@web/lib/stripe-js";
 import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -101,6 +101,7 @@ export function PayButton({
   const [payment, setPayment] = useState<{
     clientSecret: string;
     publishableKey: string;
+    stripe: Promise<Stripe | null>;
     savedCards?: { customerSessionClientSecret: string };
   }>();
   const [error, setError] = useState<string>();
@@ -119,7 +120,10 @@ export function PayButton({
         setError(result.error);
         return;
       }
-      setPayment(result.data);
+      setPayment({
+        ...result.data,
+        stripe: loadStripe(result.data.publishableKey),
+      });
     });
   };
 
@@ -158,7 +162,7 @@ export function PayButton({
               </dl>
               {payment ? (
                 <Elements
-                  stripe={stripeFor(payment.publishableKey)}
+                  stripe={payment.stripe}
                   options={{
                     clientSecret: payment.clientSecret,
                     customerSessionClientSecret:

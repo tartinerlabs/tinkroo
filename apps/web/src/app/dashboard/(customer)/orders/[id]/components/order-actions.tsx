@@ -35,21 +35,11 @@ import {
   sendOrderMessageAction,
   startPaymentAction,
 } from "@web/lib/actions";
-import type {
-  Order,
-  PaymentMethod,
-  RatingTag,
-  ReportReason,
-} from "@web/lib/data/types";
-import {
-  formatDateTime,
-  formatSgd,
-  modelSite,
-  REPORT_LABEL,
-} from "@web/lib/format";
+import type { Order, RatingTag, ReportReason } from "@web/lib/data/types";
+import { formatSgd, modelSite, REPORT_LABEL } from "@web/lib/format";
 import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useCustomerStore } from "../../../components/customer-store";
 
 /** Shows a failed action's message inside the open dialog. */
@@ -67,12 +57,6 @@ function ErrorAlert({ error }: { error?: string }) {
     </div>
   );
 }
-
-export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
-  card: "Card",
-  apple_pay: "Apple Pay",
-  google_pay: "Google Pay",
-};
 
 /**
  * A Stripe error in plain words. Only says "you haven't been charged" where
@@ -98,17 +82,6 @@ function paymentErrorMessage({ type, code }: StripeError) {
   return "Your payment didn't go through. Try again in a moment.";
 }
 
-/** Stripe.js, loaded once per publishable key and only when someone pays. */
-const stripes = new Map<string, Promise<Stripe | null>>();
-const stripeFor = (publishableKey: string) => {
-  let stripe = stripes.get(publishableKey);
-  if (!stripe) {
-    stripe = loadStripe(publishableKey);
-    stripes.set(publishableKey, stripe);
-  }
-  return stripe;
-};
-
 /**
  * Pays the Maker's total plus the service fee with Stripe's Payment Element:
  * card, Apple Pay or Google Pay. The server sets the amount.
@@ -128,6 +101,8 @@ export function PayButton({
   const [payment, setPayment] = useState<{
     clientSecret: string;
     publishableKey: string;
+    stripe: Promise<Stripe | null>;
+    savedCards?: { customerSessionClientSecret: string };
   }>();
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
@@ -137,13 +112,18 @@ export function PayButton({
 
   const load = () => {
     setError(undefined);
+    // The saved cards secret works once, so each opening gets a new form
+    setPayment(undefined);
     startTransition(async () => {
       const result = await startPaymentAction(orderId);
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      setPayment(result.data);
+      setPayment({
+        ...result.data,
+        stripe: loadStripe(result.data.publishableKey),
+      });
     });
   };
 
@@ -182,8 +162,12 @@ export function PayButton({
               </dl>
               {payment ? (
                 <Elements
-                  stripe={stripeFor(payment.publishableKey)}
-                  options={{ clientSecret: payment.clientSecret }}
+                  stripe={payment.stripe}
+                  options={{
+                    clientSecret: payment.clientSecret,
+                    customerSessionClientSecret:
+                      payment.savedCards?.customerSessionClientSecret,
+                  }}
                 >
                   <PayForm
                     orderId={orderId}
@@ -570,86 +554,6 @@ export function ReportButton({ orderId }: { orderId: string }) {
               >
                 Send report
               </Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </>
-  );
-}
-
-/** The receipt for a paid order. */
-export function ReceiptButton({ order }: { order: Order }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const { payment, quote } = order;
-  if (!payment) return null;
-  const rows: [string, ReactNode][] = [
-    [
-      "Receipt",
-      <span key="receipt" className="font-mono">
-        {payment.receiptNumber}
-      </span>,
-    ],
-    [
-      "Order",
-      <span key="order" className="font-mono">
-        {order.id}
-      </span>,
-    ],
-    ["Paid", formatDateTime(payment.at)],
-    ["Method", PAYMENT_LABEL[payment.method]],
-    ...(quote
-      ? ([
-          [
-            `${order.owner?.name ?? "Maker"}'s price`,
-            formatSgd(quote.totalCents),
-          ],
-          ["Service fee", formatSgd(order.serviceFeeCents)],
-        ] as [string, ReactNode][])
-      : []),
-  ];
-
-  return (
-    <>
-      <Button variant="tertiary" fullWidth onPress={() => setIsOpen(true)}>
-        View receipt
-      </Button>
-      <Modal.Backdrop isOpen={isOpen} onOpenChange={setIsOpen}>
-        <Modal.Container size="sm">
-          <Modal.Dialog>
-            <Modal.CloseTrigger />
-            <Modal.Header>
-              <Modal.Heading>Receipt</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body className="flex flex-col gap-4 text-sm">
-              <ul className="flex flex-col gap-1">
-                {order.lines.map((l) => (
-                  <li key={l.id} className="flex justify-between gap-2">
-                    <span>{l.name}</span>
-                    <span className="tabular-nums text-muted">
-                      ×{l.quantity}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <dl className="grid grid-cols-2 gap-y-2 border-t border-separator pt-4">
-                {rows.map(([label, value]) => (
-                  <div key={label} className="contents">
-                    <dt className="text-muted">{label}</dt>
-                    <dd className="text-right tabular-nums">{value}</dd>
-                  </div>
-                ))}
-                <dt className="font-medium">Total</dt>
-                <dd className="text-right font-medium tabular-nums">
-                  {formatSgd(payment.totalCents)}
-                </dd>
-              </dl>
-            </Modal.Body>
-            <Modal.Footer>
-              <Button variant="tertiary" onPress={() => window.print()}>
-                Print
-              </Button>
-              <Button slot="close">Done</Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>

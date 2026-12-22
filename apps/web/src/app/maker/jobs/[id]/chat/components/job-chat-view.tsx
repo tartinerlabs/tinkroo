@@ -1,8 +1,10 @@
 import { Alert, Avatar, Breadcrumbs, Card, Chip, Link } from "@heroui/react";
+import { BlockButton } from "@web/components/block-button";
 import { ChatThread } from "@web/components/chat-thread";
 import { StatusChip } from "@web/components/status-chip";
 import { markJobChatReadAction, sendChatMessageAction } from "@web/lib/actions";
 import { getJob, getJobChat } from "@web/lib/data";
+import { getOrderBlock } from "@web/lib/data/settings/privacy";
 import type { Job, JobChat } from "@web/lib/data/types";
 import { formatDateTime, formatDay, formatMinutes } from "@web/lib/format";
 import { Check, Clock, Lock } from "lucide-react";
@@ -20,11 +22,16 @@ export async function JobChatView({
   params,
 }: Pick<PageProps<"/maker/jobs/[id]/chat">, "params">) {
   const { id } = await params;
-  const [job, chat] = await Promise.all([getJob(id), getJobChat(id)]);
+  const [job, chat, block] = await Promise.all([
+    getJob(id),
+    getJobChat(id),
+    getOrderBlock(id),
+  ]);
   if (!job || !chat) notFound();
 
   const ended = job.status === "released" || job.status === "cancelled";
-  const canSend = chat.state === "open" || chat.state === "ending";
+  const isOpen = chat.state === "open" || chat.state === "ending";
+  const canSend = isOpen && !block?.isBlocked;
 
   return (
     <>
@@ -115,6 +122,14 @@ export async function JobChatView({
                   : `Only you and ${chat.customer.firstName} can see this chat`}
               </Card.Description>
             </div>
+            {block ? (
+              <BlockButton
+                orderId={job.id}
+                userId={block.userId}
+                name={chat.customer.firstName}
+                isBlocked={block.isBlocked}
+              />
+            ) : null}
           </Card.Header>
 
           <ChatBanner job={job} chat={chat} />
@@ -139,7 +154,9 @@ export async function JobChatView({
             <Card.Footer className="flex-wrap gap-x-4 gap-y-1 border-t border-separator px-6 pt-4 pb-4">
               <p className="flex items-center gap-2 font-medium">
                 <Lock aria-hidden className="size-4 shrink-0" />
-                Messages are closed for this order
+                {isOpen
+                  ? `You blocked ${chat.customer.firstName}. Unblock them to send a message.`
+                  : "Messages are closed for this order"}
               </p>
               {chat.state === "read_only" && (
                 <p className="flex flex-wrap items-center gap-2 text-sm text-default-soft-foreground">

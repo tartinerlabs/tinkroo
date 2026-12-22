@@ -1,4 +1,9 @@
-import type { Order, OrderStatus, ReportReason } from "@web/lib/data/types";
+import type {
+  Order,
+  OrderStatus,
+  PaymentMethod,
+  ReportReason,
+} from "@web/lib/data/types";
 
 const SG = "Asia/Singapore";
 
@@ -31,6 +36,25 @@ export function formatDay(isoDate: string) {
     .replace(",", "");
 }
 
+/** "18 Dec 2026" */
+export function formatDate(iso: string) {
+  return new Intl.DateTimeFormat("en-SG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: SG,
+  }).format(new Date(iso));
+}
+
+/** "December 2026", from "2026-12" */
+export function formatMonth(month: string) {
+  return new Intl.DateTimeFormat("en-SG", {
+    month: "long",
+    year: "numeric",
+    timeZone: SG,
+  }).format(new Date(`${month}-01T12:00:00+08:00`));
+}
+
 /** "2.4 MB" */
 export function formatBytes(bytes: number) {
   if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
@@ -55,6 +79,12 @@ export function formatMinutes(minutes: number) {
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
+
+export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
+  card: "Card",
+  apple_pay: "Apple Pay",
+  google_pay: "Google Pay",
+};
 
 export const REPORT_LABEL: Record<ReportReason, string> = {
   wrong_print: "Print doesn't match what I ordered",

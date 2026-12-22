@@ -1,10 +1,12 @@
 import { Avatar, Breadcrumbs, Card, Link, Skeleton } from "@heroui/react";
+import { BlockButton } from "@web/components/block-button";
 import { ChatThread } from "@web/components/chat-thread";
 import {
   markOrderChatReadAction,
   sendOrderMessageAction,
 } from "@web/lib/actions";
 import { getMyOrder, getMyOrderChat } from "@web/lib/data";
+import { getOrderBlock } from "@web/lib/data/settings/privacy";
 import { formatDay } from "@web/lib/format";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -31,11 +33,16 @@ async function OrderChat({
   params,
 }: Pick<PageProps<"/dashboard/orders/[id]/chat">, "params">) {
   const { id } = await params;
-  const [order, chat] = await Promise.all([getMyOrder(id), getMyOrderChat(id)]);
+  const [order, chat, block] = await Promise.all([
+    getMyOrder(id),
+    getMyOrderChat(id),
+    getOrderBlock(id),
+  ]);
   if (!order?.owner || !chat) notFound();
   const owner = order.owner;
   const name = firstName(owner.name);
-  const canSend = chat.state === "open" || chat.state === "ending";
+  const isOpen = chat.state === "open" || chat.state === "ending";
+  const canSend = isOpen && !block?.isBlocked;
 
   return (
     <>
@@ -68,6 +75,14 @@ async function OrderChat({
                   : ""}
             </Card.Description>
           </div>
+          {block ? (
+            <BlockButton
+              orderId={id}
+              userId={block.userId}
+              name={name}
+              isBlocked={block.isBlocked}
+            />
+          ) : null}
         </Card.Header>
         <ChatThread
           threadId={id}
@@ -84,6 +99,11 @@ async function OrderChat({
               : `No messages yet. Say hi to ${name}.`
           }
         />
+        {isOpen && block?.isBlocked ? (
+          <Card.Footer className="shrink-0 border-t border-separator px-6 py-4 text-sm">
+            You blocked {name}. Unblock them to send a message.
+          </Card.Footer>
+        ) : null}
         {chat.state === "read_only" ? (
           <Card.Footer className="shrink-0 flex-col items-start gap-1 border-t border-separator px-6 py-4 text-sm">
             <p className="font-medium">

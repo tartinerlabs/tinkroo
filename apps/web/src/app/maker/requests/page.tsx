@@ -15,13 +15,16 @@ import {
   getRequest,
   listRequests,
 } from "@web/lib/data";
+import { getNotificationSettings } from "@web/lib/data/settings/notifications";
+import { getRequestSettings } from "@web/lib/data/settings/requests";
 import type { Material, OwnerProfile } from "@web/lib/data/types";
+import { formatDay } from "@web/lib/format";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import NextLink from "next/link";
 import { type ReactNode, Suspense } from "react";
-import { AlertsBar } from "../components/alert-settings";
 import { AcceptedBanner } from "./components/accepted-banner";
+import { AlertsBar } from "./components/alerts-bar";
 import { RequestBoard } from "./components/request-board";
 import { RequestsSkeleton } from "./components/requests-skeleton";
 import { loadRequestsSearchParams } from "./search-params";
@@ -132,9 +135,21 @@ async function SetupSummary() {
   );
 }
 
-/** "Accepting requests", or "Not accepting requests" with a way to turn it on. */
+/** "Accepting requests", the day a break ends, or "Not accepting requests" with a way to turn it on. */
 async function AcceptingStatus() {
-  const { acceptingJobs, canGoLive } = await getOnboarding();
+  const [{ acceptingJobs, canGoLive }, settings] = await Promise.all([
+    getOnboarding(),
+    getRequestSettings(),
+  ]);
+  if (acceptingJobs && settings?.breakUntil)
+    return (
+      <span className="flex items-center gap-2">
+        <Chip variant="soft">
+          On a break until {formatDay(settings.breakUntil)}
+        </Chip>
+        <Link href="/maker/settings/requests">Change</Link>
+      </span>
+    );
   if (acceptingJobs)
     return (
       <Chip color="success" variant="soft">
@@ -168,6 +183,7 @@ async function RequestsData({
     accepted,
     acceptedRequest,
     declined,
+    alerts,
   ] = await Promise.all([
     listRequests(),
     getOwnerProfile(),
@@ -176,6 +192,7 @@ async function RequestsData({
     acceptedId ? getJob(acceptedId) : null,
     acceptedId ? getRequest(acceptedId) : null,
     declinedId ? getRequest(declinedId) : null,
+    getNotificationSettings(),
   ]);
   const open = requests.filter((r) => r.state === "open");
   const readyOn = Object.fromEntries(
@@ -195,7 +212,11 @@ async function RequestsData({
       {justLive && profile.acceptingJobs && (
         <LiveBanner profile={profile} materials={options.materials} />
       )}
-      {profile.acceptingJobs && <AlertsBar emailAlerts={profile.emailAlerts} />}
+      {profile.acceptingJobs && (
+        <AlertsBar
+          isWebAlertOn={alerts.canPushToWeb && alerts.alerts.newRequest.web}
+        />
+      )}
       {showAccepted && (
         <AcceptedBanner
           job={accepted}

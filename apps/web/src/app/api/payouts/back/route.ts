@@ -9,7 +9,8 @@ import { loadPayoutsBackSearchParams } from "./search-params";
  * its browser closes. Webhooks keep it current either way.
  *
  * ?to=<app address> goes back into the app (only our own app schemes);
- * ?from=profile goes back to Profile; otherwise to setup.
+ * ?from=profile goes back to Profile, ?from=settings to Settings; otherwise to
+ * setup.
  */
 export async function GET(request: NextRequest) {
   const { to, from } = loadPayoutsBackSearchParams(request);
@@ -18,5 +19,6 @@ export async function GET(request: NextRequest) {
   await refreshPayouts();
   // A relative path: request.nextUrl holds the dev server's own address
   // (localhost:<port>), not the host the Maker used
+  if (from === "settings") redirect("/maker/settings/payouts");
   redirect(from === "profile" ? "/maker/profile" : "/maker/onboarding");
 }

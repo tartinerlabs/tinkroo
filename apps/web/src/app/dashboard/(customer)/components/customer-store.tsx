@@ -15,6 +15,7 @@ import {
   unsaveModelAction,
   upsertCartLineAction,
 } from "@web/lib/actions";
+import type { OrderingSettings } from "@web/lib/data/settings/ordering";
 import type {
   ActionResult,
   CustomerItems,
@@ -43,6 +44,9 @@ export type CartLine = {
 };
 
 export type Pickup = { postalCode: string; area: string };
+
+/** The material and colour a new cart line starts with, from Settings. */
+type Usual = Pick<OrderingSettings, "usualMaterial" | "usualColourId">;
 
 /** Longest model name, as in the app. */
 export const MAX_NAME = 80;
@@ -153,6 +157,8 @@ type CustomerStore = {
   /** Unset until the customer gives a postal code. */
   pickup?: Pickup;
   setPickup: (pickup: Pickup) => void;
+  /** Unset when logged out. */
+  usual?: Usual;
 };
 
 const CustomerContext = createContext<CustomerStore | null>(null);
@@ -167,9 +173,11 @@ const CustomerContext = createContext<CustomerStore | null>(null);
  */
 export function CustomerStoreProvider({
   items,
+  usual: usualChoices,
   children,
 }: {
   items: Promise<CustomerItems | null>;
+  usual: Promise<Usual | null>;
   children: ReactNode;
 }) {
   const [isLoaded, setIsLoaded] = useState(false);
@@ -177,13 +185,15 @@ export function CustomerStoreProvider({
   const [saved, setSaved] = useState<SavedModel[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [pickup, setPickupState] = useState<Pickup>();
+  const [usual, setUsual] = useState<Usual>();
   // The browser's cart, shown until the merge at login has moved it.
   const [localCart, setLocalCart] = useState<CartLine[]>([]);
 
   useEffect(() => {
     let active = true;
-    items.then((next) => {
+    Promise.all([items, usualChoices]).then(([next, nextUsual]) => {
       if (!active) return;
+      setUsual(nextUsual ?? undefined);
       if (!next) {
         // Also when the login has run out, so new items stay in this browser.
         setLoggedIn(false);
@@ -212,7 +222,7 @@ export function CustomerStoreProvider({
     return () => {
       active = false;
     };
-  }, [items]);
+  }, [items, usualChoices]);
 
   // At login, what this browser kept moves into the account.
   useEffect(() => {
@@ -309,6 +319,7 @@ export function CustomerStoreProvider({
       setPickupState(next);
       if (loggedIn) reportFailure(setPickupPostalCodeAction(next.postalCode));
     },
+    usual,
   };
 
   return <CustomerContext value={store}>{children}</CustomerContext>;

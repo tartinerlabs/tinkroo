@@ -1,9 +1,9 @@
-import { Avatar, Card, Skeleton } from "@heroui/react";
-import { AlertSettings } from "@web/app/maker/components/alert-settings";
+import { Avatar, buttonVariants, Card, Skeleton } from "@heroui/react";
 import { PayoutsCard } from "@web/app/maker/components/payouts";
 import { getOnboarding, getOrderOptions, getOwnerProfile } from "@web/lib/data";
 import { formatDimensions } from "@web/lib/format";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { MakerProfileCard } from "./components/maker-profile-card";
 import { PickupCard } from "./components/pickup-card";
@@ -74,10 +74,21 @@ async function ProfileSections() {
       />
       <MakerProfileCard profile={profile.profile} />
       <PricesCard prices={profile.prices} materials={options.materials} />
-      <Card id="alerts" className="scroll-mt-6">
-        <Card.Content>
-          <AlertSettings emailAlerts={profile.emailAlerts} />
-        </Card.Content>
+      <Card>
+        <Card.Header>
+          <Card.Title>Alerts</Card.Title>
+          <Card.Description>
+            How you hear about new requests, payments and messages.
+          </Card.Description>
+        </Card.Header>
+        <Card.Footer>
+          <Link
+            href="/dashboard/settings/notifications"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Notification settings
+          </Link>
+        </Card.Footer>
       </Card>
     </>
   );
@@ -133,7 +144,7 @@ async function CustomerPreview() {
   const stocked = profile.stock.filter((s) => s.colours.length > 0);
 
   return (
-    <Card>
+    <Card id="preview" className="scroll-mt-6">
       <Card.Header>
         <Card.Title>How customers see you</Card.Title>
         <Card.Description>

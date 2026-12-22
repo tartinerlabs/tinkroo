@@ -58,13 +58,16 @@ export function AddToCartModal({
   onOpenChange: (isOpen: boolean) => void;
 }) {
   const router = useRouter();
-  const { loggedIn, cart, upsertLine } = useCustomerStore();
+  const { loggedIn, cart, upsertLine, usual } = useCustomerStore();
   const existing = cart.find((l) => l.modelId === model.id);
   const [material, setMaterial] = useState<MaterialId>(
-    existing?.material ?? materials[0]?.id ?? "pla",
+    existing?.material ?? usual?.usualMaterial ?? materials[0]?.id ?? "pla",
   );
   const [colourId, setColourId] = useState<string | undefined>(
-    existing?.colourId ?? colours.find((c) => c.hex === model.hex)?.id,
+    existing?.colourId ??
+      // Their usual colour only counts while a Maker has it
+      colours.find((c) => c.id === usual?.usualColourId)?.id ??
+      colours.find((c) => c.hex === model.hex)?.id,
   );
   const [qty, setQty] = useState(existing?.qty ?? 1);
   const [note, setNote] = useState((existing?.note ?? "").slice(0, MAX_NOTE));

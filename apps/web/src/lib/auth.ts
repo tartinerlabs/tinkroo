@@ -3,11 +3,13 @@ import { expo } from "@better-auth/expo";
 import brand from "@tinkroo/brand";
 import { db } from "@web/db";
 import * as schema from "@web/db/schema/auth";
-import { hasUnsettledPayments } from "@web/lib/payments";
+import { orderPayments, orders } from "@web/db/schema/orders";
+import { deleteStripeCustomer, hasUnsettledPayments } from "@web/lib/payments";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { oAuthProxy } from "better-auth/plugins";
+import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 
 export const auth = betterAuth({
@@ -53,6 +55,28 @@ export const auth = betterAuth({
             message:
               "You have paid orders that aren't finished yet. Collect or cancel them, then delete your account.",
           });
+        // Customers' orders and payment records name the Maker who did them, so
+        // the database refuses. Checked before anything is deleted.
+        const [[job], [payment]] = await Promise.all([
+          db
+            .select({ id: orders.id })
+            .from(orders)
+            .where(eq(orders.makerUserId, user.id))
+            .limit(1),
+          db
+            .select({ id: orderPayments.id })
+            .from(orderPayments)
+            .where(eq(orderPayments.makerUserId, user.id))
+            .limit(1),
+        ]);
+        if (job || payment)
+          throw new APIError("BAD_REQUEST", {
+            code: "MAKER_HAS_JOBS",
+            message:
+              "Your customers' orders and receipts need your Maker details. Email help@tinkroo.com and we'll close your account.",
+          });
+        // Here, not after: the customer's id is deleted with the account
+        await deleteStripeCustomer(user.id);
       },
       // A deleted Maker's stock no longer counts toward the cached order options
       afterDelete: async () => {

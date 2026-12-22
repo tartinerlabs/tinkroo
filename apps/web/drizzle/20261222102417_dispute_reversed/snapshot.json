@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df608999-1243-437d-b1fd-57af85ac9e88",
+  "prevIds": [
+    "c8d18a48-b409-4bc1-a646-15027702caf1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_payments",
+        "dispute_reversed_cents"
+      ],
+      "writes": [
+        "s|col|public.order_payments.dispute_reversed_cents",
+        "n|col|public.order_payments.dispute_reversed_cents",
+        "e|col|public.order_payments.dispute_reversed_cents"
+      ],
+      "reads": [
+        "n|tbl|public.order_payments",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_payments",
+        "name": "dispute_reversed_cents",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

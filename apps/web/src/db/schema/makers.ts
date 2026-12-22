@@ -46,6 +46,20 @@ export const makerProfiles = snakeCase.table("maker_profiles", {
   prices: jsonb().$type<MakerPrices>(),
   acceptingJobs: boolean().notNull().default(false),
   emailAlerts: boolean().notNull().default(true),
+  /** On a break: hidden from customers until then. */
+  breakUntil: timestamp(),
+  /** Hidden from customers while this many jobs are open. Unset for no limit. */
+  maxJobs: integer(),
+  /** Only offered requests from customers this near. Unset for any distance. */
+  requestMaxKm: integer(),
+  /** Only offered requests estimated at this much or more, in cents. */
+  requestMinCents: integer(),
+  /** Only offered requests with this many pieces or fewer. */
+  requestMaxPieces: integer(),
+  /** Posted in the chat when they accept. */
+  firstMessage: text(),
+  /** Days the ready date starts at when accepting. */
+  usualDays: integer(),
   suspendedAt: timestamp(),
   suspendedReason: text(),
   /** The Maker's Stripe connected account (Accounts v2). Set only by the server. */

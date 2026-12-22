@@ -28,7 +28,9 @@ import {
 } from "@mobile/data/store";
 import type { Material } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
+import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import type { UploadedFile } from "@web/lib/data/types";
 import { formatBytes } from "@web/lib/format";
 import { router, useLocalSearchParams } from "expo-router";
@@ -74,14 +76,28 @@ export default function AddToCartScreen() {
   // A cart line keeps its own copy, so it can be edited after leaving Saved.
   const model = existing?.model ?? saved.get(modelId);
 
-  const [material, setMaterial] = useState<Material>(
-    existing?.material ?? "PLA",
-  );
-  const [colourId, setColourId] = useState(
+  const { data: session } = authClient.useSession();
+  const trpc = useTRPC();
+  const { data: usual } = useQuery({
+    ...trpc.settings.ordering.get.queryOptions(),
+    enabled: !!session?.user && !existing,
+  });
+
+  // Unset until picked here, so their usual choices still fill in when they
+  // load after the sheet opens.
+  const [pickedMaterial, setMaterial] = useState<Material>();
+  const [pickedColourId, setColourId] = useState<string>();
+  const material: Material =
+    pickedMaterial ??
+    existing?.material ??
+    materials.find((m) => m.id === usual?.usualMaterial?.toUpperCase())?.id ??
+    "PLA";
+  const colourId =
+    pickedColourId ??
     existing?.colourId ??
-      colours.find((c) => c.hex === model?.hex)?.id ??
-      colours[0].id,
-  );
+    colours.find((c) => c.id === usual?.usualColourId)?.id ??
+    colours.find((c) => c.hex === model?.hex)?.id ??
+    colours[0].id;
   const [qty, setQty] = useState(existing?.qty ?? 1);
   const note = useNativeState(existing?.note ?? "");
   // The native note doesn't re-render, so track its length for the limit.
@@ -112,7 +128,6 @@ export default function AddToCartScreen() {
   const [isPending, startTransition] = useTransition();
   const uploadModelFile = useModelFileUpload();
   const { toast } = useToast();
-  const { data: session } = authClient.useSession();
   const [accent, link, fieldForeground, fieldPlaceholder, muted] =
     useThemeColor([
       "accent",

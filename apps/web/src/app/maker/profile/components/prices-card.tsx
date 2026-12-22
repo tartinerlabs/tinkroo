@@ -44,7 +44,7 @@ export function PricesCard({ prices, materials }: Props) {
     : [];
 
   return (
-    <Card>
+    <Card id="prices" className="scroll-mt-6">
       <Card.Header className="flex-row items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <Card.Title>Your prices</Card.Title>

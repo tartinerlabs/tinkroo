@@ -425,7 +425,7 @@ function AcceptForm({
               {readyOn.map((d) => (
                 <Picker.Item
                   key={d.isoDate}
-                  label={`${dayLabel(d.isoDate)}${d.suggested ? " (suggested)" : ""}`}
+                  label={`${dayLabel(d.isoDate)}${d.usual ? " (your usual)" : d.suggested ? " (suggested)" : ""}`}
                   value={d.isoDate}
                 />
               ))}

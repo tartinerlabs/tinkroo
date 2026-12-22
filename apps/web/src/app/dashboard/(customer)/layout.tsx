@@ -1,12 +1,13 @@
 import { AppShell } from "@web/components/app-shell";
+import { DeviceTheme } from "@web/components/device-theme";
 import { NotificationsBell } from "@web/components/notifications-bell";
-import { DeviceTheme } from "@web/components/providers";
 import {
   getCurrentUser,
   getCustomerItems,
   getOnboarding,
   getOwnerNavCounts,
 } from "@web/lib/data";
+import { getOrderingSettings } from "@web/lib/data/settings/ordering";
 import { Suspense } from "react";
 import { CartCount, CustomerStoreProvider } from "./components/customer-store";
 
@@ -19,6 +20,7 @@ export default function CustomerLayout({
     <DeviceTheme>
       <CustomerStoreProvider
         items={user.then((u) => (u ? getCustomerItems() : null))}
+        usual={user.then((u) => (u ? getOrderingSettings() : null))}
       >
         <AppShell
           side="customer"

@@ -1,0 +1,1 @@
+ALTER TABLE "order_payments" ADD COLUMN "dispute_reversed_cents" integer DEFAULT 0 NOT NULL;

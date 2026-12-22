@@ -217,6 +217,9 @@ function Overview({ setup }: { setup: MakerSetup }) {
         await queryClient.invalidateQueries({
           queryKey: trpc.maker.setup.queryKey(),
         });
+        queryClient.invalidateQueries({
+          queryKey: trpc.settings.requests.get.queryKey(),
+        });
         if (!next) return;
         toast.show({ label: "You’re taking requests" });
         // Says why first; the phone's own question comes after.
@@ -385,7 +388,7 @@ function Overview({ setup }: { setup: MakerSetup }) {
               <FieldGroup.SectionFooter>
                 <Text>
                   See the requests sent to you and the jobs you're printing.
-                  Switch back to shopping any time from your profile.
+                  Switch back to shopping any time from Settings.
                 </Text>
               </FieldGroup.SectionFooter>
             </FieldGroup.Section>

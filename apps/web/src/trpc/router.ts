@@ -16,6 +16,7 @@ import {
 import { revalidateTag } from "next/cache";
 import * as z from "zod";
 import { protectedProcedure, publicProcedure, router } from "./init";
+import { settingsRouter } from "./settings/router";
 
 /*
  * Customer procedures for the Expo app. They call the same data layer as the
@@ -470,6 +471,8 @@ export const appRouter = router({
     refreshPayouts: protectedProcedure.mutation(() => data.refreshPayouts()),
   }),
 
+  settings: settingsRouter,
+
   notifications: router({
     /** Newest first, from the customer's orders and their makers' photos. */
     list: protectedProcedure.query(() => data.listMyNotifications()),
@@ -478,8 +481,10 @@ export const appRouter = router({
 
     /** This phone's Expo push token: push notifications go to it from now on. */
     registerPushToken: protectedProcedure
-      .input(pushToken)
-      .mutation(({ input }) => data.registerPushToken(input.token)),
+      .input(pushToken.extend({ hasQuietChannel: z.boolean().optional() }))
+      .mutation(({ input }) =>
+        data.registerPushToken(input.token, input.hasQuietChannel),
+      ),
 
     /** Called before logging out, so the next person on this phone gets none. */
     unregisterPushToken: protectedProcedure

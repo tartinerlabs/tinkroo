@@ -217,5 +217,85 @@ export async function createPayoutsLink(
   return link.url;
 }
 
+export const PAYOUT_SCHEDULES = ["daily", "weekly", "monthly"] as const;
+/** How often Stripe pays the Maker's bank: every day, on Fridays, or on the 1st. */
+export type PayoutSchedule = (typeof PAYOUT_SCHEDULES)[number];
+
+/** What Stripe knows about where and when a Maker is paid. */
+export type PayoutAccount = {
+  /** Where payouts go. Null until the Maker adds one. */
+  bank: { name: string; last4: string } | null;
+  /** The next payout on its way to the bank, if Stripe has made one. */
+  nextPayout: { cents: number; arrivesAt: string } | null;
+  /** Earned but not sent to the bank yet, in cents. Below zero after refunds. */
+  balanceCents: number;
+  /** Null when Stripe has a schedule we don't offer. */
+  schedule: PayoutSchedule | null;
+};
+
+/** Reads the account from Stripe for the Payouts page. Throws if Stripe is down. */
+export async function readPayoutAccount(
+  accountId: string,
+): Promise<PayoutAccount> {
+  const stripe = getStripe();
+  // Someone is waiting for the page, so give up sooner than for payments
+  const wait = { timeout: 8000, maxNetworkRetries: 1 };
+  const asMaker = { ...wait, stripeAccount: accountId };
+  const [external, balance, payouts, settings] = await Promise.all([
+    stripe.accounts.listExternalAccounts(accountId, { limit: 10 }, wait),
+    stripe.balance.retrieve({}, asMaker),
+    stripe.payouts.list({ limit: 10 }, asMaker),
+    stripe.balanceSettings.retrieve({}, asMaker),
+  ]);
+  const account =
+    external.data.find((e) => e.default_for_currency) ?? external.data[0];
+  const next = payouts.data
+    .filter((p) => p.status === "pending" || p.status === "in_transit")
+    .sort((a, b) => a.arrival_date - b.arrival_date)[0];
+  const interval = settings.payments.payouts?.schedule?.interval;
+  return {
+    bank: account
+      ? {
+          name:
+            (account.object === "bank_account"
+              ? account.bank_name
+              : account.brand) ?? "Bank",
+          last4: account.last4,
+        }
+      : null,
+    nextPayout: next
+      ? {
+          cents: next.amount,
+          arrivesAt: new Date(next.arrival_date * 1000).toISOString(),
+        }
+      : null,
+    balanceCents: [...balance.available, ...balance.pending]
+      .filter((b) => b.currency === "sgd")
+      .reduce((sum, b) => sum + b.amount, 0),
+    schedule: PAYOUT_SCHEDULES.find((s) => s === interval) ?? null,
+  };
+}
+
+/** Changes how often Stripe pays the Maker's bank. Safe to repeat. */
+export async function setPayoutSchedule(
+  accountId: string,
+  every: PayoutSchedule,
+) {
+  await getStripe().balanceSettings.update(
+    {
+      payments: {
+        payouts: {
+          schedule: {
+            interval: every,
+            ...(every === "weekly" && { weekly_payout_days: ["friday"] }),
+            ...(every === "monthly" && { monthly_payout_days: [1] }),
+          },
+        },
+      },
+    },
+    { stripeAccount: accountId },
+  );
+}
+
 /** A Maker-facing problem (shown as is), as opposed to a bug. */
 export class PayoutsError extends Error {}

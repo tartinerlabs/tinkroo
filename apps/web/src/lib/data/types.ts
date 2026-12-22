@@ -412,9 +412,11 @@ export type Order = OrderTotals & {
 export type ReadyOnOption = {
   /** YYYY-MM-DD, Singapore time. */
   isoDate: string;
-  label: "Tomorrow" | "In 2 days" | "In 3 days";
-  /** Suggested from the total print time. */
+  label: "Tomorrow" | "In 2 days" | "In 3 days" | "In 1 week";
+  /** Their usual time to print if they set one, else from the total print time. */
   suggested: boolean;
+  /** Suggested because it's the Maker's usual time to print. */
+  usual: boolean;
 };
 
 /** Whether this owner's printer and stock suit a line. */
@@ -594,8 +596,6 @@ export type Quote = {
 
 export type OwnerProfile = OwnerSummary & {
   acceptingJobs: boolean;
-  /** New-request emails. Browser notifications are set per browser. */
-  emailAlerts: boolean;
   /** The postal code on this person's customer profile, offered for pickup. */
   savedPostalCode: string;
   /** Shown to a customer only after the owner accepts their request. */
@@ -789,6 +789,11 @@ export type NearbyMakers = {
   estimateState?: "ready" | "measuring" | "unavailable";
   /** By maker id. */
   estimates?: Record<string, PriceEstimate>;
+  /**
+   * How far the customer said they'll travel, in km, when no Maker within it
+   * can print this but one further away can.
+   */
+  onlyBeyondKm?: number;
 };
 
 /** Machine-readable reasons a mutation failed, for UI that reacts to a specific case. */

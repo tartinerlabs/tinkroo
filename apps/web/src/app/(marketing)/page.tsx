@@ -1,7 +1,7 @@
 import { buttonVariants, Chip } from "@heroui/react";
 import brand from "@tinkroo/brand";
 import { BrandLogo } from "@web/components/brand-logo";
-import { DeviceTheme } from "@web/components/providers";
+import { DeviceTheme } from "@web/components/device-theme";
 import {
   ArrowRight,
   Bell,

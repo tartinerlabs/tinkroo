@@ -6,6 +6,7 @@ import { useMakerSetup } from "@mobile/components/maker-setup";
 import { ModelTile } from "@mobile/components/model-tile";
 import {
   closedText,
+  dayLabel,
   expiresIn,
   km,
   requestSpec,
@@ -163,10 +164,15 @@ export default function RequestsScreen() {
   const { toast } = useToast();
   const setup = useMakerSetup();
   const requests = useQuery(trpc.maker.requests.queryOptions());
+  const settings = useQuery(trpc.settings.requests.get.queryOptions());
   const [isPending, startTransition] = useTransition();
   const refresh = () =>
     startTransition(async () => {
-      const results = await Promise.all([setup.refetch(), requests.refetch()]);
+      const results = await Promise.all([
+        setup.refetch(),
+        requests.refetch(),
+        settings.refetch(),
+      ]);
       if (results.some((r) => r.isError))
         toast.show({ label: "Couldn't refresh. Check your connection." });
     });
@@ -269,6 +275,9 @@ export default function RequestsScreen() {
   } = setup.data.state;
   // Customers only see Makers whose payouts are on.
   const isHidden = acceptingJobs && !payouts;
+  const breakUntil = settings.data?.breakUntil;
+  const breakDay =
+    acceptingJobs && !isHidden && breakUntil ? dayLabel(breakUntil) : undefined;
 
   return (
     <ScrollView
@@ -289,29 +298,43 @@ export default function RequestsScreen() {
       <ListGroup accessibilityLabel="Requests setting">
         <ListGroup.Item
           accessibilityRole="button"
-          accessibilityHint="Opens your Maker setup"
-          onPress={() => router.push("/maker-setup")}
+          accessibilityHint={
+            breakDay ? "Changes your break" : "Opens your Maker setup"
+          }
+          onPress={() =>
+            breakDay
+              ? router.push("/settings/requests", { withAnchor: true })
+              : router.push("/maker-setup")
+          }
         >
           <ListGroup.ItemPrefix>
             <SymbolView
               name={
                 isHidden
                   ? { ios: "exclamationmark.triangle.fill", android: "warning" }
-                  : acceptingJobs
+                  : acceptingJobs && !breakDay
                     ? { ios: "checkmark.circle.fill", android: "check_circle" }
                     : { ios: "pause.circle.fill", android: "pause_circle" }
               }
               size={22}
-              tintColor={isHidden ? warning : acceptingJobs ? success : muted}
+              tintColor={
+                isHidden
+                  ? warning
+                  : acceptingJobs && !breakDay
+                    ? success
+                    : muted
+              }
             />
           </ListGroup.ItemPrefix>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle>
               {isHidden
                 ? "Customers can't see you yet"
-                : acceptingJobs
-                  ? "Accepting requests"
-                  : "Not accepting requests"}
+                : breakDay
+                  ? `On a break until ${breakDay}`
+                  : acceptingJobs
+                    ? "Accepting requests"
+                    : "Not accepting requests"}
             </ListGroup.ItemTitle>
             {isHidden ? (
               <ListGroup.ItemDescription>
@@ -342,7 +365,7 @@ export default function RequestsScreen() {
               <EmptyState.Media variant="icon">
                 <SymbolView
                   name={
-                    acceptingJobs
+                    acceptingJobs && !breakDay
                       ? { ios: "tray", android: "inbox" }
                       : { ios: "pause.circle", android: "pause_circle" }
                   }
@@ -351,14 +374,20 @@ export default function RequestsScreen() {
                 />
               </EmptyState.Media>
               <EmptyState.Title className="font-semibold">
-                {acceptingJobs ? "No requests right now" : "You're paused"}
+                {breakDay
+                  ? "You're on a break"
+                  : acceptingJobs
+                    ? "No requests right now"
+                    : "You're paused"}
               </EmptyState.Title>
               <EmptyState.Description>
                 {isHidden
                   ? "Customers can choose you once Get paid is finished."
-                  : acceptingJobs
-                    ? "When a customer near you chooses you for an order, it shows up here. Keep your stock up to date so more customers can choose you."
-                    : "Customers won't see you while Accept new requests is off. Jobs you've already accepted aren't affected."}
+                  : breakDay
+                    ? `Customers can choose you again from ${breakDay}. Jobs you've already accepted aren't affected.`
+                    : acceptingJobs
+                      ? "When a customer near you chooses you for an order, it shows up here. Keep your stock up to date so more customers can choose you."
+                      : "Customers won't see you while Accept new requests is off. Jobs you've already accepted aren't affected."}
               </EmptyState.Description>
             </EmptyState.Header>
             <EmptyState.Content>

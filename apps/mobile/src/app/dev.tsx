@@ -33,7 +33,7 @@ const screens: { label: string; href: Href }[] = [
   { label: "Paste a link", href: "/paste-link" },
   { label: "Postal code", href: "/postal-code" },
   { label: "Log in", href: "/login" },
-  { label: "Account", href: "/profile" },
+  { label: "Settings", href: "/settings" },
 ];
 
 export default function DevScreen() {
@@ -68,7 +68,7 @@ function DevTools() {
     );
 
   // Back to a new customer's first run: the empty Saved screen is the
-  // onboarding. Logging out stays on the Account screen.
+  // onboarding. Logging out stays on the Settings screen.
   const resetEverything = () => {
     saved.clear();
     cart.clear();

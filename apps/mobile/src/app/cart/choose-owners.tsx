@@ -838,6 +838,8 @@ export default function ChooseOwnersScreen() {
 
   // Why no one can be picked, from the reasons the API gives each Maker.
   const reasons = [...new Set(ineligible.map(({ reason }) => reason))];
+  // Set when the only Makers who can print it are further than they'll travel.
+  const onlyBeyondKm = makers.data?.onlyBeyondKm;
   const noMakers = (
     <EmptyState>
       <EmptyState.Header>
@@ -852,18 +854,33 @@ export default function ChooseOwnersScreen() {
           />
         </EmptyState.Media>
         <EmptyState.Title className="font-semibold">
-          {reasons.length > 0
-            ? "No Maker nearby can print all of it"
-            : "No Makers nearby right now"}
+          {onlyBeyondKm
+            ? `No Makers within ${onlyBeyondKm} km can print this`
+            : reasons.length > 0
+              ? "No Maker nearby can print all of it"
+              : "No Makers nearby right now"}
         </EmptyState.Title>
         <EmptyState.Description>
-          {reasons.length > 0
-            ? `${ineligible.length === 1 ? "The Maker" : `The ${ineligible.length} Makers`} near you can’t print everything:\n${reasons.map((reason) => `• ${reason}`).join("\n")}\n${order ? "Try another postal code to see other Makers." : "Change the material or colour in your cart, or try another postal code."}`
-            : "No Makers near you are taking requests right now. Try another postal code, or check back later."}
+          {onlyBeyondKm
+            ? "There are Makers further away who can. To see them, change how far you'll travel."
+            : reasons.length > 0
+              ? `${ineligible.length === 1 ? "The Maker" : `The ${ineligible.length} Makers`} near you can’t print everything:\n${reasons.map((reason) => `• ${reason}`).join("\n")}\n${order ? "Try another postal code to see other Makers." : "Change the material or colour in your cart, or try another postal code."}`
+              : "No Makers near you are taking requests right now. Try another postal code, or check back later."}
         </EmptyState.Description>
       </EmptyState.Header>
       <EmptyState.Content className="items-center gap-2">
-        {order ? null : (
+        {onlyBeyondKm ? (
+          <Host matchContents seedColor={accent}>
+            <Button
+              variant="filled"
+              label="Change distance"
+              onPress={() =>
+                router.push("/settings/ordering", { withAnchor: true })
+              }
+              modifiers={large}
+            />
+          </Host>
+        ) : order ? null : (
           <Host matchContents seedColor={accent}>
             <Button
               variant="filled"
@@ -873,12 +890,12 @@ export default function ChooseOwnersScreen() {
             />
           </Host>
         )}
-        <Host matchContents seedColor={order ? accent : link}>
+        <Host matchContents seedColor={order && !onlyBeyondKm ? accent : link}>
           <Button
-            variant={order ? "filled" : "text"}
+            variant={order && !onlyBeyondKm ? "filled" : "text"}
             label="Change postal code"
             onPress={() => router.push("/postal-code")}
-            modifiers={order ? large : undefined}
+            modifiers={order && !onlyBeyondKm ? large : undefined}
           />
         </Host>
       </EmptyState.Content>

@@ -8,6 +8,7 @@ import {
   shapes,
   textFieldStyle,
 } from "@expo/ui/swift-ui/modifiers";
+import { BlockMenu } from "@mobile/components/block-menu";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { SetupFallback } from "@mobile/components/maker-setup";
@@ -82,6 +83,10 @@ export default function JobChatScreen() {
     enabled: !!job && job.chatState !== "deleted",
   });
   const chat = chatQuery.data;
+  const isBlocked = !!useQuery({
+    ...trpc.settings.privacy.orderBlock.queryOptions({ orderId: jobId }),
+    enabled: !!job,
+  }).data?.isBlocked;
   const postMessage = useMutation(trpc.maker.sendJobMessage.mutationOptions());
 
   /** The job and the list, so their unread counts clear. */
@@ -198,7 +203,12 @@ export default function JobChatScreen() {
       )
     : undefined;
 
-  const header = <Stack.Screen options={{ title: customer.name }} />;
+  const header = (
+    <>
+      <Stack.Screen options={{ title: customer.name }} />
+      <BlockMenu orderId={jobId} name={ownerFirstName} />
+    </>
+  );
 
   if (job.chatState === "deleted") {
     return (
@@ -485,7 +495,16 @@ export default function JobChatScreen() {
           })}
         </ScrollView>
 
-        {chat.state === "read_only" ? null : (
+        {chat.state === "read_only" ? null : isBlocked ? (
+          <View
+            className="border-t border-border bg-background px-4 pt-4"
+            style={{ paddingBottom: insets.bottom + 16 }}
+          >
+            <Typography.Paragraph type="body-sm" color="muted" align="center">
+              You blocked {ownerFirstName}. Unblock them to send a message.
+            </Typography.Paragraph>
+          </View>
+        ) : (
           <View
             className="border-t border-border bg-background px-4 pt-2"
             style={{ paddingBottom: (keyboardShown ? 0 : insets.bottom) + 8 }}

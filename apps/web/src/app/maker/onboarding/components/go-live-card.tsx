@@ -1,7 +1,6 @@
 "use client";
 
 import { Alert, AlertDialog, Button, Card, Switch } from "@heroui/react";
-import { AlertSettings } from "@web/app/maker/components/alert-settings";
 import { serializeRequests } from "@web/app/maker/requests/search-params";
 import { setAcceptingJobsAction } from "@web/lib/actions";
 import { useOptimistic, useState, useTransition } from "react";
@@ -10,16 +9,9 @@ type Props = {
   canGoLive: boolean;
   acceptingJobs: boolean;
   area: string;
-  /** Email alerts on or off; null hides the alert settings. */
-  emailAlerts: boolean | null;
 };
 
-export function GoLiveCard({
-  canGoLive,
-  acceptingJobs,
-  area,
-  emailAlerts,
-}: Props) {
+export function GoLiveCard({ canGoLive, acceptingJobs, area }: Props) {
   // Shows the new value while saving; the server's value takes over after
   const [on, setOn] = useOptimistic(acceptingJobs);
   const [error, setError] = useState<string | null>(null);
@@ -86,14 +78,6 @@ export function GoLiveCard({
           </Alert>
         )}
       </section>
-      {emailAlerts !== null && (
-        <div className="mt-6 border-t border-separator pt-6">
-          <AlertSettings
-            emailAlerts={emailAlerts}
-            footnote="Turn on opens your browser's permission prompt. Change either one any time in Profile."
-          />
-        </div>
-      )}
       <AlertDialog.Backdrop isOpen={confirmOff} onOpenChange={setConfirmOff}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="sm:max-w-sm">

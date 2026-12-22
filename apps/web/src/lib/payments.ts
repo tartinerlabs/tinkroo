@@ -12,6 +12,8 @@
  * - A payment is only marked paid from Stripe's own copy of the PaymentIntent
  *   (webhook, or a re-read straight after the customer pays), never from the client.
  * - Refunds reverse the transfer, so the Maker's share comes back from the Maker.
+ * - Saved cards live on a Stripe customer, one per account, made on first need.
+ *   They are only ever charged while the customer is paying, never on our own.
  */
 
 import { db } from "@web/db";
@@ -22,8 +24,10 @@ import {
   orderPayments,
   orders,
 } from "@web/db/schema/orders";
+import { userSettings } from "@web/db/schema/settings";
 import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { PaymentMethod } from "@web/lib/data/types";
+import { notify } from "@web/lib/push";
 import { getStripe } from "@web/lib/stripe";
 import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import type Stripe from "stripe";
@@ -89,10 +93,31 @@ export async function hasUnsettledPayments(userId: string): Promise<boolean> {
   return !!row;
 }
 
+/** Lets Stripe's payment form offer this customer's saved cards. */
+export type SavedCardsSession = {
+  customerId: string;
+  /** Works once, for this customer only. */
+  customerSessionClientSecret: string;
+};
+
 export type StartedPayment =
-  | { kind: "pay"; clientSecret: string; publishableKey: string }
+  | {
+      kind: "pay";
+      clientSecret: string;
+      publishableKey: string;
+      /** Unset when saved cards can't be offered; paying still works. */
+      savedCards?: SavedCardsSession;
+    }
   | { kind: "processing" }
   | { kind: "paid" };
+
+/** Tinkroo's commission on a Maker's total, in cents. */
+const commissionOn = (quoteCents: number) =>
+  Math.round((quoteCents * MAKER_COMMISSION_PERCENT) / 100);
+
+/** The commission in a PaymentIntent's fee: a rate change never alters it. */
+const commissionIn = (intent: Stripe.PaymentIntent, serviceFeeCents: number) =>
+  Math.max(0, (intent.application_fee_amount ?? 0) - serviceFeeCents);
 
 /**
  * The PaymentIntent for this order's current Maker, made once per acceptance
@@ -100,6 +125,7 @@ export type StartedPayment =
  */
 export async function preparePayment(input: {
   orderId: string;
+  customerUserId: string;
   makerUserId: string;
   acceptedAt: Date;
   quoteCents: number;
@@ -107,9 +133,6 @@ export async function preparePayment(input: {
 }): Promise<StartedPayment> {
   const { orderId, makerUserId, quoteCents, serviceFeeCents } = input;
   const amountCents = quoteCents + serviceFeeCents;
-  const commissionCents = Math.round(
-    (quoteCents * MAKER_COMMISSION_PERCENT) / 100,
-  );
 
   const [maker] = await db
     .select({
@@ -154,6 +177,7 @@ export async function preparePayment(input: {
         clientSecret: intent.client_secret,
         publishableKey: process.env
           .NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY as string,
+        savedCards: await offerSavedCards(intent, input.customerUserId),
       };
   }
 
@@ -166,7 +190,7 @@ export async function preparePayment(input: {
       // Cards, with Apple Pay and Google Pay on top
       allowed_payment_method_types: ["card"],
       transfer_data: { destination: maker.stripeAccountId },
-      application_fee_amount: serviceFeeCents + commissionCents,
+      application_fee_amount: serviceFeeCents + commissionOn(quoteCents),
       description: `Tinkroo order ${orderId}`,
       statement_descriptor_suffix: orderId,
       metadata: { orderId, makerUserId },
@@ -184,6 +208,7 @@ export async function preparePayment(input: {
       stripePaymentIntentId: intent.id,
       amountCents,
       serviceFeeCents,
+      commissionCents: commissionIn(intent, serviceFeeCents),
       quoteCents,
     })
     .onConflictDoNothing({ target: orderPayments.stripePaymentIntentId });
@@ -193,7 +218,112 @@ export async function preparePayment(input: {
     kind: "pay",
     clientSecret: intent.client_secret,
     publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY as string,
+    savedCards: await offerSavedCards(intent, input.customerUserId),
   };
+}
+
+/**
+ * The account's Stripe customer, made on first use. Two requests at once get
+ * the same customer from Stripe, and only the first save is kept.
+ */
+export async function ensureStripeCustomer(userId: string): Promise<string> {
+  const saved = await stripeCustomerId(userId);
+  if (saved) return saved;
+  const customer = await getStripe().customers.create(
+    { metadata: { tinkroo_user_id: userId } },
+    { idempotencyKey: `customer:${userId}` },
+  );
+  await db
+    .insert(userSettings)
+    .values({ userId, stripeCustomerId: customer.id })
+    .onConflictDoUpdate({
+      target: userSettings.userId,
+      set: { stripeCustomerId: customer.id },
+      setWhere: isNull(userSettings.stripeCustomerId),
+    });
+  const id = await stripeCustomerId(userId);
+  if (!id) throw new Error(`Couldn't save Stripe customer ${customer.id}`);
+  return id;
+}
+
+/** The account's Stripe customer, or null if it never needed one. */
+export async function stripeCustomerId(userId: string) {
+  const [row] = await db
+    .select({ id: userSettings.stripeCustomerId })
+    .from(userSettings)
+    .where(eq(userSettings.userId, userId));
+  return row?.id ?? null;
+}
+
+/**
+ * Ties an unpaid PaymentIntent to the account's Stripe customer, so the form
+ * shows their saved cards and an unticked box to save a new one. Done after
+ * the PaymentIntent exists, so older ones without a customer get it too, and
+ * a failure here only hides saved cards: it never stops someone paying.
+ */
+async function offerSavedCards(
+  intent: Stripe.PaymentIntent,
+  userId: string,
+): Promise<SavedCardsSession | undefined> {
+  try {
+    const stripe = getStripe();
+    const customerId = await ensureStripeCustomer(userId);
+    if (intent.customer !== customerId)
+      await stripe.paymentIntents.update(intent.id, { customer: customerId });
+    const features = {
+      payment_method_redisplay: "enabled" as const,
+      // Every card on the customer was saved by choice, here or in Settings
+      payment_method_allow_redisplay_filters: [
+        "always" as const,
+        "limited" as const,
+        "unspecified" as const,
+      ],
+      payment_method_save: "enabled" as const,
+    };
+    const session = await stripe.customerSessions.create({
+      customer: customerId,
+      components: {
+        payment_element: {
+          enabled: true,
+          features: {
+            ...features,
+            payment_method_redisplay_limit: 10,
+            payment_method_save_usage: "on_session",
+          },
+        },
+        // The phone app's PaymentSheet
+        mobile_payment_element: {
+          enabled: true,
+          features,
+        },
+      },
+    });
+    return {
+      customerId,
+      customerSessionClientSecret: session.client_secret,
+    };
+  } catch (error) {
+    console.error(`[stripe] couldn't offer saved cards`, error);
+    return undefined;
+  }
+}
+
+/**
+ * Deletes the account's Stripe customer and its saved cards, as the account is
+ * deleted. Never throws: if Stripe is down, the customer left behind is logged
+ * so it can be deleted by hand.
+ */
+export async function deleteStripeCustomer(userId: string) {
+  let customerId: string | null = null;
+  try {
+    customerId = await stripeCustomerId(userId);
+    if (customerId) await getStripe().customers.del(customerId);
+  } catch (error) {
+    console.error(
+      `[stripe] couldn't delete customer ${customerId} of a deleted account`,
+      error,
+    );
+  }
 }
 
 /** A message the customer can act on, as opposed to a bug. */
@@ -269,11 +399,14 @@ export async function syncPayment(paymentIntentId: string) {
         : "card";
   const paidAt = new Date((charge?.created ?? intent.created) * 1000);
 
+  // Set only by the one call that marks the payment paid
+  let paidTitle: string | undefined;
   const refund = await db.transaction(async (tx) => {
     const [order] = await tx
       .select({
         status: orders.status,
         makerUserId: orders.makerUserId,
+        title: orders.title,
       })
       .from(orders)
       .where(eq(orders.id, row.orderId))
@@ -297,6 +430,7 @@ export async function syncPayment(paymentIntentId: string) {
       .update(orderPayments)
       .set({
         status: "succeeded",
+        commissionCents: commissionIn(intent, row.serviceFeeCents),
         method,
         paidAt,
         receiptNumber: receiptNumber(paidAt, row.orderId),
@@ -316,6 +450,7 @@ export async function syncPayment(paymentIntentId: string) {
       .returning({ id: orderPayments.id });
     if (moved.length === 0) return false;
     if (!keep) return true;
+    paidTitle = order.title;
     await tx
       .update(orders)
       .set({ updatedAt: paidAt })
@@ -339,6 +474,13 @@ export async function syncPayment(paymentIntentId: string) {
     return false;
   });
   if (refund) await issueRefunds(row.orderId);
+  if (paidTitle)
+    notify([row.makerUserId], {
+      kind: "customerPaid",
+      title: `Payment received · ${paidTitle}`,
+      body: "You can start printing.",
+      url: `/jobs/${row.orderId}`,
+    });
   return true;
 }
 
@@ -495,28 +637,40 @@ export async function applyDispute(dispute: Stripe.Dispute) {
     expand: ["transfer"],
   });
   const transfer = typeof charge.transfer === "object" ? charge.transfer : null;
-  // Not a Tinkroo destination charge, or the transfer is already reversed
-  // (for example by an earlier refund)
-  if (!transfer || transfer.amount_reversed >= transfer.amount) return true;
+  // Not a Tinkroo destination charge
+  if (!transfer) return true;
+  /** Kept for the Maker's statements. */
+  const saveReversed = (disputeReversedCents: number) =>
+    db
+      .update(orderPayments)
+      .set({ disputeReversedCents })
+      .where(eq(orderPayments.stripePaymentIntentId, intentId));
   // Already reversed for this dispute. Checked before working out the amount,
   // which shrinks after the first reversal and would then clash with the
   // idempotency key on a redelivery.
   const reversals = await stripe.transfers.listReversals(transfer.id, {
     limit: 100,
   });
-  if (reversals.data.some((r) => r.metadata?.disputeId === dispute.id))
+  const reversed = reversals.data.find(
+    (r) => r.metadata?.disputeId === dispute.id,
+  );
+  if (reversed) {
+    await saveReversed(reversed.amount);
     return true;
+  }
   // The Maker's share of the disputed amount; Tinkroo covers its own fee
   const makerShare = charge.amount - (charge.application_fee_amount ?? 0);
   const amount = Math.min(
     Math.round((dispute.amount * makerShare) / charge.amount),
     transfer.amount - transfer.amount_reversed,
   );
+  // Nothing left to take back, for example after an earlier refund
   if (amount <= 0) return true;
   await stripe.transfers.createReversal(
     transfer.id,
     { amount, metadata: { disputeId: dispute.id, paymentIntentId: intentId } },
     { idempotencyKey: `dispute-reversal:${dispute.id}` },
   );
+  await saveReversed(amount);
   return true;
 }

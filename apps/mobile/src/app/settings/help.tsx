@@ -1,8 +1,10 @@
+import { setMode } from "@mobile/lib/mode";
 import { useToast } from "@mobile/lib/use-toast";
 import brand from "@tinkroo/brand";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { openBrowserAsync } from "expo-web-browser";
 import {
   Accordion,
   ListGroup,
@@ -10,11 +12,12 @@ import {
   Typography,
   useThemeColor,
 } from "heroui-native";
+import { Fragment } from "react";
 import { Linking, ScrollView, View } from "react-native";
 
 const SUPPORT_EMAIL = "help@tinkroo.com";
 
-// Sample copy, matching the sample numbers on the marketing pages.
+// The same guides as the website's Help page.
 const guides = [
   {
     id: "how",
@@ -24,21 +27,26 @@ const guides = [
   {
     id: "pickup",
     title: "Pickup and codes",
-    body: "Your Maker’s postal code shows once you’ve paid. When your order is ready, pick a time with them and show your 4-digit pickup code at the door.",
+    body: "Your Maker’s postal code shows on your order page when it’s ready to collect. Agree a time in chat, then show your 4-digit collection code when you meet.",
   },
   {
     id: "paying",
     title: "Paying and refunds",
-    body: "You pay the Maker’s price plus a S$ 0.50 service fee. The Maker is paid 2 working days after you collect. If a print fails or isn’t what you asked for, they reprint it free; if they can’t, or they miss your pickup, you get a full refund.",
+    body: "You pay the Maker’s price plus a S$ 0.50 service fee. If the Maker can’t finish your order after you’ve paid, you get a full refund and can choose another Maker. If something’s wrong with a print, report it from your order page.",
   },
   {
     id: "safety",
     title: "Safety and privacy",
-    body: "Makers see your first name only after they accept, and your files stay private until then. Chats and photos are deleted 7 days after you collect.",
+    body: "Makers see your name only after they accept, and only the Maker who accepts can download your files. Chats and photos disappear 7 days after you collect. You can block someone from their chat.",
   },
 ];
 
-/** Help: short guides, then ways to reach us. */
+const legalPages = [
+  { title: "Terms", path: "/terms" },
+  { title: "Privacy", path: "/privacy" },
+];
+
+/** Help and legal: short guides, ways to reach us, then the legal pages. */
 export default function HelpScreen() {
   const [muted, linkColor] = useThemeColor(["muted", "link"]);
   const { toast } = useToast();
@@ -51,9 +59,15 @@ export default function HelpScreen() {
     );
   // A problem is reported from its order, so pick the order first.
   const reportFromOrder = () => {
-    router.dismissAll();
-    router.navigate("/orders");
+    // Maker mode has no Orders tab.
+    setMode("shopping");
+    router.dismissTo("/orders");
   };
+
+  const openWeb = (path: string) =>
+    openBrowserAsync(`${process.env.EXPO_PUBLIC_API_URL}${path}`).catch(() =>
+      toast.show({ label: "Couldn't open the page" }),
+    );
 
   return (
     <ScrollView
@@ -87,6 +101,18 @@ export default function HelpScreen() {
         </Accordion>
       </View>
 
+      <ListGroup>
+        <ListGroup.Item
+          accessibilityRole="button"
+          onPress={() => router.push("/how-to-share")}
+        >
+          <ListGroup.ItemContent>
+            <ListGroup.ItemTitle>How to add models</ListGroup.ItemTitle>
+          </ListGroup.ItemContent>
+          <ListGroup.ItemSuffix />
+        </ListGroup.Item>
+      </ListGroup>
+
       <View className="gap-1">
         <Typography
           type="body-xs"
@@ -94,7 +120,7 @@ export default function HelpScreen() {
           accessibilityRole="header"
           className="px-4"
         >
-          Contact
+          Get help
         </Typography>
         <ListGroup>
           <ListGroup.Item
@@ -133,7 +159,7 @@ export default function HelpScreen() {
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle>Email us</ListGroup.ItemTitle>
               <ListGroup.ItemDescription>
-                We reply within 1 working day
+                {`${SUPPORT_EMAIL}. We reply within 1 working day.`}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix>
@@ -144,6 +170,33 @@ export default function HelpScreen() {
               />
             </ListGroup.ItemSuffix>
           </ListGroup.Item>
+        </ListGroup>
+      </View>
+
+      <View className="gap-1">
+        <Typography
+          type="body-xs"
+          color="muted"
+          accessibilityRole="header"
+          className="px-4"
+        >
+          Legal
+        </Typography>
+        <ListGroup>
+          {legalPages.map(({ title, path }, index) => (
+            <Fragment key={path}>
+              {index > 0 ? <Separator className="mx-4" /> : null}
+              <ListGroup.Item
+                accessibilityRole="link"
+                onPress={() => openWeb(path)}
+              >
+                <ListGroup.ItemContent>
+                  <ListGroup.ItemTitle>{title}</ListGroup.ItemTitle>
+                </ListGroup.ItemContent>
+                <ListGroup.ItemSuffix />
+              </ListGroup.Item>
+            </Fragment>
+          ))}
         </ListGroup>
       </View>
 

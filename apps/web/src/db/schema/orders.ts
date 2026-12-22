@@ -255,8 +255,10 @@ export const orderPayments = snakeCase.table(
     stripePaymentIntentId: text().unique(),
     /** Maker's total plus the service fee, in cents. */
     amountCents: integer().notNull(),
-    /** Tinkroo's application fee, in cents. */
+    /** The customer's service fee, in cents. */
     serviceFeeCents: integer().notNull(),
+    /** What Tinkroo keeps of the Maker's total, in cents, as Stripe took it. */
+    commissionCents: integer().notNull().default(0),
     /** The Maker's total, in cents. */
     quoteCents: integer().notNull(),
     currency: text().notNull().default("sgd"),
@@ -283,6 +285,8 @@ export const orderPayments = snakeCase.table(
     refundedAt: timestamp(),
     disputeStatus: text(),
     disputedAt: timestamp(),
+    /** The Maker's share taken back for a lost dispute, in cents. */
+    disputeReversedCents: integer().notNull().default(0),
     createdAt: timestamp().notNull().defaultNow(),
     updatedAt: timestamp()
       .notNull()

@@ -12,23 +12,6 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
     ],
   },
-  // PostHog reverse proxy (EU Cloud): /ingest/* forwards to PostHog.
-  async rewrites() {
-    return [
-      {
-        source: "/ingest/static/:path*",
-        destination: "https://eu-assets.i.posthog.com/static/:path*",
-      },
-      {
-        source: "/ingest/array/:path*",
-        destination: "https://eu-assets.i.posthog.com/array/:path*",
-      },
-      {
-        source: "/ingest/:path*",
-        destination: "https://eu.i.posthog.com/:path*",
-      },
-    ];
-  },
   // Maker pages moved out of /dashboard when shopping and Maker became two modes.
   async redirects() {
     return [
@@ -56,8 +39,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // PostHog API paths use trailing slashes; don't redirect them away.
-  skipTrailingSlashRedirect: true,
   turbopack: {
     rules: {
       "*.css": {

@@ -3,14 +3,12 @@ import { ItemCard } from "@heroui-pro/react";
 import { SettingsGroup } from "@web/components/settings/settings-group";
 import { SettingsPage } from "@web/components/settings/settings-page";
 import {
-  getShareUsage,
   getWhatOthersSee,
   listBlockedPeople,
 } from "@web/lib/data/settings/privacy";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BlockedPeopleRows } from "./components/blocked-people-rows";
-import { ShareUsageRow } from "./components/share-usage-row";
 
 export const metadata: Metadata = { title: "Privacy and safety" };
 
@@ -31,10 +29,6 @@ export default function PrivacySettingsPage() {
         </Suspense>
       </SettingsGroup>
       <SettingsGroup title="Your data">
-        <Suspense fallback={<Skeleton className="h-16" />}>
-          <ShareUsage />
-        </Suspense>
-        <Separator />
         <ItemCard>
           <ItemCard.Content>
             <ItemCard.Title>Download your data</ItemCard.Title>
@@ -93,8 +87,4 @@ async function WhatOthersSee() {
 
 async function BlockedPeople() {
   return <BlockedPeopleRows people={await listBlockedPeople()} />;
-}
-
-async function ShareUsage() {
-  return <ShareUsageRow shareUsage={await getShareUsage()} />;
 }

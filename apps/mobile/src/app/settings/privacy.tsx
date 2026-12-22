@@ -1,4 +1,4 @@
-import { FieldGroup, ListItem, Switch, Text } from "@expo/ui";
+import { FieldGroup, ListItem, Text } from "@expo/ui";
 import { saveFailed } from "@mobile/components/maker-setup";
 import {
   loadingRow,
@@ -38,17 +38,9 @@ function PrivacySettings() {
   const seenOptions = trpc.settings.privacy.whatOthersSee.queryOptions();
   const seen = useQuery(seenOptions);
   const blocked = useQuery(trpc.settings.privacy.blockedPeople.queryOptions());
-  const usage = useQuery(trpc.settings.privacy.shareUsage.queryOptions());
   const saveBlocked = useSave(trpc.settings.privacy.blockedPeople.queryKey());
-  const saveUsage = useSave(trpc.settings.privacy.shareUsage.queryKey());
   const { mutateAsync: unblock } = useMutation(
     trpc.settings.privacy.unblock.mutationOptions(),
-  );
-  const { mutateAsync: setShareUsage } = useMutation(
-    trpc.settings.privacy.setShareUsage.mutationOptions({
-      // One at a time, so quick changes are saved in the order they were made.
-      scope: { id: "settings.privacy" },
-    }),
   );
   const [isPending, startTransition] = useTransition();
 
@@ -136,30 +128,6 @@ function PrivacySettings() {
       </FieldGroup.Section>
 
       <FieldGroup.Section title="Your data">
-        {usage.data === undefined ? (
-          loadingRow(usage, link)
-        ) : (
-          <Switch
-            label="Help improve Tinkroo"
-            value={usage.data}
-            onValueChange={(on) =>
-              saveUsage(
-                () => on,
-                () => !on,
-                () => setShareUsage({ on }),
-              )
-            }
-          />
-        )}
-        <FieldGroup.SectionFooter>
-          <Text>
-            Shares which pages and buttons you use on the Tinkroo website, so we
-            can make it better. We never sell it.
-          </Text>
-        </FieldGroup.SectionFooter>
-      </FieldGroup.Section>
-
-      <FieldGroup.Section>
         <ListItem onPress={isPending ? undefined : download}>
           <Text textStyle={{ color: link }}>
             {isPending ? "Getting your data…" : "Download your data"}

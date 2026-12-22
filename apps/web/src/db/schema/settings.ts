@@ -27,8 +27,6 @@ export const userSettings = snakeCase.table("user_settings", {
   /** Hour of the day, 0 to 23. */
   quietFrom: integer().notNull().default(22),
   quietUntil: integer().notNull().default(8),
-  /** Off stops product analytics for this account. */
-  shareUsage: boolean().notNull().default(true),
   /** Makers further away than this are hidden. Unset for no limit. */
   travelKm: integer(),
   usualMaterial: text({ enum: MATERIAL_IDS }),

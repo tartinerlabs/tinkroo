@@ -4,7 +4,6 @@ import { AlertDialog, Button, Separator, toast } from "@heroui/react";
 import { ItemCard } from "@heroui-pro/react";
 import { authClient, logOut } from "@web/lib/auth-client";
 import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
 import { useState, useTransition } from "react";
 
 /** The delete dialog: asking first, or why the account can't go yet. */
@@ -32,7 +31,6 @@ export function LeavingRows() {
       try {
         const { error } = await authClient.deleteUser();
         if (!error) {
-          posthog.reset();
           // Full page load so no state from the account stays mounted.
           window.location.href = "/";
         } else if (error.code === "UNSETTLED_PAYMENTS") {

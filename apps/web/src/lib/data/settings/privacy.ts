@@ -19,30 +19,6 @@ function shortName(name: string) {
     : (words[0] ?? "");
 }
 
-/** Whether usage analytics may run for this account. On unless switched off. */
-export async function getShareUsage() {
-  const { id } = await signedInUser();
-  const [row] = await db
-    .select({ shareUsage: userSettings.shareUsage })
-    .from(userSettings)
-    .where(eq(userSettings.userId, id));
-  return row?.shareUsage ?? true;
-}
-
-export async function setShareUsage(on: boolean): Promise<ActionResult> {
-  const { id } = await signedInUser();
-  if (typeof on !== "boolean")
-    return fail("invalid_input", "Choose on or off.");
-  await db
-    .insert(userSettings)
-    .values({ userId: id, shareUsage: on })
-    .onConflictDoUpdate({
-      target: userSettings.userId,
-      set: { shareUsage: on, updatedAt: new Date() },
-    });
-  return ok;
-}
-
 /** What Makers and customers see of this account. */
 export async function getWhatOthersSee() {
   const { id } = await signedInUser();
@@ -389,7 +365,6 @@ export async function exportMyData() {
       })),
     })),
     settings: {
-      helpImproveTinkroo: choices?.shareUsage ?? true,
       alerts: choices?.alerts ?? {},
       quietHours: choices?.quietHours
         ? { from: choices.quietFrom, until: choices.quietUntil }

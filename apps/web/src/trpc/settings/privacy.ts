@@ -16,11 +16,6 @@ export const privacyRouter = router({
   unblock: protectedProcedure
     .input(z.object({ userId: z.string() }))
     .mutation(({ input }) => privacy.unblockUser(input.userId)),
-  /** Also read by the web on each visit, to turn PostHog off. */
-  shareUsage: protectedProcedure.query(() => privacy.getShareUsage()),
-  setShareUsage: protectedProcedure
-    .input(z.object({ on: z.boolean() }))
-    .mutation(({ input }) => privacy.setShareUsage(input.on)),
   /** Everything we hold about them, to save or share as a file. */
   exportData: protectedProcedure.query(() => privacy.exportMyData()),
 });

@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "232d815a-6035-4cf1-a1d4-a6bc613569c8",
+  "prevIds": [
+    "df608999-1243-437d-b1fd-57af85ac9e88"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_settings",
+        "share_usage"
+      ],
+      "writes": [
+        "s|col|public.user_settings.share_usage",
+        "n|col|public.user_settings.share_usage",
+        "e|col|public.user_settings.share_usage"
+      ],
+      "reads": [
+        "n|tbl|public.user_settings",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"user_settings\",\"share_usage\"]"
+    }
+  ]
+}

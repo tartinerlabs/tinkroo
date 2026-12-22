@@ -1,5 +1,4 @@
 import brand from "@tinkroo/brand";
-import { Analytics } from "@web/components/analytics";
 import { Providers } from "@web/components/providers";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -33,7 +32,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <NuqsAdapter>
           <Providers>{children}</Providers>
-          <Analytics />
         </NuqsAdapter>
       </body>
     </html>

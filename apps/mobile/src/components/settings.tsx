@@ -15,8 +15,15 @@ import { ActivityIndicator, Platform, View } from "react-native";
 
 // Shared by the Settings screens in app/settings.
 
-/** A row's current value and, on iOS, the disclosure chevron. */
-export function Detail({ value }: { value?: string }) {
+/** A row's current value and, on iOS, the arrow for what tapping opens. */
+export function Detail({
+  value,
+  isExternal = false,
+}: {
+  value?: string;
+  /** Leaves the app, e.g. for the phone's Settings. */
+  isExternal?: boolean;
+}) {
   const muted = useThemeColor("muted");
 
   return (
@@ -28,7 +35,7 @@ export function Detail({ value }: { value?: string }) {
       ) : null}
       {Platform.OS === "ios" ? (
         <SymbolView
-          name={{ ios: "chevron.right", android: "chevron_right" }}
+          name={isExternal ? "arrow.up.right" : "chevron.right"}
           size={13}
           weight="semibold"
           tintColor={muted}
@@ -36,6 +43,28 @@ export function Detail({ value }: { value?: string }) {
       ) : null}
     </View>
   );
+}
+
+/** A tick and a word at the end of a row that's in order, e.g. "Connected". */
+export function StatusMark({ children }: { children: string }) {
+  const success = useThemeColor("success-soft-foreground");
+  return (
+    <View className="flex-row items-center gap-1">
+      <SymbolView
+        name={{ ios: "checkmark", android: "check" }}
+        size={13}
+        weight="semibold"
+        tintColor={success}
+      />
+      <Typography style={{ color: success }}>{children}</Typography>
+    </View>
+  );
+}
+
+/** The text under a row's title. ListItem's own comes out black on iOS. */
+export function Supporting({ children }: { children: string }) {
+  const muted = useThemeColor("muted");
+  return <Text textStyle={{ color: muted, fontSize: 15 }}>{children}</Text>;
 }
 
 /** The grouped list each Settings screen is made of. */
@@ -91,7 +120,11 @@ export const loadingRow = (
     <ListItem>Loading…</ListItem>
   ) : (
     <ListItem
-      supportingText="Couldn't load these settings. Check your connection."
+      supportingText={
+        <Supporting>
+          Couldn't load these settings. Check your connection.
+        </Supporting>
+      }
       onPress={query.isFetching ? undefined : () => query.refetch()}
     >
       <Text textStyle={{ color }}>Try again</Text>

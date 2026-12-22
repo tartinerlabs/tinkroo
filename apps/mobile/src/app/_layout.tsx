@@ -233,10 +233,6 @@ function RootLayout() {
                           }}
                         />
                         <Stack.Screen
-                          name="receipt/[orderId]"
-                          options={{ presentation: "modal", title: "Receipt" }}
-                        />
-                        <Stack.Screen
                           name="report/[orderId]"
                           options={{
                             presentation: "modal",
@@ -252,10 +248,7 @@ function RootLayout() {
                         />
                         <Stack.Screen
                           name="settings"
-                          options={{
-                            presentation: "modal",
-                            headerShown: false,
-                          }}
+                          options={{ headerShown: false }}
                         />
                         <Stack.Screen
                           name="notifications"

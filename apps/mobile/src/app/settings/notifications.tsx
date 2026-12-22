@@ -30,8 +30,18 @@ const ALERT_LABEL: Record<AlertKind, string> = {
   newRequest: "New print requests",
   customerPaid: "A customer pays",
   customerCancelled: "A customer cancels",
-  customerMessage: "Messages from customers",
+  customerMessage: "Messages",
 };
+
+/** Where an alert arrives; null is nowhere. */
+type Place = "both" | "phone" | "web";
+const PLACES: { value: Place; label: string }[] = [
+  { value: "both", label: "Phone, web" },
+  { value: "phone", label: "Phone" },
+  { value: "web", label: "Web" },
+];
+const PHONE_ONLY = PLACES.filter((p) => p.value === "phone");
+const isOnWeb = (place: Place | null) => place === "both" || place === "web";
 
 /** "10:00 pm" */
 const HOURS = Array.from({ length: 24 }, (_, hour) => ({
@@ -40,7 +50,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => ({
 }));
 
 const PERMISSION = {
-  granted: { value: "On", note: "Change this in your phone's Settings." },
+  granted: { value: "On", note: "Opens your phone's Settings." },
   denied: {
     value: "Off",
     note: "No alerts can reach this phone. Turn them on in your phone's Settings.",
@@ -84,12 +94,24 @@ export default function NotificationSettingsScreen() {
 
   const data = settings.data;
 
-  const setAlert = (kind: AlertKind, on: boolean) => {
-    const show = (phone: boolean) => (s: NonNullable<typeof data>) => ({
+  const setAlert = (kind: AlertKind, place: Place | null) => {
+    if (!data) return;
+    const before = data.alerts[kind];
+    const after = data.canPushToWeb
+      ? { phone: place !== null && place !== "web", web: isOnWeb(place) }
+      : { ...before, phone: place !== null };
+    const show = (channels: typeof before) => (s: typeof data) => ({
       ...s,
-      alerts: { ...s.alerts, [kind]: { ...s.alerts[kind], phone } },
+      alerts: { ...s.alerts, [kind]: channels },
     });
-    save(show(on), show(!on), () => sendAlert({ kind, channel: "phone", on }));
+    save(show(after), show(before), async () => {
+      for (const channel of ["phone", "web"] as const) {
+        if (after[channel] === before[channel]) continue;
+        const result = await sendAlert({ kind, channel, on: after[channel] });
+        if (!result.ok) return result;
+      }
+      return { ok: true };
+    });
   };
 
   const setQuietHours = (
@@ -105,25 +127,36 @@ export default function NotificationSettingsScreen() {
     );
   };
 
-  const alertSwitches = (kinds: readonly AlertKind[]) =>
+  const alertRows = (kinds: readonly AlertKind[]) =>
     data &&
-    kinds.map((kind) => (
-      <Switch
-        key={kind}
-        label={ALERT_LABEL[kind]}
-        value={data.alerts[kind].phone}
-        onValueChange={(on) => setAlert(kind, on)}
-      />
-    ));
+    kinds.map((kind) => {
+      const { phone, web } = data.alerts[kind];
+      const onWeb = web && data.canPushToWeb;
+      return (
+        <ChoiceRow<Place>
+          key={kind}
+          title={ALERT_LABEL[kind]}
+          none="Off"
+          value={phone ? (onWeb ? "both" : "phone") : onWeb ? "web" : null}
+          choices={data.canPushToWeb ? PLACES : PHONE_ONLY}
+          onChange={(place) => setAlert(kind, place)}
+        />
+      );
+    });
 
   return (
     <SettingsForm>
-      <FieldGroup.Section title="This phone">
+      <FieldGroup.Section>
         <ListItem
           onPress={status ? changePermission : undefined}
-          trailing={<Detail value={status && PERMISSION[status].value} />}
+          trailing={
+            <Detail
+              value={status && PERMISSION[status].value}
+              isExternal={status !== "undetermined"}
+            />
+          }
         >
-          Notifications
+          Allow on this phone
         </ListItem>
         {status ? (
           <FieldGroup.SectionFooter>
@@ -146,23 +179,18 @@ export default function NotificationSettingsScreen() {
       ) : (
         <>
           <FieldGroup.Section title="Your orders">
-            {alertSwitches(ORDER_ALERTS)}
-            <FieldGroup.SectionFooter>
-              <Text>
-                {`Order updates always show under the bell too.${data.canPushToWeb ? " Browser alerts are set on the website." : ""}`}
-              </Text>
-            </FieldGroup.SectionFooter>
+            {alertRows(ORDER_ALERTS)}
           </FieldGroup.Section>
 
           {data.isMaker ? (
             <FieldGroup.Section title="Your print jobs">
-              {alertSwitches(JOB_ALERTS)}
+              {alertRows(JOB_ALERTS)}
             </FieldGroup.Section>
           ) : null}
 
           <FieldGroup.Section title="Quiet hours">
             <Switch
-              label="No sounds at set times"
+              label="No sounds overnight"
               value={data.quietHours.on}
               onValueChange={(on) => setQuietHours({ on })}
             />
@@ -186,9 +214,6 @@ export default function NotificationSettingsScreen() {
                 }}
               />
             ) : null}
-            <FieldGroup.SectionFooter>
-              <Text>Alerts still arrive, silently. Singapore time.</Text>
-            </FieldGroup.SectionFooter>
           </FieldGroup.Section>
         </>
       )}

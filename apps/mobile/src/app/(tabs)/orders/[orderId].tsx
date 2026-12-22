@@ -7,6 +7,7 @@ import { StatusChip } from "@mobile/components/status-chip";
 import { formatMinutes, MAX_OWNERS_AGAIN } from "@mobile/data/mock";
 import { useOrders } from "@mobile/data/store";
 import type { OrderStatus } from "@mobile/data/types";
+import { useOpenReceipt } from "@mobile/lib/use-open-receipt";
 import { useToast } from "@mobile/lib/use-toast";
 import {
   Stack,
@@ -64,6 +65,7 @@ const cancellable: OrderStatus[] = ["requested", "expired", "released"];
 
 export default function OrderDetailScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
+  const openReceipt = useOpenReceipt();
   const { toast } = useToast();
   const accent = useThemeColor("accent");
   const mutedColor = useThemeColor("muted");
@@ -302,11 +304,6 @@ export default function OrderDetailScreen() {
     });
   const openPay = () =>
     router.push({ pathname: "/pay/[orderId]", params: { orderId: order.id } });
-  const openReceipt = () =>
-    router.push({
-      pathname: "/receipt/[orderId]",
-      params: { orderId: order.id },
-    });
   const openReport = () =>
     router.push({
       pathname: "/report/[orderId]",
@@ -882,7 +879,7 @@ export default function OrderDetailScreen() {
                 <ListGroup.Item
                   accessibilityRole="button"
                   accessibilityLabel={`Receipt, paid ${order.payment.total} with ${order.payment.method}`}
-                  onPress={openReceipt}
+                  onPress={() => openReceipt(order.id)}
                 >
                   <ListGroup.ItemPrefix>
                     <SymbolView
@@ -1158,7 +1155,7 @@ export default function OrderDetailScreen() {
                 <ListGroup.Item
                   accessibilityRole="button"
                   accessibilityLabel={`Paid ${order.payment.total} with ${order.payment.method}. Open receipt`}
-                  onPress={openReceipt}
+                  onPress={() => openReceipt(order.id)}
                 >
                   <ListGroup.ItemContent>
                     <ListGroup.ItemTitle>

@@ -1,15 +1,17 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
-import { notSaved, saveFailed } from "@mobile/components/maker-setup";
+import { saveFailed } from "@mobile/components/maker-setup";
 import {
   Detail,
   loadingRow,
   logInRow,
   RowAction,
   SettingsForm,
+  Supporting,
   useSave,
 } from "@mobile/components/settings";
 import { authClient } from "@mobile/lib/auth-client";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useOpenReceipt } from "@mobile/lib/use-open-receipt";
 import { useToast } from "@mobile/lib/use-toast";
 import {
   initPaymentSheet,
@@ -18,14 +20,13 @@ import {
   PaymentSheetError,
   presentPaymentSheet,
 } from "@stripe/stripe-react-native";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   ReceiptSummary,
   SavedCard,
 } from "@web/lib/data/settings/payments";
 import { formatDate, formatSgd } from "@web/lib/format";
 import * as Linking from "expo-linking";
-import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
 import { Alert } from "react-native";
@@ -68,6 +69,7 @@ function cardErrorMessage(error: {
 export default function PaymentsSettingsScreen() {
   const trpc = useTRPC();
   const { toast } = useToast();
+  const openReceipt = useOpenReceipt();
   const link = useThemeColor("link");
   const loggedIn = !!authClient.useSession().data?.user;
   const cards = useQuery({
@@ -78,20 +80,12 @@ export default function PaymentsSettingsScreen() {
     ...trpc.settings.payments.receipts.queryOptions(),
     enabled: loggedIn,
   });
-  const company = useQuery({
-    ...trpc.settings.payments.company.queryOptions(),
-    enabled: loggedIn,
-  });
   const saveCards = useSave(trpc.settings.payments.cards.queryKey());
-  const queryClient = useQueryClient();
   const { mutateAsync: startAddingCard } = useMutation(
     trpc.settings.payments.startAddingCard.mutationOptions(),
   );
   const { mutateAsync: removeCard } = useMutation(
     trpc.settings.payments.removeCard.mutationOptions(),
-  );
-  const { mutateAsync: setCompany } = useMutation(
-    trpc.settings.payments.setCompany.mutationOptions(),
   );
   const [showAll, setShowAll] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -161,37 +155,6 @@ export default function PaymentsSettingsScreen() {
       ],
     );
 
-  const confirmRemoveCompany = () =>
-    Alert.alert(
-      "Take the company off your receipts?",
-      "It comes off past receipts too.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Take off",
-          onPress: () =>
-            startTransition(async () => {
-              try {
-                const result = await setCompany(null);
-                if (!result.ok) {
-                  notSaved(result.error);
-                  return;
-                }
-                queryClient.setQueryData(
-                  trpc.settings.payments.company.queryKey(),
-                  null,
-                );
-                queryClient.invalidateQueries(
-                  trpc.settings.payments.receipt.pathFilter(),
-                );
-              } catch (error) {
-                saveFailed(error);
-              }
-            }),
-        },
-      ],
-    );
-
   if (!loggedIn) {
     return (
       <SettingsForm>
@@ -207,20 +170,26 @@ export default function PaymentsSettingsScreen() {
           loadingRow(cards, link)
         ) : !cards.data.ok ? (
           <ListItem
-            supportingText={cards.data.error}
+            supportingText={<Supporting>{cards.data.error}</Supporting>}
             onPress={cards.isFetching ? undefined : () => cards.refetch()}
           >
             <Text textStyle={{ color: link }}>Try again</Text>
           </ListItem>
         ) : cards.data.data.length === 0 ? (
-          <ListItem supportingText="Save one to pay faster next time.">
+          <ListItem
+            supportingText={
+              <Supporting>Save one to pay faster next time.</Supporting>
+            }
+          >
             No saved cards
           </ListItem>
         ) : (
           cards.data.data.map((card) => (
             <ListItem
               key={card.id}
-              supportingText={`${card.isExpired ? "Expired" : "Expires"} ${card.expires}`}
+              supportingText={
+                <Supporting>{`${card.isExpired ? "Expired" : "Expires"} ${card.expires}`}</Supporting>
+              }
               trailing={<RowAction label="Remove" />}
               onPress={() => confirmRemove(card)}
             >
@@ -245,7 +214,11 @@ export default function PaymentsSettingsScreen() {
         {!receipts.data ? (
           loadingRow(receipts, link)
         ) : receipts.data.length === 0 ? (
-          <ListItem supportingText="Each order you pay for gets one here.">
+          <ListItem
+            supportingText={
+              <Supporting>Each order you pay for gets one here.</Supporting>
+            }
+          >
             No receipts yet
           </ListItem>
         ) : (
@@ -253,14 +226,11 @@ export default function PaymentsSettingsScreen() {
             (receipt) => (
               <ListItem
                 key={receipt.id}
-                supportingText={receiptStatus(receipt)}
-                trailing={<Detail value={formatSgd(receipt.totalCents)} />}
-                onPress={() =>
-                  router.push({
-                    pathname: "/receipt/[orderId]",
-                    params: { orderId: receipt.id },
-                  })
+                supportingText={
+                  <Supporting>{receiptStatus(receipt)}</Supporting>
                 }
+                trailing={<Detail value={formatSgd(receipt.totalCents)} />}
+                onPress={() => openReceipt(receipt.id)}
               >
                 {receipt.title}
               </ListItem>
@@ -268,39 +238,16 @@ export default function PaymentsSettingsScreen() {
           )
         )}
         {receipts.data && receipts.data.length > FIRST ? (
-          <ListItem onPress={() => setShowAll(!showAll)}>
-            <Text textStyle={{ color: link }}>
-              {showAll
-                ? "Show fewer"
-                : `All receipts (${receipts.data.length})`}
-            </Text>
-          </ListItem>
-        ) : null}
-      </FieldGroup.Section>
-
-      <FieldGroup.Section title="Business details">
-        {company.data === undefined ? (
-          loadingRow(company, link)
-        ) : (
           <ListItem
-            supportingText={
-              company.data
-                ? `${company.data.name}, ${company.data.uen}`
-                : "For expense claims."
-            }
-            trailing={<Detail />}
-            onPress={() => router.push("/settings/company")}
+            onPress={() => setShowAll(!showAll)}
+            trailing={showAll ? undefined : <Detail />}
           >
-            {company.data
-              ? "Company on receipts"
-              : "Add a company to my receipts"}
-          </ListItem>
-        )}
-        {company.data ? (
-          <ListItem onPress={isPending ? undefined : confirmRemoveCompany}>
-            <Text textStyle={{ color: link }}>Take off my receipts</Text>
+            {showAll ? "Show fewer" : "All receipts"}
           </ListItem>
         ) : null}
+        <FieldGroup.SectionFooter>
+          <Text>Receipts open on Stripe.</Text>
+        </FieldGroup.SectionFooter>
       </FieldGroup.Section>
     </SettingsForm>
   );

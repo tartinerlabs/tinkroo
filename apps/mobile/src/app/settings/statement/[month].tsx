@@ -1,6 +1,6 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
 import { SetupFallback } from "@mobile/components/maker-setup";
-import { SettingsForm } from "@mobile/components/settings";
+import { SettingsForm, Supporting } from "@mobile/components/settings";
 import { plural } from "@mobile/data/orders";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
@@ -59,7 +59,7 @@ export default function StatementScreen() {
           {statement.lines.map((line) => (
             <ListItem
               key={`${line.orderId}-${line.at}`}
-              supportingText={lineText(line)}
+              supportingText={<Supporting>{lineText(line)}</Supporting>}
               trailing={amount(line.earnedCents)}
             >
               {line.title}

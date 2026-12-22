@@ -5,6 +5,7 @@ import {
   logInRow,
   RowAction,
   SettingsForm,
+  Supporting,
   useSave,
 } from "@mobile/components/settings";
 import { authClient } from "@mobile/lib/auth-client";
@@ -86,7 +87,9 @@ function PrivacySettings() {
       <FieldGroup.Section title="What others see">
         {others ? (
           <ListItem
-            supportingText={`Your area${others.area ? ` (${others.area})` : ""} and how far away you are. Once they accept, your name (${others.name}). Never your email or postal code.`}
+            supportingText={
+              <Supporting>{`${[others.area, "how far away you are"].filter(Boolean).join(" and ")}. Once they accept, ${others.name}. Never your email or postal code.`}</Supporting>
+            }
           >
             Makers see
           </ListItem>
@@ -95,7 +98,9 @@ function PrivacySettings() {
         )}
         {others?.maker ? (
           <ListItem
-            supportingText={`Your names (${others.maker.displayName} and ${others.name}), area${others.maker.area ? ` (${others.maker.area})` : ""}, experience, hours, printers and colours. Your pickup postal code only after you accept their order.`}
+            supportingText={
+              <Supporting>{`${others.maker.displayName}, ${others.name}, your area, experience, hours, printers and colours. Your postal code only after you accept.`}</Supporting>
+            }
           >
             Customers see
           </ListItem>
@@ -111,7 +116,9 @@ function PrivacySettings() {
           blocked.data.map((person) => (
             <ListItem
               key={person.id}
-              supportingText={`Blocked ${formatDay(person.blockedAt)}`}
+              supportingText={
+                <Supporting>{`Blocked ${formatDay(person.blockedAt)}`}</Supporting>
+              }
               trailing={<RowAction label="Unblock" />}
               onPress={() => confirmUnblock(person)}
             >
@@ -134,10 +141,7 @@ function PrivacySettings() {
           </Text>
         </ListItem>
         <FieldGroup.SectionFooter>
-          <Text>
-            Your orders, chats, saved models, payments and settings in one file.
-            Photos and model files aren't included.
-          </Text>
+          <Text>Orders, chats, saved models and payments, in one file.</Text>
         </FieldGroup.SectionFooter>
       </FieldGroup.Section>
     </SettingsForm>

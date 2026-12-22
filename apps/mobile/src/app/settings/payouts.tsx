@@ -6,6 +6,8 @@ import {
   loadingRow,
   logInRow,
   SettingsForm,
+  StatusMark,
+  Supporting,
   useSave,
 } from "@mobile/components/settings";
 import { plural } from "@mobile/data/orders";
@@ -18,26 +20,14 @@ import type { PayoutAccount, PayoutSchedule } from "@web/lib/payouts";
 import { createURL } from "expo-linking";
 import { router, useFocusEffect } from "expo-router";
 import { openAuthSessionAsync } from "expo-web-browser";
-import { Chip, useThemeColor } from "heroui-native";
+import { useThemeColor } from "heroui-native";
 import { useCallback, useState, useTransition } from "react";
 import { Alert } from "react-native";
 
-const SCHEDULES: { value: PayoutSchedule; label: string; when: string }[] = [
-  {
-    value: "daily",
-    label: "Every day",
-    when: "Paid to your bank as soon as each payment is ready.",
-  },
-  {
-    value: "weekly",
-    label: "Every week",
-    when: "Paid to your bank on Fridays.",
-  },
-  {
-    value: "monthly",
-    label: "Every month",
-    when: "Paid to your bank on the 1st.",
-  },
+const SCHEDULES: { value: PayoutSchedule; label: string }[] = [
+  { value: "daily", label: "Every day" },
+  { value: "weekly", label: "Every week" },
+  { value: "monthly", label: "Every month" },
 ];
 
 /** How many statements show before "All statements". */
@@ -135,12 +125,11 @@ export default function PayoutsSettingsScreen() {
     description: string,
   ) => (
     <ListItem
-      supportingText={description}
+      supportingText={<Supporting>{description}</Supporting>}
+      trailing={<Detail isExternal />}
       onPress={isPending ? undefined : () => openStripe(kind)}
     >
-      <Text textStyle={{ color: link }}>
-        {isPending ? "Opening Stripe…" : title}
-      </Text>
+      {isPending ? "Opening Stripe…" : title}
     </ListItem>
   );
 
@@ -152,7 +141,11 @@ export default function PayoutsSettingsScreen() {
         ) : // Stripe's form starts from the Maker's details, so those come first.
         !data.hasDetails ? (
           <ListItem
-            supportingText="We use your name and phone to start your payouts form."
+            supportingText={
+              <Supporting>
+                We use your name and phone to start your payouts form.
+              </Supporting>
+            }
             trailing={<Detail />}
             onPress={openProfile}
           >
@@ -181,19 +174,19 @@ export default function PayoutsSettingsScreen() {
           loadingRow(account, link)
         ) : !account.data.ok ? (
           <ListItem
-            supportingText={account.data.error}
+            supportingText={<Supporting>{account.data.error}</Supporting>}
             onPress={account.isFetching ? undefined : () => account.refetch()}
           >
             <Text textStyle={{ color: link }}>Try again</Text>
           </ListItem>
         ) : (
           <ListItem
-            supportingText={balanceText(account.data.data)}
+            supportingText={
+              <Supporting>{balanceText(account.data.data)}</Supporting>
+            }
             trailing={
               account.data.data.bank && !data.actionNeeded ? (
-                <Chip size="sm" variant="soft" color="success">
-                  <Chip.Label>Ready</Chip.Label>
-                </Chip>
+                <StatusMark>Ready</StatusMark>
               ) : undefined
             }
           >
@@ -209,10 +202,7 @@ export default function PayoutsSettingsScreen() {
               "Opens Stripe, which pays you",
             )
           : null}
-      </FieldGroup.Section>
-
-      {data?.ready && stripe ? (
-        <FieldGroup.Section>
+        {data?.ready && stripe ? (
           <ChoiceRow
             title="Pay me"
             value={stripe.schedule}
@@ -235,20 +225,20 @@ export default function PayoutsSettingsScreen() {
               );
             }}
           />
-          <FieldGroup.SectionFooter>
-            <Text>
-              {SCHEDULES.find((s) => s.value === stripe.schedule)?.when ??
-                "Choose how often your bank is paid."}
-            </Text>
-          </FieldGroup.SectionFooter>
-        </FieldGroup.Section>
-      ) : null}
+        ) : null}
+      </FieldGroup.Section>
 
       <FieldGroup.Section title="Statements">
         {!statements.data ? (
           loadingRow(statements, link)
         ) : statements.data.length === 0 ? (
-          <ListItem supportingText="You'll get one for each month a customer pays you.">
+          <ListItem
+            supportingText={
+              <Supporting>
+                You'll get one for each month a customer pays you.
+              </Supporting>
+            }
+          >
             No statements yet
           </ListItem>
         ) : (
@@ -256,7 +246,9 @@ export default function PayoutsSettingsScreen() {
             ({ month, jobs, earnedCents }) => (
               <ListItem
                 key={month}
-                supportingText={`${month === thisMonth ? "So far, " : ""}${plural(jobs, "job")}`}
+                supportingText={
+                  <Supporting>{`${month === thisMonth ? "So far, " : ""}${plural(jobs, "job")}`}</Supporting>
+                }
                 trailing={<Detail value={formatSgd(earnedCents)} />}
                 onPress={() =>
                   router.push({
@@ -271,30 +263,26 @@ export default function PayoutsSettingsScreen() {
           )
         )}
         {statements.data && statements.data.length > FIRST ? (
-          <ListItem onPress={() => setShowAll(!showAll)}>
-            <Text textStyle={{ color: link }}>
-              {showAll
-                ? "Show fewer"
-                : `All statements (${statements.data.length})`}
-            </Text>
+          <ListItem
+            onPress={() => setShowAll(!showAll)}
+            trailing={showAll ? undefined : <Detail />}
+          >
+            {showAll ? "Show fewer" : "All statements"}
           </ListItem>
         ) : null}
-        <FieldGroup.SectionFooter>
-          <Text>
-            What you earned after Tinkroo's fee, by the day customers paid.
-          </Text>
-        </FieldGroup.SectionFooter>
       </FieldGroup.Section>
 
       {data ? (
         <FieldGroup.Section title="Business details">
           <ListItem
             supportingText={
-              data.kind === "business"
-                ? `Registered business${data.uen ? `, ${data.uen}` : ""}`
-                : data.kind
-                  ? "Individual"
-                  : "Not added"
+              <Supporting>
+                {data.kind === "business"
+                  ? `Registered business${data.uen ? `, ${data.uen}` : ""}`
+                  : data.kind
+                    ? "Individual"
+                    : "Not added"}
+              </Supporting>
             }
             trailing={<Detail />}
             onPress={openProfile}
@@ -302,15 +290,16 @@ export default function PayoutsSettingsScreen() {
             Printing as
           </ListItem>
           <ListItem
-            supportingText={data.phone ?? "Not added"}
+            supportingText={
+              <Supporting>
+                {`${data.phone ? "" : "Not added. "}Only Tinkroo sees this.`}
+              </Supporting>
+            }
             trailing={<Detail />}
             onPress={openProfile}
           >
             Phone number
           </ListItem>
-          <FieldGroup.SectionFooter>
-            <Text>Only Tinkroo sees these.</Text>
-          </FieldGroup.SectionFooter>
         </FieldGroup.Section>
       ) : null}
     </SettingsForm>

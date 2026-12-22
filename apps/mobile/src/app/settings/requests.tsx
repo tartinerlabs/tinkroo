@@ -135,16 +135,6 @@ export default function RequestSettingsScreen() {
             <Text textStyle={{ color: link }}>Your Maker setup</Text>
           </ListItem>
         ) : null}
-        <FieldGroup.SectionFooter>
-          <Text>
-            {mustFinishSetup
-              ? "Finish your Maker setup to turn this on."
-              : "Turn off to hide from customers. Jobs you've accepted carry on."}
-          </Text>
-        </FieldGroup.SectionFooter>
-      </FieldGroup.Section>
-
-      <FieldGroup.Section>
         <ChoiceRow<string>
           title="Take a break"
           none="No break"
@@ -161,18 +151,6 @@ export default function RequestSettingsScreen() {
             setBreak(BREAKS.find((b) => b.value === picked)?.value ?? null)
           }
         />
-        <FieldGroup.SectionFooter>
-          <Text>
-            {!breakDay
-              ? "Going away? Requests start again by themselves."
-              : data.acceptingJobs
-                ? `Requests start again on ${breakDay}.`
-                : `Your break ends on ${breakDay}, but you won't get requests until you turn on Take new requests.`}
-          </Text>
-        </FieldGroup.SectionFooter>
-      </FieldGroup.Section>
-
-      <FieldGroup.Section>
         <ChoiceRow
           title="Jobs at one time"
           none="No limit"
@@ -181,7 +159,15 @@ export default function RequestSettingsScreen() {
           onChange={(maxJobs) => update({ maxJobs }, { maxJobs: data.maxJobs })}
         />
         <FieldGroup.SectionFooter>
-          <Text>We hide you from customers while you're full.</Text>
+          <Text>
+            {mustFinishSetup
+              ? "Finish your Maker setup to turn this on."
+              : !breakDay
+                ? "While you're on a break or full, customers can't pick you. Jobs you've accepted carry on."
+                : data.acceptingJobs
+                  ? `Requests start again on ${breakDay}. Jobs you've accepted carry on.`
+                  : `Your break ends on ${breakDay}, but you won't get requests until you turn on Take new requests.`}
+          </Text>
         </FieldGroup.SectionFooter>
       </FieldGroup.Section>
 
@@ -201,7 +187,7 @@ export default function RequestSettingsScreen() {
           value={data.requestMinCents}
           choices={SMALLEST_ORDER_CENTS.map((n) => ({
             value: n,
-            label: `S$ ${n / 100}`,
+            label: `S$${n / 100}`,
           }))}
           onChange={(requestMinCents) =>
             update(
@@ -212,7 +198,7 @@ export default function RequestSettingsScreen() {
         />
         <ChoiceRow
           title="Most pieces in one order"
-          none="Any number"
+          none="Any"
           value={data.requestMaxPieces}
           choices={MOST_PIECES.map((n) => ({
             value: n,
@@ -226,22 +212,16 @@ export default function RequestSettingsScreen() {
           }
         />
         <FieldGroup.SectionFooter>
-          <Text>
-            You won't be offered requests outside these. We work out an order's
-            amount from your prices. If we can't, you may still be offered it.
-          </Text>
+          <Text>You won't be offered requests outside these.</Text>
         </FieldGroup.SectionFooter>
       </FieldGroup.Section>
 
       <FieldGroup.Section title="When you accept">
         <ListItem
           onPress={() => router.push("/settings/first-message")}
-          supportingText={
-            data.firstMessage || "Sent to the chat for you. None yet."
-          }
-          trailing={<Detail />}
+          trailing={<Detail value={data.firstMessage ? "On" : "Off"} />}
         >
-          First message to the customer
+          First message
         </ListItem>
         <ChoiceRow
           title="Usual time to print"
@@ -255,11 +235,6 @@ export default function RequestSettingsScreen() {
             update({ usualDays }, { usualDays: data.usualDays })
           }
         />
-        <FieldGroup.SectionFooter>
-          <Text>
-            Your usual time fills in the ready date. You can change it.
-          </Text>
-        </FieldGroup.SectionFooter>
       </FieldGroup.Section>
     </SettingsForm>
   );

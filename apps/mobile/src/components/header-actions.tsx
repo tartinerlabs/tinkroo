@@ -11,26 +11,27 @@ import { Platform } from "react-native";
 
 /**
  * Leaves a sheet on iOS: "Cancel" stays text, for leaving without saving;
- * "Close" is the standard × symbol, as the HIG asks. Android keeps its own Up
- * arrow.
+ * "Close" is the standard × symbol, as the HIG asks. "Back" is the back arrow,
+ * for the first screen of a nested stack, which gets none of its own. Android
+ * keeps its own Up arrow.
  */
 export function CloseToolbar({
   label = "Cancel",
   onPress = () => router.back(),
 }: {
-  label?: "Cancel" | "Close";
+  label?: "Cancel" | "Close" | "Back";
   onPress?: () => void;
 }) {
   const link = useThemeColor("link");
   // Android's header already shows its Up arrow on these screens, and the
   // system back closes them, so there is nothing to add.
   if (Platform.OS === "android") return null;
-  if (label === "Close") {
+  if (label !== "Cancel") {
     return (
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
-          icon="xmark"
-          accessibilityLabel="Close"
+          icon={label === "Close" ? "xmark" : "chevron.backward"}
+          accessibilityLabel={label}
           onPress={onPress}
         />
       </Stack.Toolbar>

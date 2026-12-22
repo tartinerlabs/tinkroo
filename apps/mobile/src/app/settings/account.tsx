@@ -7,19 +7,23 @@ import {
   logInRow,
   RowAction,
   SettingsForm,
+  StatusMark,
+  Supporting,
   useSave,
 } from "@mobile/components/settings";
 import { useProfile } from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";
+import { getPushToken, useNotificationStatus } from "@mobile/lib/notifications";
 import { pickPhoto } from "@mobile/lib/photo";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import brand from "@tinkroo/brand";
 import type { LoggedInDevice } from "@web/lib/data/settings/types";
 import { formatDay } from "@web/lib/format";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Avatar, Typography, useThemeColor } from "heroui-native";
+import { Avatar, useThemeColor } from "heroui-native";
 import { useTransition } from "react";
 import { Alert } from "react-native";
 
@@ -40,6 +44,10 @@ export default function AccountScreen() {
   const save = useSave(trpc.settings.account.devices.queryKey());
   const { mutateAsync: changePhoto, isPending: isPhotoSaving } = useMutation(
     trpc.settings.account.changePhoto.mutationOptions(),
+  );
+  const [notifications] = useNotificationStatus();
+  const { mutateAsync: unregisterPush } = useMutation(
+    trpc.notifications.unregisterPushToken.mutationOptions(),
   );
   const { mutateAsync: logOutDevice } = useMutation(
     trpc.settings.account.logOutDevice.mutationOptions(),
@@ -96,6 +104,43 @@ export default function AccountScreen() {
               () => (device ? logOutDevice({ id: device.id }) : logOutOthers()),
             );
           },
+        },
+      ],
+    );
+
+  const logOut = () =>
+    Alert.alert(
+      `Log out of ${brand.name}?`,
+      "Your saved models, cart and orders stay in your account.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Log out",
+          onPress: () =>
+            startTransition(async () => {
+              // The next person on this phone mustn't get this account's
+              // notifications. Nothing to stop when they were never on.
+              if (notifications === "granted")
+                await getPushToken()
+                  .then((token) => unregisterPush({ token }))
+                  .catch(() => {});
+              // Network failures throw rather than return an error.
+              try {
+                const { error } = await authClient.signOut();
+                if (error) {
+                  toast.show({ label: "Couldn't log out. Try again." });
+                  return;
+                }
+                // Leaves nothing account-specific behind for the next person
+                // on this phone. Saved, the cart and the postal code stay in
+                // the account.
+                clearProfile();
+                queryClient.clear();
+                router.back();
+              } catch {
+                toast.show({ label: "Couldn't log out" });
+              }
+            }),
         },
       ],
     );
@@ -168,21 +213,25 @@ export default function AccountScreen() {
               <Avatar.Fallback>{initialsOf(user.name)}</Avatar.Fallback>
             </Avatar>
           }
-          supportingText="Only you see it. Others see your initials."
+          supportingText={
+            <Supporting>Only you see it. Others see your initials.</Supporting>
+          }
           trailing={<RowAction label="Change" busy={isPhotoSaving} />}
           onPress={isPending ? undefined : choosePhoto}
         >
           Photo
         </ListItem>
         <ListItem
-          supportingText={user.name}
+          supportingText={<Supporting>{user.name}</Supporting>}
           trailing={<Detail />}
           onPress={() => router.push("/settings/name")}
         >
           Name
         </ListItem>
         <ListItem
-          supportingText={`${user.email}. Comes from your Google account.`}
+          supportingText={
+            <Supporting>{`${user.email}. Comes from your Google account.`}</Supporting>
+          }
         >
           Email
         </ListItem>
@@ -190,8 +239,8 @@ export default function AccountScreen() {
 
       <FieldGroup.Section title="Logging in">
         <ListItem
-          supportingText={user.email}
-          trailing={<Typography color="muted">Connected</Typography>}
+          supportingText={<Supporting>{user.email}</Supporting>}
+          trailing={<StatusMark>Connected</StatusMark>}
         >
           Google
         </ListItem>
@@ -214,9 +263,11 @@ export default function AccountScreen() {
                   />
                 }
                 supportingText={
-                  device.isCurrent
-                    ? "Active now"
-                    : `Last active around ${formatDay(device.lastActiveAt)}`
+                  <Supporting>
+                    {device.isCurrent
+                      ? "Active now"
+                      : `Last active around ${formatDay(device.lastActiveAt)}`}
+                  </Supporting>
                 }
                 trailing={
                   device.isCurrent ? undefined : <RowAction label="Log out" />
@@ -237,13 +288,15 @@ export default function AccountScreen() {
         <FieldGroup.SectionFooter>
           <Text>
             See one you don't know? Log it out, then change your Google
-            password. The Tinkroo app on another phone shows as that phone's web
-            browser.
+            password.
           </Text>
         </FieldGroup.SectionFooter>
       </FieldGroup.Section>
 
-      <FieldGroup.Section>
+      <FieldGroup.Section title="Leaving">
+        <ListItem onPress={isPending ? undefined : logOut}>
+          <Text textStyle={{ color: link }}>Log out</Text>
+        </ListItem>
         <ListItem onPress={isPending ? undefined : deleteAccount}>
           <Text textStyle={{ color: danger }}>Delete account</Text>
         </ListItem>

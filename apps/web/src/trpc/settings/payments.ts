@@ -18,15 +18,8 @@ export const paymentsRouter = router({
 
   receipts: protectedProcedure.query(() => payments.listReceipts()),
 
-  /** By receipt id or order number. */
-  receipt: protectedProcedure
+  /** Stripe's receipt, by payment id or order number. */
+  receiptLink: protectedProcedure
     .input(id)
-    .query(({ input }) => payments.getReceipt(input.id)),
-
-  company: protectedProcedure.query(() => payments.getReceiptCompany()),
-
-  /** Null takes the company off receipts. */
-  setCompany: protectedProcedure
-    .input(z.object({ name: z.string(), uen: z.string() }).nullable())
-    .mutation(({ input }) => payments.setReceiptCompany(input)),
+    .mutation(({ input }) => payments.receiptLink(input.id)),
 });

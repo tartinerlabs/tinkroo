@@ -1,13 +1,10 @@
 import "server-only";
 import { db } from "@web/db";
-import { makerProfiles } from "@web/db/schema/makers";
 import { orderPayments, orders } from "@web/db/schema/orders";
-import { userSettings } from "@web/db/schema/settings";
-import type { ActionResult, PaymentMethod } from "@web/lib/data/types";
+import type { ActionResult } from "@web/lib/data/types";
 import { ensureStripeCustomer, stripeCustomerId } from "@web/lib/payments";
 import { getStripe } from "@web/lib/stripe";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
-import { COLOURS, MATERIALS } from "../mock-store";
 import { fail, ok } from "../result";
 import { signedInUser } from "../session";
 
@@ -142,24 +139,6 @@ export type ReceiptSummary = {
   refund?: ReceiptRefund;
 };
 
-export type Receipt = ReceiptSummary & {
-  receiptNumber: string;
-  method: PaymentMethod;
-  makerName: string;
-  priceCents: number;
-  serviceFeeCents: number;
-  refundedCents: number;
-  customerName: string;
-  company: ReceiptCompany | null;
-  lines: {
-    id: string;
-    name: string;
-    material: string;
-    colour: string;
-    quantity: number;
-  }[];
-};
-
 const refundOf = (row: {
   refundStatus: (typeof orderPayments.$inferSelect)["refundStatus"];
   refundedAt: Date | null;
@@ -207,23 +186,19 @@ export async function listReceipts(): Promise<ReceiptSummary[]> {
 }
 
 /**
- * One receipt, by its own id or by order number. An order paid more than once
- * (refunded, then paid again) gives the payment that stands, else the newest.
+ * A link to Stripe's receipt, by payment id or order number. Asked for each
+ * time, since Stripe's links stop working after 30 days. An order paid more
+ * than once (refunded, then paid again) gives the payment that stands, else
+ * the newest.
  */
-export async function getReceipt(id: string): Promise<Receipt | null> {
+export async function receiptLink(
+  id: string,
+): Promise<ActionResult<{ url: string }>> {
   const user = await signedInUser();
   const [row] = await db
-    .select({
-      payment: orderPayments,
-      title: orders.title,
-      makerName: makerProfiles.displayName,
-    })
+    .select({ intentId: orderPayments.stripePaymentIntentId })
     .from(orderPayments)
     .innerJoin(orders, eq(orders.id, orderPayments.orderId))
-    .innerJoin(
-      makerProfiles,
-      eq(makerProfiles.userId, orderPayments.makerUserId),
-    )
     .where(
       and(
         eq(orders.customerUserId, user.id),
@@ -238,88 +213,23 @@ export async function getReceipt(id: string): Promise<Receipt | null> {
       desc(orderPayments.paidAt),
     )
     .limit(1);
-  if (!row?.payment.paidAt || !row.payment.receiptNumber) return null;
-  const { payment } = row;
-  const [lines, company] = await Promise.all([
-    db.query.orderLines.findMany({
-      where: { orderId: payment.orderId },
-      orderBy: { position: "asc" },
-    }),
-    getReceiptCompany(),
-  ]);
-  return {
-    id: payment.id,
-    orderId: payment.orderId,
-    title: row.title,
-    paidAt: row.payment.paidAt.toISOString(),
-    totalCents: payment.amountCents,
-    refund: refundOf(payment),
-    receiptNumber: row.payment.receiptNumber,
-    method: payment.method ?? "card",
-    makerName: row.makerName ?? "Maker",
-    priceCents: payment.quoteCents,
-    serviceFeeCents: payment.serviceFeeCents,
-    refundedCents: payment.refundedCents,
-    customerName: user.name,
-    company,
-    lines: lines.map((l) => ({
-      id: l.id,
-      name: l.name,
-      material: MATERIALS.find((m) => m.id === l.material)?.name ?? l.material,
-      colour: COLOURS[l.colourId]?.name ?? l.colourId,
-      quantity: l.quantity,
-    })),
-  };
-}
-
-// ---------- company on receipts ----------
-
-export type ReceiptCompany = { name: string; uen: string };
-
-const COMPANY_NAME_MAX = 100;
-
-/**
- * The three forms of UEN ACRA gives out: businesses (53012345D), local
- * companies (201912345K, starting with the year) and others (T08LL1234A).
- */
-const UEN =
-  /^(\d{8}[A-Z]|(18|19|20)\d{7}[A-Z]|[RST]\d{2}[A-Z][A-Z0-9]\d{4}[A-Z])$/;
-
-export async function getReceiptCompany(): Promise<ReceiptCompany | null> {
-  const user = await signedInUser();
-  const [row] = await db
-    .select({ name: userSettings.companyName, uen: userSettings.companyUen })
-    .from(userSettings)
-    .where(eq(userSettings.userId, user.id));
-  return row?.name && row.uen ? { name: row.name, uen: row.uen } : null;
-}
-
-/** Shows a company on all the customer's receipts, or takes it off with null. */
-export async function setReceiptCompany(
-  company: ReceiptCompany | null,
-): Promise<ActionResult> {
-  const user = await signedInUser();
-  const name = company ? String(company.name).trim() : null;
-  const uen = company
-    ? String(company.uen).replace(/\s/g, "").toUpperCase()
-    : null;
-  if (name === "" || (name && name.length > COMPANY_NAME_MAX))
-    return fail(
-      "invalid_input",
-      `Enter your company's name, up to ${COMPANY_NAME_MAX} letters.`,
+  if (!row?.intentId)
+    return fail("not_found", "We couldn't find that receipt.");
+  try {
+    const { latest_charge: charge } = await getStripe().paymentIntents.retrieve(
+      row.intentId,
+      { expand: ["latest_charge"] },
+      // Someone is waiting for the page, so give up sooner than for payments
+      { timeout: 8000, maxNetworkRetries: 1 },
     );
-  if (uen !== null && !UEN.test(uen))
+    if (typeof charge !== "object" || !charge?.receipt_url)
+      throw new Error(`PaymentIntent ${row.intentId} has no receipt`);
+    return { ok: true, data: { url: charge.receipt_url } };
+  } catch (error) {
+    console.error("[stripe] couldn't open a receipt", error);
     return fail(
-      "invalid_input",
-      "Check your company's UEN. It's 9 or 10 letters and numbers, like 201912345K.",
+      "unavailable",
+      "We couldn't get your receipt from Stripe. Try again in a minute.",
     );
-  const values = { companyName: name, companyUen: uen };
-  await db
-    .insert(userSettings)
-    .values({ userId: user.id, ...values })
-    .onConflictDoUpdate({
-      target: userSettings.userId,
-      set: { ...values, updatedAt: new Date() },
-    });
-  return ok;
+  }
 }

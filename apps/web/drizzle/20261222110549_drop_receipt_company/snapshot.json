@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7843e3a0-5d5e-4f65-9921-0846b1ab4965",
+  "prevIds": [
+    "232d815a-6035-4cf1-a1d4-a6bc613569c8"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_settings",
+        "company_name"
+      ],
+      "writes": [
+        "s|col|public.user_settings.company_name",
+        "n|col|public.user_settings.company_name",
+        "e|col|public.user_settings.company_name"
+      ],
+      "reads": [
+        "n|tbl|public.user_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_settings",
+        "company_uen"
+      ],
+      "writes": [
+        "s|col|public.user_settings.company_uen",
+        "n|col|public.user_settings.company_uen",
+        "e|col|public.user_settings.company_uen"
+      ],
+      "reads": [
+        "n|tbl|public.user_settings",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"user_settings\",\"company_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"user_settings\",\"company_uen\"]"
+    }
+  ]
+}

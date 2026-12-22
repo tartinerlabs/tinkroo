@@ -1,9 +1,4 @@
-import type {
-  Order,
-  OrderStatus,
-  PaymentMethod,
-  ReportReason,
-} from "@web/lib/data/types";
+import type { Order, OrderStatus, ReportReason } from "@web/lib/data/types";
 
 const SG = "Asia/Singapore";
 
@@ -79,12 +74,6 @@ export function formatMinutes(minutes: number) {
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
-
-export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
-  card: "Card",
-  apple_pay: "Apple Pay",
-  google_pay: "Google Pay",
-};
 
 export const REPORT_LABEL: Record<ReportReason, string> = {
   wrong_print: "Print doesn't match what I ordered",

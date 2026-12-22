@@ -500,12 +500,13 @@ function PaymentCard({ order }: { order: Order }) {
         </Card.Description>
       </Card.Header>
       <Card.Footer className="flex-col gap-2">
-        <Link
-          href={`/dashboard/settings/payments/receipts/${order.id}`}
+        {/* A plain link: it leaves Tinkroo for Stripe's receipt */}
+        <a
+          href={`/api/receipts/${order.id}`}
           className={buttonVariants({ variant: "tertiary", fullWidth: true })}
         >
           View receipt
-        </Link>
+        </a>
         {order.report ? null : <ReportButton orderId={order.id} />}
       </Card.Footer>
     </Card>

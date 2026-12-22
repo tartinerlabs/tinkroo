@@ -375,8 +375,6 @@ export async function exportMyData() {
         ? colour(choices.usualColourId)
         : null,
       askOtherMakers: choices?.askOtherMakers ?? false,
-      companyName: choices?.companyName ?? null,
-      companyUen: choices?.companyUen ?? null,
       blockedPeople: blocked.map(({ name, blockedAt }) => ({
         name,
         blockedAt,

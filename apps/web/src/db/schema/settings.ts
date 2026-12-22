@@ -33,9 +33,6 @@ export const userSettings = snakeCase.table("user_settings", {
   usualColourId: text(),
   /** Send an expired request to the next nearest Makers, once. */
   askOtherMakers: boolean().notNull().default(false),
-  /** Printed on receipts when set. */
-  companyName: text(),
-  companyUen: text(),
   /** The Stripe customer that saved cards belong to. Set only by the server. */
   stripeCustomerId: text().unique(),
   createdAt: timestamp().notNull().defaultNow(),

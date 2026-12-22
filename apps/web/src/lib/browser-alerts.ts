@@ -54,7 +54,7 @@ async function subscribeBrowser(): Promise<BrowserAlertsState> {
   if (permission !== "granted")
     return permission === "denied" ? "blocked" : "off";
   await navigator.serviceWorker.register(
-    new URL("./service-worker.js", import.meta.url),
+    new URL("./service-worker.ts", import.meta.url),
     { scope: "/" },
   );
   const registration = await navigator.serviceWorker.ready;

@@ -1,4 +1,7 @@
+/// <reference lib="webworker" />
 // Shows alerts, and opens the order, job or chat when one is clicked.
+
+declare const self: ServiceWorkerGlobalScope;
 
 self.addEventListener("push", (event) => {
   const data = event.data?.json() ?? {};
@@ -18,7 +21,7 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 /** Uses a Tinkroo tab that is already open, or opens one. */
-async function show(path) {
+async function show(path: string) {
   const url = new URL(path, self.location.origin).href;
   // Only tabs this worker controls: it can't move the others to another page
   const tabs = await self.clients.matchAll({ type: "window" });
@@ -31,3 +34,5 @@ async function show(path) {
   await tab.focus();
   if (tab.url !== url) await tab.navigate(url);
 }
+
+export {};

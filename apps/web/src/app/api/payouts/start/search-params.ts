@@ -6,8 +6,8 @@ import {
 
 export const payoutsStartSearchParams = {
   kind: parseAsStringLiteral(["setup", "dashboard"]).withDefault("setup"),
-  /** "profile" to come back to Profile. */
-  from: parseAsStringLiteral(["profile"]),
+  /** Where to come back to, instead of setup. */
+  from: parseAsStringLiteral(["profile", "settings"]),
 };
 
 export const loadPayoutsStartSearchParams = createLoader(

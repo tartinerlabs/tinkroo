@@ -428,7 +428,13 @@ export function AcceptRequestButton({
                   <RadioButtonGroup.Item key={d.isoDate} value={d.isoDate}>
                     <RadioButtonGroup.Indicator />
                     <RadioButtonGroup.ItemContent>
-                      <Label>{d.suggested ? "Suggested" : d.label}</Label>
+                      <Label>
+                        {d.usual
+                          ? "Your usual"
+                          : d.suggested
+                            ? "Suggested"
+                            : d.label}
+                      </Label>
                       <Description className="font-mono tabular-nums">
                         {formatDay(d.isoDate)}
                       </Description>
@@ -443,7 +449,7 @@ export function AcceptRequestButton({
                         {formatMinutes(request.minutes)}
                       </span>{" "}
                       of printing
-                      {suggested
+                      {suggested && !suggested.usual
                         ? `, so we suggest ${weekday(suggested.isoDate)}`
                         : ""}
                       .

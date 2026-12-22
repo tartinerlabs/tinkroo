@@ -240,8 +240,6 @@ export type OwnerRow = {
   makerSince: string;
   printsDone: number;
   acceptingJobs: boolean;
-  /** New-request emails. Browser notifications are per browser, not stored here. */
-  emailAlerts: boolean;
   stock: { material: MaterialId; spools: number; colourIds: string[] }[];
   /** Unset until the maker saves the prices step. */
   prices?: MakerPrices;

@@ -39,7 +39,7 @@ const sections = [
   {
     title: "Alerts",
     body: [
-      "Makers can get new-request alerts by email and by browser notification, and customers can get order updates as app notifications. You can turn each one off at any time, in Profile on the web or Account in the app.",
+      "You can get alerts about your orders and print jobs on your phone and in your browser. You can turn each one off at any time in Settings.",
     ],
   },
   {

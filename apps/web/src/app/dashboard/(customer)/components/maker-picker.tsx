@@ -491,7 +491,29 @@ function MakerList({
             <Segment.Item id="price">Lowest price</Segment.Item>
           </Segment>
         ) : null}
-        {makers.eligible.length === 0 ? (
+        {makers.onlyBeyondKm ? (
+          <Alert>
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>
+                No Makers within {makers.onlyBeyondKm} km can print this
+              </Alert.Title>
+              <Alert.Description>
+                There are Makers further away who can. To see them, change how
+                far you’ll travel.
+              </Alert.Description>
+              {mode.kind === "order" ? (
+                <div className="mt-2">{mode.putBack}</div>
+              ) : null}
+            </Alert.Content>
+            <Link
+              href="/dashboard/settings/ordering"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              Change distance
+            </Link>
+          </Alert>
+        ) : makers.eligible.length === 0 ? (
           <Alert>
             <Alert.Indicator />
             <Alert.Content>

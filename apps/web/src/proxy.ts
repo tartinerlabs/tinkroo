@@ -21,6 +21,7 @@ export const config = {
   matcher: [
     "/dashboard/orders/:path*",
     "/dashboard/notifications/:path*",
+    "/dashboard/settings/:path*",
     "/dashboard/cart/makers",
     "/maker/:path*",
   ],

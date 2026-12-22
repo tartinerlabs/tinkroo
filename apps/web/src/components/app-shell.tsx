@@ -3,7 +3,7 @@
 import { Avatar, buttonVariants, Chip, Dropdown, Label } from "@heroui/react";
 import { Sidebar, useSidebar } from "@heroui-pro/react";
 import { BrandLogo } from "@web/components/brand-logo";
-import { authClient } from "@web/lib/auth-client";
+import { logOut } from "@web/lib/auth-client";
 import {
   Bookmark,
   ChevronDown,
@@ -15,13 +15,13 @@ import {
   type LucideIcon,
   Package,
   Printer,
+  Settings,
   ShoppingBag,
   ShoppingCart,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
-import posthog from "posthog-js";
 import { type ReactNode, Suspense, use, useEffect, useTransition } from "react";
 
 type Side = "customer" | "owner";
@@ -213,8 +213,9 @@ function ModeSwitch({
   );
 }
 
-/** The signed-in person, with logout, or a way to log in. */
+/** The signed-in person, with settings and logout, or a way to log in. */
 function AccountMenu({ user }: { user: Promise<User | null> }) {
+  const router = useRouter();
   const account = use(user);
   const { collapsible, isMobile, isOpen } = useSidebar();
   const compact = collapsible === "icon" && !isMobile && !isOpen;
@@ -260,13 +261,16 @@ function AccountMenu({ user }: { user: Promise<User | null> }) {
           <Dropdown.Menu
             aria-label="Account"
             onAction={async (key) => {
-              if (key !== "logout") return;
-              await authClient.signOut();
-              posthog.reset();
-              // Full page load so no state from the signed-in session stays mounted.
-              window.location.href = "/login";
+              if (key === "settings") router.push("/dashboard/settings");
+              if (key === "logout") await logOut();
             }}
           >
+            <Dropdown.Item id="settings" textValue="Settings">
+              <div className="flex w-full items-center justify-between gap-2">
+                <Label>Settings</Label>
+                <Settings className="size-3.5 text-muted" />
+              </div>
+            </Dropdown.Item>
             <Dropdown.Item id="logout" textValue="Log out" variant="danger">
               <div className="flex w-full items-center justify-between gap-2">
                 <Label>Log out</Label>

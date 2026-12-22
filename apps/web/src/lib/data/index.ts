@@ -54,7 +54,7 @@ import {
   orderReleases,
   orders as orderTable,
 } from "@web/db/schema/orders";
-import { auth } from "@web/lib/auth";
+import { blockedUsers, userSettings } from "@web/db/schema/settings";
 import { formatSgd } from "@web/lib/format";
 import { distanceKm, locatePostalCode, type Point } from "@web/lib/geocode";
 import {
@@ -63,6 +63,7 @@ import {
   latestPaymentIntentId,
   PaymentError,
   preparePayment,
+  type SavedCardsSession,
   syncPayment,
 } from "@web/lib/payments";
 import {
@@ -72,7 +73,7 @@ import {
   payoutsFromRow,
   syncPayouts,
 } from "@web/lib/payouts";
-import { notify } from "@web/lib/push";
+import { notify, type Push } from "@web/lib/push";
 import { measureCartLine } from "@web/workflows/measure-cart-line";
 import {
   and,
@@ -90,7 +91,6 @@ import {
 } from "drizzle-orm";
 import { cacheLife, cacheTag, io } from "next/cache";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { cache } from "react";
 import { start } from "workflow/api";
 import {
@@ -108,8 +108,12 @@ import {
   SERVICE_FEE_CENTS,
   type UserRow,
 } from "./mock-store";
+import { fail, ok } from "./result";
+import { sessionUser, signedInSessionId, signedInUser } from "./session";
+import { hasAskedOthers, matchMaker } from "./settings/matching";
+import { blockBetween } from "./settings/privacy";
+import { requestSettingsRow } from "./settings/requests";
 import type {
-  ActionErrorCode,
   ActionResult,
   ChatState,
   CustomerCartLine,
@@ -189,18 +193,17 @@ type Snapshot = {
 
 const iso = (d: Date | null | undefined) => d?.toISOString();
 
+const emptySnapshot = (me: string): Snapshot => ({
+  me,
+  users: [],
+  owners: [],
+  orders: [],
+  chats: [],
+  orderCounts: {},
+});
+
 /** The account and nothing loaded yet. */
-async function baseSnapshot(): Promise<Snapshot> {
-  const user = await signedInUser();
-  return {
-    me: user.id,
-    users: [],
-    owners: [],
-    orders: [],
-    chats: [],
-    orderCounts: {},
-  };
-}
+const baseSnapshot = async () => emptySnapshot((await signedInUser()).id);
 
 /** Orders this account placed, was asked to print, accepted or released. */
 function loadOrders(me: string, id?: string) {
@@ -480,14 +483,55 @@ async function loadSnapshot(id?: string): Promise<Snapshot> {
  */
 const readSnapshot = cache(loadSnapshot);
 
-/** Requests nobody accepted in 24 h become Expired. Safe to run on every read. */
+/**
+ * Requests nobody accepted in 24 h go to other Makers if the customer chose
+ * that, and otherwise become Expired. Safe to run on every read, and by
+ * several at once. Whoever is looking may not be the customer: everything here
+ * is done for the order's own customer.
+ */
 async function sweepExpired() {
+  const due = await postgres
+    .select({
+      id: orderTable.id,
+      customerId: orderTable.customerUserId,
+      askOthers: userSettings.askOtherMakers,
+      postalCode: customerProfiles.postalCode,
+    })
+    .from(orderTable)
+    .leftJoin(userSettings, eq(userSettings.userId, orderTable.customerUserId))
+    .leftJoin(
+      customerProfiles,
+      eq(customerProfiles.userId, orderTable.customerUserId),
+    )
+    .where(
+      and(
+        eq(orderTable.status, "requested"),
+        lte(orderTable.expiresAt, new Date()),
+      ),
+    );
+  if (due.length === 0) return;
+  await Promise.all(
+    due.map(async ({ id, customerId, askOthers, postalCode }) => {
+      if (!askOthers || !postalCode) return;
+      try {
+        await askOtherMakers(id, customerId, postalCode);
+      } catch (error) {
+        // It expires as usual below
+        console.error("[orders] couldn't ask other Makers", { id }, error);
+      }
+    }),
+  );
   const expired = await postgres.transaction(async (tx) => {
     const expired = await tx
       .update(orderTable)
       .set({ status: "expired", updatedAt: sql`${orderTable.expiresAt}` })
       .where(
         and(
+          inArray(
+            orderTable.id,
+            due.map((o) => o.id),
+          ),
+          // One just sent to other Makers has a new expiry
           eq(orderTable.status, "requested"),
           lte(orderTable.expiresAt, new Date()),
         ),
@@ -522,10 +566,55 @@ async function sweepExpired() {
   });
   for (const e of expired)
     notify([e.customerId], {
+      kind: "requestEnded",
       title: `Request expired · ${e.title}`,
       body: "No one accepted your request within 24 hours. Want to try other Makers?",
       url: `/orders/${e.id}`,
     });
+}
+
+/**
+ * Sends a request nobody accepted to the next nearest Makers who can print
+ * it, once per order. False when it didn't go out.
+ */
+async function askOtherMakers(
+  id: string,
+  customerId: string,
+  postalCode: string,
+) {
+  const area = areaFor(postalCode);
+  const [order] = await loadOrders(customerId, id);
+  if (!area || !order) return false;
+  const row = orderRow(order);
+  if (hasAskedOthers(row.round, row.events)) return false;
+  const s = emptySnapshot(customerId);
+  const lines = await measuredOrderLines(customerId, row.lines);
+  const nearby = await nearbyMakers(
+    s,
+    customerId,
+    lines,
+    alreadyAsked(row),
+    postalCode,
+  );
+  const makerIds = nearby.eligible.slice(0, MAX_MAKERS_FIRST).map((m) => m.id);
+  if (makerIds.length === 0) return false;
+  const sent = await sendRound(
+    s,
+    row,
+    ["requested"],
+    { lines, makerIds, area, nearby },
+    lte(orderTable.expiresAt, new Date()),
+  );
+  // Another read got there first
+  if (!sent) return false;
+  notify([customerId], {
+    kind: "requestEnded",
+    title: `We've asked other Makers · ${row.title}`,
+    body: `No one accepted within 24 hours, so your request went to ${plural(makerIds.length, "more Maker")}.`,
+    url: `/orders/${id}`,
+  });
+  notify(makerIds, newRequestPush(id, row.lines.length, area));
+  return true;
 }
 
 // ---------- shaping rows for each viewer ----------
@@ -922,6 +1011,14 @@ export async function sendOrderMessage(
     return fail("invalid_input", "Write a message or add a photo.");
   const badPhoto = photo && photoError(photo);
   if (badPhoto) return fail("invalid_input", badPhoto);
+  const blocked = await blockBetween(s.me, chat.ownerId);
+  if (blocked)
+    return fail(
+      "read_only",
+      blocked === "mine"
+        ? "You blocked this person. Unblock them to send a message."
+        : "Messages are closed for this order.",
+    );
   const photoKey = photo ? await storeChatPhoto(id, chat.ownerId, photo) : null;
   const at = new Date();
   await postgres.transaction(async (tx) => {
@@ -944,6 +1041,7 @@ export async function sendOrderMessage(
       );
   });
   notify([chat.ownerId], {
+    kind: "customerMessage",
     title: `${userRow(s, s.me).firstName} · ${row.title}`,
     body: text.trim() || "Sent you a photo",
     url: `/jobs/chat/${id}`,
@@ -1290,23 +1388,33 @@ export async function getRequest(id: string): Promise<Request | null> {
   return row ? toRequest(s, row) : null;
 }
 
-/** Three days the owner can pick when accepting, one marked as suggested from the print time. */
+/**
+ * Days the owner can pick when accepting. One is marked as suggested: their
+ * usual time to print if they set one, otherwise from the print time.
+ */
 export async function getReadyOnOptions(id: string): Promise<ReadyOnOption[]> {
   const s = await readSnapshot(id);
   const row = requestRows(s).find((o) => o.id === id);
   const minutes = (row && totals(row.lines).minutes) ?? 0;
-  const suggested = Math.min(3, Math.max(1, Math.ceil(minutes / 600)));
+  const usual = (await requestSettingsRow(s.me))?.usualDays;
+  const suggested = usual ?? Math.min(3, Math.max(1, Math.ceil(minutes / 600)));
   const isoDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Singapore",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   });
-  const labels = ["Tomorrow", "In 2 days", "In 3 days"] as const;
-  return labels.map((label, i) => ({
-    isoDate: isoDate.format(new Date(Date.now() + (i + 1) * DAY_MS)),
+  const days: { days: number; label: ReadyOnOption["label"] }[] = [
+    { days: 1, label: "Tomorrow" },
+    { days: 2, label: "In 2 days" },
+    { days: 3, label: "In 3 days" },
+  ];
+  if (usual === 7) days.push({ days: 7, label: "In 1 week" });
+  return days.map(({ days, label }) => ({
+    isoDate: isoDate.format(new Date(Date.now() + days * DAY_MS)),
     label,
-    suggested: i + 1 === suggested,
+    suggested: days === suggested,
+    usual: days === usual,
   }));
 }
 
@@ -1498,25 +1606,6 @@ const isUuid = (id: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
 /**
- * The account the request is from. The tRPC maker procedures already require
- * one; on the web, a missing or expired session goes to log in.
- */
-/** The logged-in account, or null when logged out. */
-const sessionUser = cache(async () => {
-  const requestHeaders = await headers();
-  // Better Auth reads the clock to check the session: do it at request time
-  await io();
-  const session = await auth.api.getSession({ headers: requestHeaders });
-  return session?.user ?? null;
-});
-
-const signedInUser = cache(async () => {
-  const user = await sessionUser();
-  if (!user) redirect("/login");
-  return user;
-});
-
-/**
  * The signed-in account's name, email and photo, for navigation. Null when
  * logged out: Overview, Saved and the cart open without an account.
  */
@@ -1617,7 +1706,6 @@ function makerRow(
     makerSince: (m?.createdAt ?? new Date()).toISOString().slice(0, 10),
     printsDone,
     acceptingJobs: m?.acceptingJobs ?? false,
-    emailAlerts: m?.emailAlerts ?? true,
     stock:
       m?.stock.map((s) => ({
         material: s.material,
@@ -1840,7 +1928,6 @@ export async function getOwnerProfile(): Promise<OwnerProfile> {
     printer: o.printers[0] ? printerName(o.printers[0]) : "",
     printsDone: o.printsDone,
     acceptingJobs: o.acceptingJobs,
-    emailAlerts: o.emailAlerts,
     postalCode: o.postalCode ?? "",
     savedPostalCode: customer?.postalCode ?? "",
     buildVolumeMm: o.printers[0] ? [...o.printers[0].buildVolumeMm] : [0, 0, 0],
@@ -1980,20 +2067,12 @@ export async function getPickupWindowOptions(): Promise<string[]> {
 
 // ---------- writes (called only from ../actions.ts) ----------
 
-const ok = { ok: true, data: undefined } as const;
-
 /** Highest total a maker can give for one order: S$ 10,000. */
 const MAX_TOTAL_CENTS = 1_000_000;
 /** Longest note a maker can add to their total. */
 const NOTE_MAX = 300;
 /** Highest single rate: S$ 1,000. */
 const MAX_RATE_CENTS = 100_000;
-
-const fail = (code: ActionErrorCode, error: string): ActionResult<never> => ({
-  ok: false,
-  code,
-  error,
-});
 
 type Tx = Parameters<Parameters<typeof postgres.transaction>[0]>[0];
 
@@ -2121,12 +2200,48 @@ function customerReason(lines: LineRow[], owner: OwnerRow) {
   return undefined;
 }
 
+/** Everyone this person blocked, or who blocked them. */
+async function blockedWith(userId: string) {
+  const rows = await postgres
+    .select()
+    .from(blockedUsers)
+    .where(
+      or(
+        eq(blockedUsers.userId, userId),
+        eq(blockedUsers.blockedUserId, userId),
+      ),
+    );
+  return new Set(
+    rows.map((b) => (b.userId === userId ? b.blockedUserId : b.userId)),
+  );
+}
+
+/** How many jobs each of these Makers accepted and hasn't finished. */
+async function countOpenJobs(makerIds: string[]) {
+  if (makerIds.length === 0) return new Map<string | null, number>();
+  const rows = await postgres
+    .select({ id: orderTable.makerUserId, n: count() })
+    .from(orderTable)
+    .where(
+      and(
+        inArray(orderTable.makerUserId, makerIds),
+        inArray(orderTable.status, ["accepted", "printing", "ready"]),
+        // Handed over: only the customer's confirmation is left
+        isNull(orderTable.handedOverAt),
+      ),
+    )
+    .groupBy(orderTable.makerUserId);
+  return new Map(rows.map((r) => [r.id, r.n]));
+}
+
 /**
- * Live Makers (taking requests, not suspended, payouts on), nearest first,
- * never the customer themself.
+ * Live Makers (taking requests, not suspended, payouts on) for this customer,
+ * nearest first, never the customer themself. Makers hidden by their own
+ * settings or by a block are left out without a word.
  */
 async function nearbyMakers(
   s: Snapshot,
+  customerId: string,
   lines: LineRow[],
   exclude: string[],
   postalCode: string,
@@ -2139,7 +2254,7 @@ async function nearbyMakers(
       acceptingJobs: true,
       suspendedAt: { isNull: true },
       payoutsStatus: "active",
-      userId: { ne: s.me },
+      userId: { ne: customerId },
     },
     with: MAKER_WITH,
   });
@@ -2147,21 +2262,38 @@ async function nearbyMakers(
     (m) => m.printers.length > 0 && !exclude.includes(m.userId),
   );
   await withMakers(s, live);
-  const distances = await Promise.all(
-    live.map((m) => makerDistance(m.postalCode, from)),
-  );
-  // A Maker whose pickup can't be placed isn't shown
+  const [distances, [customer], blocked, openJobs] = await Promise.all([
+    Promise.all(live.map((m) => makerDistance(m.postalCode, from))),
+    postgres
+      .select({ travelKm: userSettings.travelKm })
+      .from(userSettings)
+      .where(eq(userSettings.userId, customerId)),
+    blockedWith(customerId),
+    countOpenJobs(live.filter((m) => m.maxJobs !== null).map((m) => m.userId)),
+  ]);
+  const now = new Date();
+  const travelKm = customer?.travelKm ?? null;
+  const { pieces } = totals(lines);
+  let canPrintFurther = false;
   const nearby = live
     .flatMap((m, i) => {
       const km = distances[i];
-      return km === null
-        ? []
-        : [
-            {
-              reason: customerReason(lines, ownerRow(s, m.userId)),
-              maker: maker(s, m.userId, km),
-            },
-          ];
+      // A Maker whose pickup can't be placed isn't shown
+      if (km === null) return [];
+      const reason = customerReason(lines, ownerRow(s, m.userId));
+      const match = matchMaker(m, {
+        now,
+        distanceKm: km,
+        pieces,
+        estimateCents: estimateFor(s, m.userId, lines)?.cents,
+        openJobs: openJobs.get(m.userId) ?? 0,
+        isBlocked: blocked.has(m.userId),
+        travelKm,
+      });
+      if (match === "tooFar" && !reason) canPrintFurther = true;
+      return match === "offered"
+        ? [{ reason, maker: maker(s, m.userId, km) }]
+        : [];
     })
     .sort((a, b) => a.maker.distanceKm - b.maker.distanceKm);
   const eligible = nearby.filter((n) => !n.reason).map((n) => n.maker);
@@ -2184,6 +2316,10 @@ async function nearbyMakers(
     ),
     estimateState,
     estimates: estimateState === "ready" ? estimates : undefined,
+    onlyBeyondKm:
+      eligible.length === 0 && canPrintFurther
+        ? (travelKm ?? undefined)
+        : undefined,
   };
 }
 
@@ -2329,6 +2465,7 @@ export async function listNearbyMakers(
     return row
       ? nearbyMakers(
           s,
+          s.me,
           await measuredOrderLines(s.me, row.lines),
           alreadyAsked(row),
           input.postalCode,
@@ -2337,10 +2474,18 @@ export async function listNearbyMakers(
   }
   const s = await baseSnapshot();
   const measured = await measuredLines(s.me, input.lines.map(toLineRow));
-  return nearbyMakers(s, measured.lines, [], input.postalCode, measured.state);
+  return nearbyMakers(
+    s,
+    s.me,
+    measured.lines,
+    [],
+    input.postalCode,
+    measured.state,
+  );
 }
 
-const newRequestPush = (id: string, models: number, area: string) => ({
+const newRequestPush = (id: string, models: number, area: string): Push => ({
+  kind: "newRequest",
   title: `New print request in ${area}`,
   body: `Someone needs ${plural(models, "model")} printed. Reply within 24 hours.`,
   url: `/jobs/request/${id}`,
@@ -2385,6 +2530,7 @@ export async function sendRequest(input: {
   const lines = measured.lines;
   const { eligible, estimateState } = await nearbyMakers(
     s,
+    s.me,
     lines,
     [],
     postalCode,
@@ -2393,7 +2539,7 @@ export async function sendRequest(input: {
   if (ownerIds.some((id) => !eligible.some((m) => m.id === id)))
     return fail(
       "invalid_input",
-      "One of those Makers can't print this order. Choose again.",
+      "One of those Makers can't take this order. Choose again.",
     );
   const kmTo = (id: string) =>
     eligible.find((m) => m.id === id)?.distanceKm ?? 0;
@@ -2466,6 +2612,75 @@ export async function sendRequest(input: {
   return { ok: true, data: { id } };
 }
 
+/**
+ * Starts the order's next round with these Makers. False if someone changed
+ * the order first: only one caller can start each round.
+ */
+async function sendRound(
+  s: Snapshot,
+  row: OrderRow,
+  from: OrderStatus[],
+  round: {
+    lines: LineRow[];
+    makerIds: string[];
+    area: string;
+    nearby: NearbyMakers;
+  },
+  also?: SQL,
+) {
+  const { lines, makerIds, area, nearby } = round;
+  const at = new Date();
+  const next = row.round + 1;
+  return postgres.transaction(async (tx) => {
+    const moved = await setStatus(
+      tx,
+      row.id,
+      from,
+      "requested",
+      at,
+      {
+        round: next,
+        sentAt: at,
+        expiresAt: new Date(at.getTime() + DAY_MS),
+        pickupArea: area,
+      },
+      and(eq(orderTable.round, row.round), also),
+    );
+    if (!moved) return false;
+    await tx
+      .update(orderCandidates)
+      .set({ state: "expired" })
+      .where(
+        and(
+          eq(orderCandidates.orderId, row.id),
+          eq(orderCandidates.round, row.round),
+          eq(orderCandidates.state, "waiting"),
+        ),
+      );
+    for (const [i, line] of lines.entries())
+      if (line.id && isMeasured(line) && !isMeasured(row.lines[i]))
+        await tx
+          .update(orderLines)
+          .set({ gramsEach: line.gramsEach, minutesEach: line.minutesEach })
+          .where(eq(orderLines.id, line.id));
+    await tx.insert(orderCandidates).values(
+      makerIds.map((makerUserId) => ({
+        orderId: row.id,
+        round: next,
+        makerUserId,
+        state: "waiting" as const,
+        distanceKm:
+          nearby.eligible.find((m) => m.id === makerUserId)?.distanceKm ?? 0,
+        estimate:
+          nearby.estimateState === "ready"
+            ? (estimateFor(s, makerUserId, lines) ?? null)
+            : null,
+      })),
+    );
+    return true;
+  });
+}
+
 /** Sends an expired or released order to up to 5 new owners. */
 export async function chooseMakersAgain(
   id: string,
@@ -2484,55 +2699,17 @@ export async function chooseMakersAgain(
   const area = areaFor(code);
   if (!area) return fail("invalid_input", "Enter your 6-digit postal code.");
   const lines = await measuredOrderLines(s.me, row.lines);
-  const { eligible, estimateState } = await nearbyMakers(
-    s,
-    lines,
-    alreadyAsked(row),
-    code,
-  );
-  if (chosen.some((ownerId) => !eligible.some((m) => m.id === ownerId)))
+  const nearby = await nearbyMakers(s, s.me, lines, alreadyAsked(row), code);
+  if (chosen.some((ownerId) => !nearby.eligible.some((m) => m.id === ownerId)))
     return fail(
       "invalid_input",
-      "One of those Makers can't print this order. Choose again.",
+      "One of those Makers can't take this order. Choose again.",
     );
-  const at = new Date();
-  const round = row.round + 1;
-  const sent = await postgres.transaction(async (tx) => {
-    const moved = await setStatus(
-      tx,
-      id,
-      ["expired", "released"],
-      "requested",
-      at,
-      {
-        round,
-        sentAt: at,
-        expiresAt: new Date(at.getTime() + DAY_MS),
-        pickupArea: area,
-      },
-      eq(orderTable.round, row.round),
-    );
-    if (!moved) return false;
-    for (const [i, line] of lines.entries())
-      if (line.id && isMeasured(line) && !isMeasured(row.lines[i]))
-        await tx
-          .update(orderLines)
-          .set({ gramsEach: line.gramsEach, minutesEach: line.minutesEach })
-          .where(eq(orderLines.id, line.id));
-    await tx.insert(orderCandidates).values(
-      chosen.map((makerUserId) => ({
-        orderId: id,
-        round,
-        makerUserId,
-        state: "waiting" as const,
-        distanceKm: eligible.find((m) => m.id === makerUserId)?.distanceKm ?? 0,
-        estimate:
-          estimateState === "ready"
-            ? (estimateFor(s, makerUserId, lines) ?? null)
-            : null,
-      })),
-    );
-    return true;
+  const sent = await sendRound(s, row, ["expired", "released"], {
+    lines,
+    makerIds: chosen,
+    area,
+    nearby,
   });
   if (sent) notify(chosen, newRequestPush(id, row.lines.length, area));
   return sent
@@ -2587,6 +2764,7 @@ export async function cancelOrder(id: string): Promise<ActionResult> {
   if (!cancelled)
     return fail("invalid_state", "This order can't be cancelled now.");
   notify([row.ownerId], {
+    kind: "customerCancelled",
     title: `${userRow(s, row.customerId).firstName} cancelled the order · ${row.title}`,
     body: "You can stop the print if it’s already running.",
     url: `/jobs/${id}`,
@@ -2681,9 +2859,13 @@ export async function rateOrder(
  * as a Stripe destination charge. The browser or app shows Stripe's payment
  * form with the client secret; only Stripe's copy marks it paid.
  */
-export async function startPayment(
-  id: string,
-): Promise<ActionResult<{ clientSecret: string; publishableKey: string }>> {
+export async function startPayment(id: string): Promise<
+  ActionResult<{
+    clientSecret: string;
+    publishableKey: string;
+    savedCards?: SavedCardsSession;
+  }>
+> {
   const s = await loadSnapshot(id);
   const row = myOrderRow(s, id);
   if (!row) return fail("not_found", "Order not found.");
@@ -2713,6 +2895,7 @@ export async function startPayment(
   try {
     const started = await preparePayment({
       orderId: id,
+      customerUserId: s.me,
       makerUserId: current.makerUserId,
       acceptedAt: current.acceptedAt,
       quoteCents: current.quoteTotalCents,
@@ -2730,6 +2913,7 @@ export async function startPayment(
       data: {
         clientSecret: started.clientSecret,
         publishableKey: started.publishableKey,
+        savedCards: started.savedCards,
       },
     };
   } catch (error) {
@@ -2909,12 +3093,20 @@ export async function markNotificationsRead(): Promise<ActionResult> {
 }
 
 /** This phone gets push notifications for the signed-in account. */
-export async function registerPushToken(token: string): Promise<ActionResult> {
+export async function registerPushToken(
+  token: string,
+  hasQuietChannel = false,
+): Promise<ActionResult> {
   const user = await signedInUser();
+  const values = {
+    userId: user.id,
+    sessionId: await signedInSessionId(),
+    hasQuietChannel,
+  };
   await postgres
     .insert(pushTokens)
-    .values({ token, userId: user.id })
-    .onConflictDoUpdate({ target: pushTokens.token, set: { userId: user.id } });
+    .values({ token, ...values })
+    .onConflictDoUpdate({ target: pushTokens.token, set: values });
   return ok;
 }
 
@@ -3499,6 +3691,12 @@ export async function acceptRequest(
     );
   const reason = cantPrint(row, ownerRow(s, s.me));
   if (reason) return fail("no_stock", `${reason}.`);
+  const [blocked, settings] = await Promise.all([
+    blockedWith(s.me),
+    requestSettingsRow(s.me),
+  ]);
+  if (blocked.has(row.customerId))
+    return fail("invalid_state", "This request is no longer open.");
 
   const at = new Date();
   const t = totals(row.lines);
@@ -3555,10 +3753,20 @@ export async function acceptRequest(
       text: `Order ${id} accepted · ${plural(t.models, "model")}, ${plural(t.pieces, "piece")} · ${dayLabel(at)}`,
       createdAt: at,
     });
+    if (settings?.firstMessage)
+      await tx.insert(orderChatMessages).values({
+        orderId: id,
+        makerUserId: s.me,
+        authorUserId: s.me,
+        text: settings.firstMessage,
+        // After Tinkroo's message above: the chat is in time order
+        createdAt: new Date(at.getTime() + 1),
+      });
     return true;
   });
   if (won) {
     notify([row.customerId], {
+      kind: "accepted",
       title: `${maker(s, s.me, 0).displayName} accepted your order · ${row.title}`,
       body: `Your total is ${formatSgd(quote.totalCents)}. Printing can start once you’ve paid.`,
       url: `/orders/${id}`,
@@ -3787,6 +3995,7 @@ export async function markReady(
   if (!ready)
     return fail("invalid_state", "Start printing before marking it ready.");
   notify([row.customerId], {
+    kind: "ready",
     title: `Ready for pickup · ${row.title}`,
     body: `${ownerSummary(s, s.me).area} · ${pickupWindow}`,
     url: `/orders/${id}`,
@@ -3951,6 +4160,7 @@ export async function releaseJob(
   if (result.ok) {
     await settlePayments(id);
     notify([row.customerId], {
+      kind: "requestEnded",
       title: `${maker(s, s.me, 0).displayName} can’t complete your order · ${row.title}`,
       body: "You can now choose another Maker.",
       url: `/orders/${id}`,
@@ -3975,6 +4185,14 @@ export async function sendChatMessage(
     return fail("invalid_input", "Write a message or add a photo.");
   const badPhoto = photo && photoError(photo);
   if (badPhoto) return fail("invalid_input", badPhoto);
+  const blocked = await blockBetween(s.me, row.customerId);
+  if (blocked)
+    return fail(
+      "read_only",
+      blocked === "mine"
+        ? "You blocked this person. Unblock them to send a message."
+        : "Messages are closed for this order.",
+    );
   const photoKey = photo ? await storeChatPhoto(id, s.me, photo) : null;
   const at = new Date();
   await postgres.transaction(async (tx) => {
@@ -3992,6 +4210,7 @@ export async function sendChatMessage(
       .where(and(eq(orderChats.orderId, id), eq(orderChats.makerUserId, s.me)));
   });
   notify([row.customerId], {
+    kind: "makerMessage",
     title: `${maker(s, s.me, 0).displayName} · ${row.title}`,
     body: text.trim() || "Sent you a photo",
     url: `/orders/chat/${id}`,
@@ -4049,11 +4268,11 @@ export function appReturnUrl(url: string | null | undefined) {
  * A link to Stripe's hosted pages: `setup` to set up payouts or give Stripe
  * details it needs, `dashboard` to see payouts and bank details. From the
  * app, pass the app address to come back to; on the web, the Maker comes
- * back to setup (or Profile).
+ * back to setup (or Profile, or Settings).
  */
 export async function payoutsLink(
   kind: "setup" | "dashboard",
-  options: { app?: string; from?: "profile" } = {},
+  options: { app?: string; from?: "profile" | "settings" } = {},
 ): Promise<ActionResult<{ url: string }>> {
   const user = await signedInUser();
   const origin = await siteOrigin();
@@ -4107,16 +4326,6 @@ export async function refreshPayouts(): Promise<ActionResult> {
   } catch (error) {
     console.error("[payouts] couldn't refresh status", error);
   }
-  return ok;
-}
-
-export async function setEmailAlerts(on: boolean): Promise<ActionResult> {
-  const user = await signedInUser();
-  await ensureMaker(user.id);
-  await postgres
-    .update(makerProfiles)
-    .set({ emailAlerts: on })
-    .where(eq(makerProfiles.userId, user.id));
   return ok;
 }
 

@@ -6,7 +6,7 @@ type Props = Pick<OwnerProfile, "printers" | "printsDone">;
 
 export function PrinterCard({ printers, printsDone }: Props) {
   return (
-    <Card>
+    <Card id="printers" className="scroll-mt-6">
       <Card.Header>
         <Card.Title>Printers</Card.Title>
         <Card.Description>

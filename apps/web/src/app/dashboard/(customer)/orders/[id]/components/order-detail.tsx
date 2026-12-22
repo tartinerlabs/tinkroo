@@ -30,7 +30,6 @@ import {
   PayButton,
   PrintAgainButton,
   RateButton,
-  ReceiptButton,
   ReportButton,
 } from "./order-actions";
 import { OrderBreadcrumbs } from "./order-breadcrumbs";
@@ -501,7 +500,12 @@ function PaymentCard({ order }: { order: Order }) {
         </Card.Description>
       </Card.Header>
       <Card.Footer className="flex-col gap-2">
-        <ReceiptButton order={order} />
+        <Link
+          href={`/dashboard/settings/payments/receipts/${order.id}`}
+          className={buttonVariants({ variant: "tertiary", fullWidth: true })}
+        >
+          View receipt
+        </Link>
         {order.report ? null : <ReportButton orderId={order.id} />}
       </Card.Footer>
     </Card>

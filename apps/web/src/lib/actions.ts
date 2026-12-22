@@ -309,10 +309,6 @@ export async function setAcceptingJobsAction(on: boolean, next?: string) {
   return result;
 }
 
-export async function setEmailAlertsAction(on: boolean) {
-  return done(data.setEmailAlerts(on));
-}
-
 /** Onboarding steps go to `next` once saved. */
 export async function saveMakerProfileAction(
   input: MakerProfileInput,

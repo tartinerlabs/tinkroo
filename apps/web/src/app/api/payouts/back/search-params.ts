@@ -8,8 +8,8 @@ import {
 export const payoutsBackSearchParams = {
   /** An app address to go back into. */
   to: parseAsString,
-  /** "profile" to go back to Profile. */
-  from: parseAsStringLiteral(["profile"]),
+  /** Where to go back to, instead of setup. */
+  from: parseAsStringLiteral(["profile", "settings"]),
 };
 
 export const loadPayoutsBackSearchParams = createLoader(

@@ -65,7 +65,7 @@ export function PickupCard({
     failedField === "area" && !autosave.isPending ? autosave.error : null;
 
   return (
-    <Card>
+    <Card id="pickup" className="scroll-mt-6">
       <Card.Header className="flex-row items-start justify-between gap-4">
         <Card.Title>Pickup location</Card.Title>
         <SaveStatus isPending={autosave.isPending} saved={autosave.saved} />

@@ -88,7 +88,7 @@ export function StockCard({ materials, stock, palette }: Props) {
   }
 
   return (
-    <Card>
+    <Card id="filament" className="scroll-mt-6">
       <Card.Header className="flex-row flex-wrap items-start justify-between gap-x-4">
         <div className="flex flex-col gap-1">
           <Card.Title>Filament in stock</Card.Title>

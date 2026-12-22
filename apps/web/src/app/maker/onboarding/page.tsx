@@ -1,4 +1,6 @@
 import { buttonVariants, Card, ProgressBar, Skeleton } from "@heroui/react";
+import { BrowserAlerts } from "@web/components/settings/browser-alerts";
+import { SettingsGroup } from "@web/components/settings/settings-group";
 import {
   getOnboarding,
   getOrderOptions,
@@ -12,6 +14,7 @@ import type {
   OwnerProfile,
 } from "@web/lib/data/types";
 import { formatSgd } from "@web/lib/format";
+import { canPushToWeb } from "@web/lib/push";
 import { Check, Clock, MapPin, Package } from "lucide-react";
 import type { Metadata, Route } from "next";
 import NextLink from "next/link";
@@ -214,15 +217,22 @@ async function Onboarding({ searchParams }: Props) {
     </ProgressBar>
   );
   const goLive = (
-    <GoLiveCard
-      canGoLive={state.canGoLive}
-      acceptingJobs={state.acceptingJobs}
-      area={profile.area}
-      // How they'll hear about requests, once they're about to go live
-      emailAlerts={
-        state.canGoLive || active === "prices" ? profile.emailAlerts : null
-      }
-    />
+    <div className="flex flex-col gap-8">
+      <GoLiveCard
+        canGoLive={state.canGoLive}
+        acceptingJobs={state.acceptingJobs}
+        area={profile.area}
+      />
+      {/* How they'll hear about requests, once they're about to go live */}
+      {canPushToWeb() && (state.canGoLive || active === "prices") ? (
+        <SettingsGroup
+          title="See new requests sooner"
+          note="Each request expires after 24 hours. Change your alerts any time in Settings."
+        >
+          <BrowserAlerts />
+        </SettingsGroup>
+      ) : null}
+    </div>
   );
 
   if (!active)

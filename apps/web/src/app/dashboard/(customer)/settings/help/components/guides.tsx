@@ -33,7 +33,7 @@ export function Guides() {
       {GUIDES.map((guide) => (
         <Accordion.Item key={guide.id} id={guide.id}>
           <Accordion.Heading>
-            <Accordion.Trigger>
+            <Accordion.Trigger className="text-base">
               {guide.title}
               <Accordion.Indicator />
             </Accordion.Trigger>

@@ -39,9 +39,9 @@ export function AcceptRows({ settings }: { settings: RequestSettings }) {
               );
             }}
           >
-            <Label>First message to the customer</Label>
+            <Label className="text-base">First message to the customer</Label>
             <TextArea rows={3} maxLength={FIRST_MESSAGE_MAX} />
-            <Description>
+            <Description className="text-sm">
               Sent to the chat for you. Leave it empty to send nothing.
             </Description>
           </TextField>

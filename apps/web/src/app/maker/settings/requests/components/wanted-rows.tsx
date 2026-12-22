@@ -23,7 +23,6 @@ export function WantedRows({ settings }: { settings: RequestSettings }) {
       <Separator />
       <ChoiceRow
         title="Smallest order"
-        description="Worked out from your prices."
         none="Any amount"
         value={settings.requestMinCents}
         choices={SMALLEST_ORDER_CENTS.map((cents) => ({

@@ -10,10 +10,10 @@ import type { PayoutSchedule } from "@web/lib/payouts";
 import { useOptimistic } from "react";
 import { changePayoutScheduleAction } from "../actions";
 
-const SCHEDULES: { id: PayoutSchedule; label: string; when: string }[] = [
-  { id: "daily", label: "Every day", when: "As soon as each payment is ready" },
-  { id: "weekly", label: "Every week", when: "On Fridays" },
-  { id: "monthly", label: "Every month", when: "On the 1st" },
+const SCHEDULES: { id: PayoutSchedule; label: string }[] = [
+  { id: "daily", label: "Every day" },
+  { id: "weekly", label: "Every week" },
+  { id: "monthly", label: "Every month" },
 ];
 
 /** How often Stripe pays the Maker's bank, saved at once. */
@@ -24,19 +24,15 @@ export function ScheduleRow({ schedule }: { schedule: PayoutSchedule | null }) {
 
   return (
     <>
-      <ItemCard>
+      <ItemCard className="max-sm:flex-col max-sm:items-start">
         <ItemCard.Content>
           <ItemCard.Title>Pay me</ItemCard.Title>
-          <ItemCard.Description className="whitespace-normal">
-            {SCHEDULES.find((s) => s.id === value)?.when ??
-              "Choose how often your bank is paid"}
-          </ItemCard.Description>
         </ItemCard.Content>
-        <ItemCard.Action>
+        <ItemCard.Action className="max-sm:ms-0 max-sm:ps-0">
           <Select
             aria-label="Pay me"
             variant="secondary"
-            className="w-40"
+            className="w-46"
             placeholder="Choose"
             value={value}
             onChange={(key) => {

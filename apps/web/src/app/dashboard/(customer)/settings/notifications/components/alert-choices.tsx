@@ -63,10 +63,10 @@ export function AlertChoices({
     <>
       <div
         aria-hidden="true"
-        className="flex justify-end gap-2 px-4 pt-2 text-muted text-sm"
+        className="flex justify-end px-4 pt-2 text-muted text-sm"
       >
         {channels.map((channel) => (
-          <span key={channel} className="w-11 text-center">
+          <span key={channel} className="w-14 text-center">
             {CHANNEL[channel]}
           </span>
         ))}
@@ -85,7 +85,7 @@ export function AlertChoices({
                 </ItemCard.Description>
               ) : null}
             </ItemCard.Content>
-            <ItemCard.Action className="flex gap-2">
+            <ItemCard.Action className="-me-2 flex">
               {channels.map((channel) => (
                 <Checkbox
                   key={channel}
@@ -99,8 +99,8 @@ export function AlertChoices({
                     })
                   }
                 >
-                  <Checkbox.Content className="size-11 justify-center">
-                    <Checkbox.Control>
+                  <Checkbox.Content className="h-11 w-14 justify-center">
+                    <Checkbox.Control className="size-5 rounded-xs before:rounded-xs">
                       <Checkbox.Indicator />
                     </Checkbox.Control>
                   </Checkbox.Content>
@@ -116,12 +116,7 @@ export function AlertChoices({
   return (
     <>
       <SaveError error={error} />
-      <SettingsGroup
-        title="Your orders"
-        note="Order updates always show under the bell too."
-      >
-        {rows(ORDER_ALERTS)}
-      </SettingsGroup>
+      <SettingsGroup title="Your orders">{rows(ORDER_ALERTS)}</SettingsGroup>
       {isMaker ? (
         <SettingsGroup title="Your print jobs">
           {rows(JOB_ALERTS)}

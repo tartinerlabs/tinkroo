@@ -40,15 +40,16 @@ export function QuietHours({ value: saved }: { value: Value }) {
         <ItemCard>
           <ItemCard.Content>
             <ItemCard.Title className="whitespace-normal">
-              No sounds at set times
+              No sounds overnight
             </ItemCard.Title>
             <ItemCard.Description className="whitespace-normal">
-              Alerts still arrive, silently. Singapore time.
+              Alerts still arrive, silently.
             </ItemCard.Description>
           </ItemCard.Content>
           <ItemCard.Action>
             <Switch
-              aria-label="No sounds at set times"
+              size="lg"
+              aria-label="No sounds overnight"
               isSelected={value.on}
               onChange={(on) => change({ ...value, on })}
             >
@@ -64,15 +65,15 @@ export function QuietHours({ value: saved }: { value: Value }) {
           ? ENDS.map(({ key, other, label }) => (
               <Fragment key={key}>
                 <Separator />
-                <ItemCard>
+                <ItemCard className="max-sm:flex-col max-sm:items-start">
                   <ItemCard.Content>
                     <ItemCard.Title>{label}</ItemCard.Title>
                   </ItemCard.Content>
-                  <ItemCard.Action>
+                  <ItemCard.Action className="max-sm:ms-0 max-sm:ps-0">
                     <Select
                       aria-label={`Quiet hours ${label.toLowerCase()}`}
                       variant="secondary"
-                      className="w-44"
+                      className="w-46"
                       value={value[key]}
                       disabledKeys={[value[other]]}
                       onChange={(hour) => {

@@ -33,7 +33,7 @@ export function ChoiceRow<T extends string | number>({
 
   return (
     <>
-      <ItemCard>
+      <ItemCard className="max-sm:flex-col max-sm:items-start">
         <ItemCard.Content>
           <ItemCard.Title className="whitespace-normal">{title}</ItemCard.Title>
           {description ? (
@@ -42,10 +42,10 @@ export function ChoiceRow<T extends string | number>({
             </ItemCard.Description>
           ) : null}
         </ItemCard.Content>
-        <ItemCard.Action>
+        <ItemCard.Action className="max-sm:ms-0 max-sm:ps-0">
           <Select
             aria-label={title}
-            className="w-44"
+            className="w-46"
             value={String(current)}
             onChange={(key) => {
               const next = options.find((o) => String(o.value) === key);

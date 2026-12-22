@@ -1,6 +1,6 @@
 "use client";
 
-import { Label, Radio, RadioGroup } from "@heroui/react";
+import { Radio, RadioGroup } from "@heroui/react";
 import { ItemCard } from "@heroui-pro/react";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
@@ -24,17 +24,18 @@ export function DisplayChoice() {
   );
 
   return (
-    <ItemCard>
+    <ItemCard className="py-2!">
       <RadioGroup
+        aria-label="Light or dark"
+        className="*:data-[slot=radio]:mt-0!"
         variant="secondary"
         value={isHydrated ? (theme ?? "system") : null}
         onChange={setTheme}
       >
-        <Label>How Tinkroo looks</Label>
         {CHOICES.map(({ value, label }) => (
           <Radio key={value} value={value}>
-            <Radio.Content>
-              <Radio.Control>
+            <Radio.Content className="min-h-12 gap-4 text-base">
+              <Radio.Control className="size-5">
                 <Radio.Indicator />
               </Radio.Control>
               {label}

@@ -102,7 +102,7 @@ function Nav({
       )}
     >
       {isHome ? (
-        <h1 className="font-semibold text-2xl lg:hidden">Settings</h1>
+        <h1 className="font-bold text-2xl lg:hidden">Settings</h1>
       ) : null}
       {GROUPS.filter((group) => isMaker || !group.makerOnly).map((group) => (
         <div
@@ -114,7 +114,8 @@ function Nav({
           ) : null}
           {group.items.map(({ href, label, icon: Icon }) => {
             // Wide screens show Account at the settings address itself
-            const isCurrent = pathname === href;
+            const isCurrent =
+              pathname === href || pathname?.startsWith(`${href}/`);
             const isDefault = isHome && href === `${HOME}/account`;
             return (
               <Link
@@ -123,11 +124,14 @@ function Nav({
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center gap-2 rounded-xl px-4 font-medium text-sm hover:bg-default",
-                  isCurrent && "bg-default",
-                  isDefault && "lg:bg-default",
+                  isCurrent && "bg-default font-semibold",
+                  isDefault && "lg:bg-default lg:font-semibold",
                 )}
               >
-                <Icon aria-hidden="true" className="size-4 text-muted" />
+                <Icon
+                  aria-hidden="true"
+                  className={cn("size-4.5", !isCurrent && "text-muted")}
+                />
                 <span className="flex-1">{label}</span>
                 <ChevronRight
                   aria-hidden="true"

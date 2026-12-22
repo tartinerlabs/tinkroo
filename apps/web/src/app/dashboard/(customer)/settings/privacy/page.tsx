@@ -33,8 +33,7 @@ export default function PrivacySettingsPage() {
           <ItemCard.Content>
             <ItemCard.Title>Download your data</ItemCard.Title>
             <ItemCard.Description className="whitespace-normal">
-              Your orders, chats, saved models, payments and settings in one
-              file. Photos and model files aren’t included.
+              Orders, chats, saved models and payments, in one file.
             </ItemCard.Description>
           </ItemCard.Content>
           <ItemCard.Action>
@@ -60,8 +59,8 @@ async function WhatOthersSee() {
         <ItemCard.Content>
           <ItemCard.Title>Makers see</ItemCard.Title>
           <ItemCard.Description className="whitespace-normal">
-            Your area{area ? ` (${area})` : ""} and how far away you are. Once
-            they accept, your name ({name}). Never your email or postal code.
+            {[area, "how far away you are"].filter(Boolean).join(" and ")}. Once
+            they accept, {name}. Never your email or postal code.
           </ItemCard.Description>
         </ItemCard.Content>
       </ItemCard>
@@ -72,10 +71,8 @@ async function WhatOthersSee() {
             <ItemCard.Content>
               <ItemCard.Title>Customers see</ItemCard.Title>
               <ItemCard.Description className="whitespace-normal">
-                Your names ({maker.displayName} and {name}), area
-                {maker.area ? ` (${maker.area})` : ""}, experience, hours,
-                printers and colours. Your pickup postal code only after you
-                accept their order.
+                {maker.displayName}, {name}, your area, experience, hours,
+                printers and colours. Your postal code only after you accept.
               </ItemCard.Description>
             </ItemCard.Content>
           </ItemCard>

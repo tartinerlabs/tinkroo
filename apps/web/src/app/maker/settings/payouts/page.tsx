@@ -1,10 +1,11 @@
-import { Alert, Chip, Separator } from "@heroui/react";
+import { Alert, buttonVariants, Separator } from "@heroui/react";
 import { serializePayoutsStart } from "@web/app/api/payouts/start/search-params";
 import { serializeOnboarding } from "@web/app/maker/onboarding/search-params";
 import { LinkRow } from "@web/components/settings/link-row";
 import { MoreRows } from "@web/components/settings/more-rows";
 import { SettingsGroup } from "@web/components/settings/settings-group";
 import { SettingsPage } from "@web/components/settings/settings-page";
+import { StatusMark } from "@web/components/settings/status-mark";
 import { RowSkeleton, TextRow } from "@web/components/settings/text-row";
 import {
   getPayoutAccount,
@@ -14,8 +15,9 @@ import {
 import { singaporeMonth } from "@web/lib/data/settings/statements";
 import { formatDay, formatMonth, formatSgd } from "@web/lib/format";
 import type { PayoutAccount } from "@web/lib/payouts";
-import { FileText, Landmark } from "lucide-react";
+import { Download, Landmark } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ScheduleRow } from "./components/schedule-row";
 import { loadPayoutsSettingsSearchParams } from "./search-params";
@@ -37,15 +39,12 @@ export default function PayoutsSettingsPage({
           <GettingPaid />
         </Suspense>
       </SettingsGroup>
-      <SettingsGroup
-        title="Statements"
-        note="What you earned after Tinkroo's fee, by the day customers paid."
-      >
+      <SettingsGroup title="Statements">
         <Suspense fallback={<RowSkeleton />}>
           <Statements />
         </Suspense>
       </SettingsGroup>
-      <SettingsGroup title="Business details" note="Only Tinkroo sees these.">
+      <SettingsGroup title="Business details">
         <Suspense fallback={<RowSkeleton />}>
           <BusinessDetails />
         </Suspense>
@@ -116,21 +115,9 @@ async function GettingPaid() {
         </>
       ) : null}
       {payouts.ready ? (
-        <>
-          <Suspense fallback={<RowSkeleton />}>
-            <Account isReady={!payouts.actionNeeded} />
-          </Suspense>
-          <Separator />
-          <LinkRow
-            isExternal
-            href={serializePayoutsStart(START, {
-              kind: "dashboard",
-              from: "settings",
-            })}
-            title="Change bank account"
-            description="Opens Stripe, which pays you"
-          />
-        </>
+        <Suspense fallback={<RowSkeleton />}>
+          <Account isReady={!payouts.actionNeeded} />
+        </Suspense>
       ) : null}
     </>
   );
@@ -148,13 +135,28 @@ function balanceText({ nextPayout, balanceCents }: PayoutAccount) {
 /** What Stripe knows. If Stripe is down, only this row says so. */
 async function Account({ isReady }: { isReady: boolean }) {
   const account = await getPayoutAccount();
+  const changeBank = (
+    <LinkRow
+      isExternal
+      href={serializePayoutsStart(START, {
+        kind: "dashboard",
+        from: "settings",
+      })}
+      title="Change bank account"
+      description="Opens Stripe, which pays you"
+    />
+  );
   if (!account.ok)
     return (
-      <TextRow
-        icon={<Landmark aria-hidden="true" />}
-        title="Couldn't show your bank details"
-        description={account.error}
-      />
+      <>
+        <TextRow
+          icon={<Landmark aria-hidden="true" />}
+          title="Couldn't show your bank details"
+          description={account.error}
+        />
+        <Separator />
+        {changeBank}
+      </>
     );
   const { bank, schedule } = account.data;
   return (
@@ -164,12 +166,10 @@ async function Account({ isReady }: { isReady: boolean }) {
         title={bank ? `${bank.name} ending ${bank.last4}` : "No bank account"}
         description={balanceText(account.data)}
       >
-        {bank && isReady ? (
-          <Chip color="success" variant="soft">
-            Ready
-          </Chip>
-        ) : null}
+        {bank && isReady ? <StatusMark>Ready</StatusMark> : null}
       </TextRow>
+      <Separator />
+      {changeBank}
       <Separator />
       <ScheduleRow schedule={schedule} />
     </>
@@ -196,7 +196,7 @@ async function Statements() {
           row: (
             <LinkRow
               href={`/dashboard/settings/payouts/statements/${month}`}
-              icon={<FileText aria-hidden="true" />}
+              icon={<Download aria-hidden="true" />}
               title={formatMonth(month)}
               description={month === thisMonth ? `So far, ${count}` : count}
               value={formatSgd(earnedCents)}
@@ -210,14 +210,21 @@ async function Statements() {
 
 async function BusinessDetails() {
   const { kind, uen, phone } = await getPayoutSettings();
-  const edit = serializeOnboarding("/maker/onboarding", {
-    step: "profile",
-    from: "profile",
-  });
+  const change = (label: string) => (
+    <Link
+      href={serializeOnboarding("/maker/onboarding", {
+        step: "profile",
+        from: "profile",
+      })}
+      aria-label={label}
+      className={buttonVariants({ variant: "tertiary", className: "h-11" })}
+    >
+      Change
+    </Link>
+  );
   return (
     <>
-      <LinkRow
-        href={edit}
+      <TextRow
         title="Printing as"
         description={
           kind === "business"
@@ -226,13 +233,16 @@ async function BusinessDetails() {
               ? "Individual"
               : "Not added"
         }
-      />
+      >
+        {change("Change what you print as")}
+      </TextRow>
       <Separator />
-      <LinkRow
-        href={edit}
+      <TextRow
         title="Phone number"
-        description={phone ?? "Not added"}
-      />
+        description={`${phone ? "" : "Not added. "}Only Tinkroo sees this.`}
+      >
+        {change("Change phone number")}
+      </TextRow>
     </>
   );
 }

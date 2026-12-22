@@ -1,7 +1,8 @@
 "use client";
 
-import { Button, Chip, Separator, toast } from "@heroui/react";
+import { Button, Separator, toast } from "@heroui/react";
 import { ItemCard } from "@heroui-pro/react";
+import { StatusMark } from "@web/components/settings/status-mark";
 import type { LoggedInDevice } from "@web/lib/data/settings/types";
 import type { ActionResult } from "@web/lib/data/types";
 import { formatDay } from "@web/lib/format";
@@ -19,7 +20,9 @@ export function DeviceRows({ devices }: { devices: LoggedInDevice[] }) {
     startTransition(async () => {
       try {
         const result = await action();
-        if (!result.ok) toast.danger(result.error);
+        if (result.ok)
+          toast.success("Logged out. It can take up to 30 minutes.");
+        else toast.danger(result.error);
       } catch {
         toast.danger("Couldn’t log out. Check your connection and try again.");
       }
@@ -47,9 +50,7 @@ export function DeviceRows({ devices }: { devices: LoggedInDevice[] }) {
               </ItemCard.Content>
               <ItemCard.Action>
                 {device.isCurrent ? (
-                  <Chip color="success" size="sm">
-                    This one
-                  </Chip>
+                  <StatusMark>This one</StatusMark>
                 ) : (
                   <Button
                     variant="tertiary"

@@ -100,7 +100,8 @@ export function LeavingRows() {
         </ItemCard.Content>
         <ItemCard.Action>
           <Button
-            variant="danger-soft"
+            variant="outline"
+            className="text-danger"
             aria-label="Delete account"
             isDisabled={isPending}
             onPress={() => {

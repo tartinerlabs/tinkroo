@@ -41,7 +41,7 @@ async function PrintRequests() {
       </SettingsGroup>
       <SettingsGroup
         title="Requests you want"
-        note="You won’t be offered requests outside these. If we can’t work out a price for an order, you may still be offered it."
+        note="You won’t be offered requests outside these."
       >
         <WantedRows settings={settings} />
       </SettingsGroup>
@@ -51,27 +51,16 @@ async function PrintRequests() {
       <SettingsGroup title="Your Maker profile">
         <LinkRow
           href="/maker/profile#printers"
-          title="Printers"
-          description={plural(profile.printers.length, "printer")}
-        />
-        <Separator />
-        <LinkRow
-          href="/maker/profile#filament"
-          title="Filament"
-          description={plural(materials, "material")}
+          title="Printers and filament"
+          description={`${plural(profile.printers.length, "printer")}, ${plural(materials, "material")}`}
         />
         <Separator />
         <LinkRow href="/maker/profile#prices" title="Prices" />
         <Separator />
         <LinkRow
           href="/maker/profile#pickup"
-          title="Pickup place"
+          title="Pickup place and hours"
           description={profile.area || undefined}
-        />
-        <Separator />
-        <LinkRow
-          href="/maker/profile#about"
-          title="Name, experience and hours"
         />
         <Separator />
         <LinkRow

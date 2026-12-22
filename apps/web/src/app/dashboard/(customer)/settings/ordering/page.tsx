@@ -1,10 +1,11 @@
-import { Separator, Skeleton } from "@heroui/react";
-import { LinkRow } from "@web/components/settings/link-row";
+import { buttonVariants, Separator, Skeleton } from "@heroui/react";
 import { SettingsGroup } from "@web/components/settings/settings-group";
 import { SettingsPage } from "@web/components/settings/settings-page";
+import { TextRow } from "@web/components/settings/text-row";
 import { getOnboarding, getOrderOptions } from "@web/lib/data";
 import { getOrderingSettings } from "@web/lib/data/settings/ordering";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import {
   AskOthersRow,
@@ -63,12 +64,21 @@ async function Ordering() {
         <AskOthersRow askOtherMakers={settings.askOtherMakers} />
       </SettingsGroup>
       {canGoLive || acceptingJobs ? null : (
-        <SettingsGroup title="Print for others">
-          <LinkRow
-            href="/maker/onboarding"
-            title="Have a 3D printer?"
-            description="Print for people near you and get paid."
-          />
+        <SettingsGroup title="Have a 3D printer?">
+          <TextRow
+            title="Print for people near you"
+            description="You can still order prints too."
+          >
+            <Link
+              href="/maker/onboarding"
+              className={buttonVariants({
+                variant: "tertiary",
+                className: "h-11",
+              })}
+            >
+              Become a Maker
+            </Link>
+          </TextRow>
         </SettingsGroup>
       )}
     </>

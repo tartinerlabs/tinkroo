@@ -111,6 +111,11 @@
   --backdrop: rgb(0 0 0 / 0.6);
 }
 
+/* HeroUI's own off colour can't be seen on our white cards. */
+.switch {
+  --switch-control-bg: #78716c;
+}
+
 /*
  * Marketing motion. On load: hero words and pieces (--d staggers them).
  * On scroll (view timelines): sections, previews, pops (--i staggers a row),

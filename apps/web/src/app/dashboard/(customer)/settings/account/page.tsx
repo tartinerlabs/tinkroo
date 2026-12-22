@@ -1,7 +1,8 @@
-import { Chip, Skeleton } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 import { ItemCard } from "@heroui-pro/react";
 import { SettingsGroup } from "@web/components/settings/settings-group";
 import { SettingsPage } from "@web/components/settings/settings-page";
+import { StatusMark } from "@web/components/settings/status-mark";
 import { getAccount, listDevices } from "@web/lib/data/settings/account";
 import { UserRound } from "lucide-react";
 import type { Metadata } from "next";
@@ -21,7 +22,7 @@ export default function AccountSettingsPage() {
           <Profile />
         </Suspense>
       </SettingsGroup>
-      <SettingsGroup title="Display" note="Only changes this browser.">
+      <SettingsGroup title="Display">
         <DisplayChoice />
       </SettingsGroup>
       <SettingsGroup title="Logging in">
@@ -38,15 +39,13 @@ export default function AccountSettingsPage() {
             </ItemCard.Description>
           </ItemCard.Content>
           <ItemCard.Action>
-            <Chip color="success" size="sm">
-              Connected
-            </Chip>
+            <StatusMark>Connected</StatusMark>
           </ItemCard.Action>
         </ItemCard>
       </SettingsGroup>
       <SettingsGroup
         title="Where you’re logged in"
-        note="See one you don’t know? Log it out, then change your Google password. It can take up to 30 minutes for a device to log out. The Tinkroo app shows as your phone’s web browser."
+        note="See one you don’t know? Log it out, then change your Google password."
       >
         <Suspense fallback={<Skeleton className="h-32" />}>
           <Devices />

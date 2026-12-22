@@ -18,7 +18,9 @@ export function SettingsGroup({
       <h2 id={id} className="font-semibold">
         {title}
       </h2>
-      <ItemCardGroup className="overflow-hidden">{children}</ItemCardGroup>
+      <ItemCardGroup className="overflow-hidden **:data-[slot=button]:h-11 **:data-[slot=item-card-description]:text-sm **:data-[slot=item-card-icon]:size-5 **:data-[slot=item-card-icon]:bg-transparent **:data-[slot=item-card-title]:text-base **:data-[slot=item-card]:gap-4 **:data-[slot=item-card]:px-6 **:data-[slot=item-card]:py-4 **:data-[slot=select-trigger]:h-11 **:data-[slot=select-trigger]:items-center [&_[data-slot=item-card-icon]_svg]:size-5">
+        {children}
+      </ItemCardGroup>
       {note ? <p className="text-muted text-sm">{note}</p> : null}
     </section>
   );

@@ -58,14 +58,13 @@ function PhotoRow({ name, image }: Pick<Props, "name" | "image">) {
 
   return (
     <ItemCard>
-      <Avatar size="lg">
+      <Avatar size="lg" className="size-14">
         {image ? (
           <Avatar.Image alt="" src={image} referrerPolicy="no-referrer" />
         ) : null}
         <Avatar.Fallback>{name.trim()[0]?.toUpperCase()}</Avatar.Fallback>
       </Avatar>
       <ItemCard.Content>
-        <ItemCard.Title>Photo</ItemCard.Title>
         <ItemCard.Description className="whitespace-normal">
           Only you see it. Others see your initials.
         </ItemCard.Description>

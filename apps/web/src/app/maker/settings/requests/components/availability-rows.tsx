@@ -46,6 +46,7 @@ export function AvailabilityRows({
         </ItemCard.Content>
         <ItemCard.Action>
           <Switch
+            size="lg"
             aria-label="Take new requests"
             isSelected={on}
             isDisabled={!canGoLive && !on}

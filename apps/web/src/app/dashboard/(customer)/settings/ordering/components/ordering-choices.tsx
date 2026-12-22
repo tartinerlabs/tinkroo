@@ -82,6 +82,7 @@ export function AskOthersRow({
         </ItemCard.Content>
         <ItemCard.Action>
           <Switch
+            size="lg"
             aria-label="Ask other Makers for me"
             isSelected={on}
             onChange={(next) =>

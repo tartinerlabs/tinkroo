@@ -20,7 +20,7 @@ export function SettingsPage({
           <ChevronLeft aria-hidden="true" className="size-4" />
           Settings
         </Link>
-        <h1 className="font-semibold text-2xl">{title}</h1>
+        <h1 className="font-bold text-2xl">{title}</h1>
       </header>
       {children}
     </div>

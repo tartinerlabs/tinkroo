@@ -6,7 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** A setting row that opens a page, with an optional value at its end. */
+/** A setting row that opens a page, with a value or an arrow at its end. */
 export function LinkRow({
   href,
   title,
@@ -47,8 +47,9 @@ export function LinkRow({
       <ItemCard.Action className="flex items-center gap-2">
         {value ? (
           <span className="font-medium tabular-nums">{value}</span>
-        ) : null}
-        <End aria-hidden="true" className="size-4 text-muted" />
+        ) : (
+          <End aria-hidden="true" className="size-4 text-muted" />
+        )}
       </ItemCard.Action>
     </ItemCard>
   );

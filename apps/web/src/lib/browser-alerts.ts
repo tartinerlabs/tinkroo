@@ -53,7 +53,10 @@ async function subscribeBrowser(): Promise<BrowserAlertsState> {
   const permission = await Notification.requestPermission();
   if (permission !== "granted")
     return permission === "denied" ? "blocked" : "off";
-  await navigator.serviceWorker.register("/sw.js");
+  await navigator.serviceWorker.register(
+    new URL("./service-worker.js", import.meta.url),
+    { scope: "/" },
+  );
   const registration = await navigator.serviceWorker.ready;
   // Start afresh: an old one may be another account's, or made with an old key
   await (await registration.pushManager.getSubscription())?.unsubscribe();

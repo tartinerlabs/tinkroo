@@ -5,6 +5,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title ?? "New request", {
       body: data.body,
+      icon: "/apple-icon.png",
       silent: data.silent ?? false,
       data: { url: data.url ?? "/maker/requests" },
     }),

@@ -54,16 +54,6 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      {
-        // Browsers must always fetch the latest service worker.
-        source: "/sw.js",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "no-cache, no-store, must-revalidate",
-          },
-        ],
-      },
     ];
   },
   // PostHog API paths use trailing slashes; don't redirect them away.

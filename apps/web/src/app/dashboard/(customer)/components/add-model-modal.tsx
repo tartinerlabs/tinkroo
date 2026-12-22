@@ -198,8 +198,10 @@ export function AddModelModal({
                   >
                     <Label>Link to the model</Label>
                     <Input
-                      type="url"
+                      type="text"
                       inputMode="url"
+                      autoCapitalize="none"
+                      spellCheck={false}
                       placeholder="https://www.printables.com/model/…"
                     />
                     <Description>

@@ -77,8 +77,8 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 /** What the customer sees: an expired or released order waits on them. */
 export const CUSTOMER_STATUS_LABEL: Record<OrderStatus, string> = {
   ...STATUS_LABEL,
-  expired: "No Maker accepted",
-  released: "Choose another Maker",
+  expired: "Not accepted",
+  released: "Choose again",
 };
 
 export const isActive = (o: Pick<Order, "status">) =>

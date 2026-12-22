@@ -26,10 +26,16 @@ const REASONS = [
   "Something else",
 ];
 
-type Props = { jobId: string; models: number; firstName: string };
+type Props = {
+  jobId: string;
+  models: number;
+  firstName: string;
+  /** The customer has paid, so releasing refunds them. */
+  isPaid: boolean;
+};
 
 /** "Can't finish this order?": give the whole order back to the customer, with a reason. */
-export function ReleaseJob({ jobId, models, firstName }: Props) {
+export function ReleaseJob({ jobId, models, firstName, isPaid }: Props) {
   const modal = useOverlayState();
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
@@ -131,6 +137,12 @@ export function ReleaseJob({ jobId, models, firstName }: Props) {
                 Maker. You won't be asked for this order again, and the chat
                 turns read-only.
               </p>
+              {isPaid && (
+                <p className="font-medium">
+                  {firstName} gets a full refund, and you won't be paid for this
+                  order.
+                </p>
+              )}
               <div aria-live="polite">
                 {error && (
                   <Alert status="danger">

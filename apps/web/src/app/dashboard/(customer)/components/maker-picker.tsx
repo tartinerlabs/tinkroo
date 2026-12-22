@@ -39,6 +39,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type FormEvent,
+  type ReactNode,
   Suspense,
   use,
   useEffect,
@@ -49,6 +50,7 @@ import {
 import { serializeOrder } from "../orders/[id]/search-params";
 import {
   type CartLine,
+  isRedirect,
   toRequestLines,
   useCustomerStore,
 } from "./customer-store";
@@ -84,7 +86,13 @@ const monthYear = (iso: string) =>
 /** Choosing makers for the cart (up to 3) or again for an order (up to 5). */
 export type PickerMode =
   | { kind: "cart" }
-  | { kind: "order"; orderId: string; askedBefore: string[] };
+  | {
+      kind: "order";
+      orderId: string;
+      askedBefore: string[];
+      /** Puts the order's models back in the cart, for when no Maker is left. */
+      putBack: ReactNode;
+    };
 
 /**
  * Asks for the pickup postal code once, then lists the Makers who can print
@@ -111,6 +119,26 @@ export function MakerPicker({ mode }: { mode: PickerMode }) {
           className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
           Go to Saved
+        </Link>
+      </Alert>
+    );
+  }
+
+  if (mode.kind === "cart" && cart.some((l) => !l.file)) {
+    return (
+      <Alert status="warning">
+        <Alert.Indicator />
+        <Alert.Content>
+          <Alert.Title>Add your model files first</Alert.Title>
+          <Alert.Description>
+            Makers need the file for every model in your cart.
+          </Alert.Description>
+        </Alert.Content>
+        <Link
+          href="/dashboard/cart"
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
+        >
+          Back to cart
         </Link>
       </Alert>
     );
@@ -283,26 +311,38 @@ function MakerChoices({ mode }: { mode: PickerMode }) {
     };
   }, [makers]);
 
+  // The list on screen stays if this fails.
+  const reload = async () => {
+    const next = fetchMakers();
+    const result = await next;
+    startTransition(() => setMakers(next));
+    return result;
+  };
+
   if (!makers) return <Skeleton className="h-64 rounded-2xl" />;
-  return <MakerResults mode={mode} makers={makers} />;
+  return <MakerResults mode={mode} makers={makers} reload={reload} />;
 }
 
 function MakerResults({
   mode,
   makers,
+  reload,
 }: {
   mode: PickerMode;
   makers: Promise<NearbyMakers | null>;
+  reload: () => Promise<NearbyMakers | null>;
 }) {
-  return <MakerList mode={mode} makers={use(makers)} />;
+  return <MakerList mode={mode} makers={use(makers)} reload={reload} />;
 }
 
 function MakerList({
   mode,
   makers,
+  reload,
 }: {
   mode: PickerMode;
   makers: NearbyMakers | null;
+  reload: () => Promise<NearbyMakers | null>;
 }) {
   const router = useRouter();
   const { cart, clearCart, pickup } = useCustomerStore();
@@ -312,6 +352,8 @@ function MakerList({
   const [sort, setSort] = useState<"nearest" | "price">("nearest");
   const [isExplaining, setIsExplaining] = useState(false);
   const [error, setError] = useState<string>();
+  /** The connection dropped while sending, so it may have gone out. */
+  const [isUnsure, setIsUnsure] = useState(false);
   const [isPending, startTransition] = useTransition();
   const max = mode.kind === "order" ? 5 : 3;
 
@@ -357,26 +399,49 @@ function MakerList({
         : current.filter((c) => c !== id),
     );
 
+  /** A Maker may have become unavailable, so show who can print it now. */
+  const sendFailed = async (message: string) => {
+    setError(message);
+    const latest = await reload().catch(() => undefined);
+    if (latest)
+      setChosen((current) =>
+        current.filter((id) => latest.eligible.some((m) => m.id === id)),
+      );
+  };
+
   const send = () => {
     setError(undefined);
+    setIsUnsure(false);
     startTransition(async () => {
       if (mode.kind === "order") {
-        const result = await chooseMakersAgainAction(
-          mode.orderId,
+        try {
+          const result = await chooseMakersAgainAction(
+            mode.orderId,
+            chosen,
+            postalCode,
+          );
+          // On success the action goes to the order
+          if (!result.ok) await sendFailed(result.error);
+        } catch (e) {
+          if (isRedirect(e)) throw e;
+          setIsUnsure(true);
+        }
+        return;
+      }
+      let result: Awaited<ReturnType<typeof sendRequestAction>>;
+      try {
+        result = await sendRequestAction(
+          toRequestLines(cart),
           chosen,
           postalCode,
         );
-        // On success the action goes to the order
-        if (!result.ok) setError(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setIsUnsure(true);
         return;
       }
-      const result = await sendRequestAction(
-        toRequestLines(cart),
-        chosen,
-        postalCode,
-      );
       if (!result.ok) {
-        setError(result.error);
+        await sendFailed(result.error);
         return;
       }
       clearCart();
@@ -432,8 +497,13 @@ function MakerList({
             <Alert.Content>
               <Alert.Title>No Makers near you can print this yet</Alert.Title>
               <Alert.Description>
-                Try a different material or colour, or a smaller model.
+                {mode.kind === "order"
+                  ? "Put the models back in your cart to try a different material or colour."
+                  : "Try a different material or colour, or a smaller model."}
               </Alert.Description>
+              {mode.kind === "order" ? (
+                <div className="mt-2">{mode.putBack}</div>
+              ) : null}
             </Alert.Content>
             {mode.kind === "cart" ? (
               <Link
@@ -472,38 +542,43 @@ function MakerList({
                         <Avatar size="md">
                           <Avatar.Fallback>{maker.initials}</Avatar.Fallback>
                         </Avatar>
-                        <span className="flex min-w-0 flex-col">
-                          <Label className="font-medium">
-                            {maker.displayName}
-                          </Label>
-                          <Description>
-                            {maker.area}, about{" "}
-                            <span className="tabular-nums">
-                              {aboutKm(maker.distanceKm)}
-                            </span>{" "}
-                            away · {maker.printer || "Printer not listed"} ·{" "}
-                            <span className="tabular-nums">
-                              {plural(maker.printsDone, "print")}
+                        {/* On phones the price goes under the description, to leave room for the name */}
+                        <span className="flex min-w-0 grow flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+                          <span className="flex min-w-0 flex-col">
+                            <Label className="font-medium">
+                              {maker.displayName}
+                            </Label>
+                            <Description>
+                              {maker.area}, about{" "}
+                              <span className="tabular-nums">
+                                {aboutKm(maker.distanceKm)}
+                              </span>{" "}
+                              away · {maker.printer || "Printer not listed"} ·{" "}
+                              <span className="tabular-nums">
+                                {plural(maker.printsDone, "print")}
+                              </span>
+                            </Description>
+                          </span>
+                          {estimateState === "ready" && estimate ? (
+                            <span className="flex shrink-0 items-baseline gap-1 sm:ml-auto sm:flex-col sm:items-end sm:gap-0">
+                              <span className="font-semibold whitespace-nowrap tabular-nums">
+                                {aboutRange(estimate)}
+                              </span>
+                              <span className="text-xs text-muted">
+                                estimate
+                              </span>
                             </span>
-                          </Description>
+                          ) : estimateState === "measuring" ? (
+                            <span className="flex shrink-0 items-center gap-2 text-sm text-muted sm:ml-auto">
+                              <Spinner size="sm" color="current" />
+                              Working out a price
+                            </span>
+                          ) : estimateState === "unavailable" ? (
+                            <span className="shrink-0 text-sm text-muted sm:ml-auto">
+                              Price when they accept
+                            </span>
+                          ) : null}
                         </span>
-                        {estimateState === "ready" && estimate ? (
-                          <span className="ml-auto flex shrink-0 flex-col items-end">
-                            <span className="font-semibold whitespace-nowrap tabular-nums">
-                              {aboutRange(estimate)}
-                            </span>
-                            <span className="text-xs text-muted">estimate</span>
-                          </span>
-                        ) : estimateState === "measuring" ? (
-                          <span className="ml-auto flex shrink-0 items-center gap-2 text-sm text-muted">
-                            <Spinner size="sm" color="current" />
-                            Working out a price
-                          </span>
-                        ) : estimateState === "unavailable" ? (
-                          <span className="ml-auto shrink-0 text-sm text-muted">
-                            Price when they accept
-                          </span>
-                        ) : null}
                       </Checkbox.Content>
                     </Checkbox>
                     <Button
@@ -588,6 +663,22 @@ function MakerList({
                 <Alert.Indicator />
                 <Alert.Content>
                   <Alert.Title>{error}</Alert.Title>
+                </Alert.Content>
+              </Alert>
+            ) : isUnsure ? (
+              <Alert status="warning">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>
+                    We're not sure your request was sent. Check Orders before
+                    you try again.
+                  </Alert.Title>
+                  <Link
+                    href="/dashboard/orders"
+                    className={`mt-2 ${buttonVariants({ variant: "secondary", size: "sm" })}`}
+                  >
+                    Go to Orders
+                  </Link>
                 </Alert.Content>
               </Alert>
             ) : null}

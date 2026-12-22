@@ -1,6 +1,7 @@
 import { Alert, Breadcrumbs, Card } from "@heroui/react";
 import { StatusChip } from "@web/components/status-chip";
 import { getJob, getOwnerProfile, getPickupWindowOptions } from "@web/lib/data";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { Job } from "@web/lib/data/types";
 import { formatDateTime, formatDay, formatSgd } from "@web/lib/format";
 import { notFound } from "next/navigation";
@@ -52,6 +53,18 @@ async function StatusCard({ job }: { job: Job }) {
         {job.quote && (
           <div className="text-sm">
             Your total: {nums(formatSgd(job.quote.totalCents))}
+            <p className="text-muted">
+              You get{" "}
+              {nums(
+                formatSgd(
+                  job.quote.totalCents -
+                    Math.round(
+                      (job.quote.totalCents * MAKER_COMMISSION_PERCENT) / 100,
+                    ),
+                ),
+              )}{" "}
+              after Tinkroo&apos;s {MAKER_COMMISSION_PERCENT}% fee.
+            </p>
             {job.quote.note && (
               <p className="mt-1 text-sm text-muted">
                 Your note to the customer: {job.quote.note}
@@ -259,6 +272,7 @@ export async function JobDetail({
               jobId={job.id}
               models={job.models}
               firstName={job.customer.firstName}
+              isPaid={Boolean(job.paidAt)}
             />
           )}
         </div>

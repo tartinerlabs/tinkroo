@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MakerPicker } from "../../../components/maker-picker";
+import { PrintAgainButton } from "../components/order-actions";
 
 export const metadata: Metadata = { title: "Choose Makers again" };
 
@@ -49,6 +50,9 @@ async function ChooseAgain({
           kind: "order",
           orderId: id,
           askedBefore: order.askedBefore.map((m) => m.displayName),
+          putBack: (
+            <PrintAgainButton order={order} label="Put these back in my cart" />
+          ),
         }}
       />
     </>

@@ -18,6 +18,7 @@ import { RadioButtonGroup } from "@heroui-pro/react";
 import { serializeOnboarding } from "@web/app/maker/onboarding/search-params";
 import { ModelLink } from "@web/components/model-link";
 import { acceptRequestAction } from "@web/lib/actions";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type {
   MakerPrices,
   MaterialId,
@@ -263,6 +264,20 @@ export function AcceptRequestButton({
                 <Description>
                   One price for everything. The customer pays it before you
                   start printing.
+                  {totalCents !== undefined && (
+                    <span className="block">
+                      You get{" "}
+                      <span className="font-mono tabular-nums">
+                        {formatSgd(
+                          totalCents -
+                            Math.round(
+                              (totalCents * MAKER_COMMISSION_PERCENT) / 100,
+                            ),
+                        )}
+                      </span>{" "}
+                      after Tinkroo's {MAKER_COMMISSION_PERCENT}% fee.
+                    </span>
+                  )}
                 </Description>
                 <FieldError>{totalError}</FieldError>
               </NumberField>

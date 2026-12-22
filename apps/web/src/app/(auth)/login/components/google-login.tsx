@@ -33,7 +33,8 @@ export function DefaultLoginHeader() {
     <Card.Header>
       <Card.Title>Log in to {brand.name}</Card.Title>
       <Card.Description>
-        Take print jobs from customers near you.
+        Get your models 3D printed by a Maker near you, or print for people
+        nearby.
       </Card.Description>
     </Card.Header>
   );

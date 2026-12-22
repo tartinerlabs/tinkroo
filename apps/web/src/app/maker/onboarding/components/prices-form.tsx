@@ -13,6 +13,7 @@ import {
   NumberField,
 } from "@heroui/react";
 import { savePricesAction } from "@web/lib/actions";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { MakerPrices, Material, MaterialId } from "@web/lib/data/types";
 import NextLink from "next/link";
 import { type FormEvent, useState, useTransition } from "react";
@@ -103,6 +104,10 @@ export function PricesForm({ materials, prices, next }: Props) {
 
   return (
     <Form onSubmit={submit} className="flex flex-col gap-6">
+      <p className="text-sm text-muted">
+        Tinkroo keeps {MAKER_COMMISSION_PERCENT}% of your total on each order as
+        its fee. You get the rest.
+      </p>
       <Fieldset>
         <Fieldset.Legend>Every order</Fieldset.Legend>
         <Fieldset.Group className="flex flex-col gap-4">

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@heroui/react";
 import {
   clearCartAction,
   logModelUploadFailureAction,
@@ -15,6 +16,7 @@ import {
   upsertCartLineAction,
 } from "@web/lib/actions";
 import type {
+  ActionResult,
   CustomerItems,
   CustomerModel,
   LineMeasure,
@@ -104,6 +106,31 @@ async function mergeLocalItems() {
   return result.ok;
 }
 
+/** An action that went to another page, such as login, rejects with this. */
+export const isRedirect = (error: unknown) =>
+  error instanceof Error &&
+  "digest" in error &&
+  String(error.digest).startsWith("NEXT_REDIRECT");
+
+let failedToast: string | undefined;
+
+/** Says so when a save fails. A new failure replaces the last one's toast. */
+function reportFailure(result: Promise<ActionResult<unknown>>) {
+  const show = (message: string) => {
+    if (failedToast) toast.close(failedToast);
+    failedToast = toast.danger(message);
+  };
+  result.then(
+    (r) => {
+      if (!r.ok) show(r.error);
+    },
+    (error) => {
+      if (!isRedirect(error))
+        show("Couldn't save that change. Check your connection and try again.");
+    },
+  );
+}
+
 type CustomerStore = {
   isLoaded: boolean;
   /** Logged out, everything here stays in this browser. */
@@ -158,6 +185,9 @@ export function CustomerStoreProvider({
     items.then((next) => {
       if (!active) return;
       if (!next) {
+        // Also when the login has run out, so new items stay in this browser.
+        setLoggedIn(false);
+        setLocalCart([]);
         setSaved(readLocal<SavedModel[]>(LOCAL_KEYS.saved) ?? []);
         setCart(readLocal<CartLine[]>(LOCAL_KEYS.cart) ?? []);
         setPickupState(readLocal<Pickup>(LOCAL_KEYS.pickup));
@@ -210,12 +240,12 @@ export function CustomerStoreProvider({
       setSaved((current) =>
         current.some((m) => m.id === model.id) ? current : [model, ...current],
       );
-      if (loggedIn) saveModelAction(toCustomerModel(model));
+      if (loggedIn) reportFailure(saveModelAction(toCustomerModel(model)));
       return true;
     },
     unsave: (modelId) => {
       setSaved((current) => current.filter((m) => m.id !== modelId));
-      if (loggedIn) unsaveModelAction(modelId);
+      if (loggedIn) reportFailure(unsaveModelAction(modelId));
     },
     restore: (model, index) => {
       setSaved((current) =>
@@ -224,11 +254,13 @@ export function CustomerStoreProvider({
           : [...current.slice(0, index), model, ...current.slice(index)],
       );
       if (loggedIn)
-        saveModelAction({
-          ...toCustomerModel(model),
-          savedAt: model.savedAt,
-          photoKey: model.photoKey,
-        });
+        reportFailure(
+          saveModelAction({
+            ...toCustomerModel(model),
+            savedAt: model.savedAt,
+            photoKey: model.photoKey,
+          }),
+        );
     },
     rename: (modelId, name) => {
       const next = name.trim().slice(0, MAX_NAME).trim();
@@ -236,7 +268,7 @@ export function CustomerStoreProvider({
       setSaved((current) =>
         current.map((m) => (m.id === modelId ? { ...m, name: next } : m)),
       );
-      if (loggedIn) renameSavedModelAction(modelId, next);
+      if (loggedIn) reportFailure(renameSavedModelAction(modelId, next));
     },
     // Until the merge finishes, lines from this browser still show.
     cart: [
@@ -249,33 +281,33 @@ export function CustomerStoreProvider({
           ? current.map((l) => (l.modelId === line.modelId ? line : l))
           : [...current, line],
       );
-      if (loggedIn) upsertCartLineAction(toCustomerLine(line));
+      if (loggedIn) reportFailure(upsertCartLineAction(toCustomerLine(line)));
     },
     setQty: (modelId, qty) => {
       const next = Math.max(1, Math.min(MAX_QTY, qty));
       setCart((current) =>
         current.map((l) => (l.modelId === modelId ? { ...l, qty: next } : l)),
       );
-      if (loggedIn) setCartQuantityAction(modelId, next);
+      if (loggedIn) reportFailure(setCartQuantityAction(modelId, next));
     },
     setLineFile: (modelId, file) => {
       setCart((current) =>
         current.map((l) => (l.modelId === modelId ? { ...l, file } : l)),
       );
-      setCartLineFileAction(modelId, file);
+      reportFailure(setCartLineFileAction(modelId, file));
     },
     removeLine: (modelId) => {
       setCart((current) => current.filter((l) => l.modelId !== modelId));
-      if (loggedIn) removeCartLineAction(modelId);
+      if (loggedIn) reportFailure(removeCartLineAction(modelId));
     },
     clearCart: () => {
       setCart([]);
-      if (loggedIn) clearCartAction();
+      if (loggedIn) reportFailure(clearCartAction());
     },
     pickup,
     setPickup: (next) => {
       setPickupState(next);
-      if (loggedIn) setPickupPostalCodeAction(next.postalCode);
+      if (loggedIn) reportFailure(setPickupPostalCodeAction(next.postalCode));
     },
   };
 

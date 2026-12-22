@@ -35,7 +35,10 @@ import { ModelTile } from "./model-tile";
 
 /** Matches no swatch, so the picker shows nothing selected yet. */
 const NO_COLOUR = "#0000";
-const MAX_NOTE = 500;
+/** The longest note the server keeps. */
+const MAX_NOTE = 300;
+/** How close to the limit the characters left start to show. */
+const NOTE_WARNING = 50;
 
 /**
  * Adds a model to the cart with its own material, colour, quantity and note,
@@ -64,7 +67,7 @@ export function AddToCartModal({
     existing?.colourId ?? colours.find((c) => c.hex === model.hex)?.id,
   );
   const [qty, setQty] = useState(existing?.qty ?? 1);
-  const [note, setNote] = useState(existing?.note ?? "");
+  const [note, setNote] = useState((existing?.note ?? "").slice(0, MAX_NOTE));
   const [colourError, setColourError] = useState(false);
   const [file, setFile] = useState<UploadedFile | undefined>(existing?.file);
   const [fileError, setFileError] = useState<string>();
@@ -222,7 +225,8 @@ export function AddToCartModal({
                   Colour
                 </span>
                 <p id="colour-help" className="text-sm text-muted">
-                  In stock with Makers near you
+                  Colours Makers have in stock. Not every colour comes in every
+                  material.
                 </p>
               </div>
               <ColorSwatchPicker
@@ -286,7 +290,13 @@ export function AddToCartModal({
             <TextField value={note} onChange={setNote}>
               <Label className="font-semibold">Note for the Maker</Label>
               <TextArea rows={3} maxLength={MAX_NOTE} />
-              <Description>Optional</Description>
+              <Description className="tabular-nums">
+                {note.length >= MAX_NOTE
+                  ? `That's the longest a note can be: ${MAX_NOTE} characters.`
+                  : note.length >= MAX_NOTE - NOTE_WARNING
+                    ? `Characters left: ${MAX_NOTE - note.length}`
+                    : "Optional"}
+              </Description>
             </TextField>
           </Modal.Body>
           <Modal.Footer>

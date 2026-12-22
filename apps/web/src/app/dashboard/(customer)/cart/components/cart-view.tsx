@@ -249,8 +249,9 @@ function CartRow({
           <>
             <p className="text-sm text-warning">Model file needed</p>
             <p className="text-sm text-muted">
-              Download the model file from the site it came from, then add it
-              here.
+              {line.model.url
+                ? "Download the model file from the site it came from, then add it here."
+                : "Add the model file from your computer to send it to Makers."}
             </p>
             {line.model.url ? (
               <ModelLink url={line.model.url} className="text-sm" />

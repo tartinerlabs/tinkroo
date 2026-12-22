@@ -30,7 +30,7 @@ export function StatusChip({
   if (customer && awaitingPayment)
     return (
       <Chip color="warning" variant="soft" size="sm">
-        Waiting for your payment
+        Payment due
       </Chip>
     );
   return (

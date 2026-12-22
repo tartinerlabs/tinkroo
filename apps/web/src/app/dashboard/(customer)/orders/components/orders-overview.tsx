@@ -90,11 +90,16 @@ export async function OrdersOverview() {
   // Read after the data so the time is per request, not prerendered
   await io();
   const now = Date.now();
-  // Orders waiting on the customer (pay, or choose other Makers) come first
-  const needsYou = (o: OrderRow) =>
-    o.awaitingPayment || o.status === "expired" || o.status === "released";
+  // Orders waiting on the customer come first, as in the app: pay, collect,
+  // then choose other Makers
+  const urgency = (o: OrderRow) => {
+    if (o.awaitingPayment) return 0;
+    if (o.status === "ready") return 1;
+    if (o.status === "expired" || o.status === "released") return 2;
+    return 3;
+  };
   const rows = orders
     .map((o) => toRow(o, now))
-    .sort((a, b) => Number(needsYou(b)) - Number(needsYou(a)));
+    .sort((a, b) => urgency(a) - urgency(b));
   return <OrdersTable orders={rows} />;
 }

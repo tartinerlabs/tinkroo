@@ -260,8 +260,8 @@ function PayForm({
         setError(paymentErrorMessage(failed));
         return;
       }
-      const result = await confirmPaymentAction(orderId);
-      if (!result.ok) {
+      const result = await confirmPaymentAction(orderId).catch(() => null);
+      if (!result?.ok) {
         // Stripe already took the payment, so don't suggest paying again.
         setError(
           "We couldn't check your payment. Reload this page in a moment before paying again.",
@@ -784,8 +784,14 @@ export function ChangePickupButton({
   );
 }
 
-/** Puts every model from a collected order back in the cart, as it was ordered. */
-export function PrintAgainButton({ order }: { order: Order }) {
+/** Puts every model from an order back in the cart, as it was ordered. */
+export function PrintAgainButton({
+  order,
+  label = "Print again",
+}: {
+  order: Order;
+  label?: string;
+}) {
   const router = useRouter();
   const { upsertLine } = useCustomerStore();
 
@@ -818,7 +824,7 @@ export function PrintAgainButton({ order }: { order: Order }) {
 
   return (
     <Button variant="secondary" fullWidth onPress={again}>
-      Print again
+      {label}
     </Button>
   );
 }

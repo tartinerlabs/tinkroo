@@ -56,8 +56,8 @@ const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /**
- * Pays an accepted order with Stripe's PaymentSheet: a card, or Google Pay on
- * Android. The server sets the amount.
+ * Pays an accepted order with Stripe's PaymentSheet: the phone's wallet (Apple
+ * Pay on iOS, Google Pay on Android) or a card. The server sets the amount.
  */
 export default function PayScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
@@ -150,7 +150,6 @@ export default function PayScreen() {
       await initStripe({
         publishableKey,
         // Apple Pay is off until the merchant ID is set up in Apple Developer.
-        // When it's on, mention it in the text under the Pay button too.
         // merchantIdentifier: "merchant.com.tinkroo.mobile",
         urlScheme: Linking.createURL("").replace(/:\/\/.*$/, ""),
       });
@@ -242,7 +241,7 @@ export default function PayScreen() {
         />
         <Typography type="body-sm" color="muted" className="flex-1">
           Paid securely through Stripe with{" "}
-          {Platform.OS === "ios" ? "your card" : "Google Pay or a card"}.
+          {Platform.OS === "ios" ? "Apple Pay" : "Google Pay"} or a card.
           Tinkroo never sees your card details. Full refund if {ownerFirstName}{" "}
           can’t finish.
         </Typography>

@@ -28,6 +28,7 @@ import {
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isTRPCClientError } from "@trpc/client";
 import { SERVICE_FEE_CENTS } from "@web/lib/data/mock-store";
 import type { PriceEstimate } from "@web/lib/data/types";
 import { AppleMaps } from "expo-maps";
@@ -316,6 +317,13 @@ export default function ChooseOwnersScreen() {
     refetchInterval: (query) =>
       query.state.data?.estimateState === "measuring" ? 3000 : false,
   });
+  // Makers who can no longer take the order drop out of the choice.
+  const eligible = makers.data?.eligible;
+  useEffect(() => {
+    if (!eligible) return;
+    const kept = chosen.filter((id) => eligible.some((m) => m.id === id));
+    if (kept.length < chosen.length) setChosen(kept);
+  }, [eligible, chosen]);
   const estimateState = makers.data?.estimateState;
   const estimates = makers.data?.estimates ?? {};
   const [sortBy, setSortBy] = useState<"nearest" | "price">("nearest");
@@ -619,7 +627,8 @@ export default function ChooseOwnersScreen() {
     );
   }
 
-  if (makers.error) {
+  // A failed refetch keeps the Makers already listed.
+  if (makers.error && !makers.data) {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -755,8 +764,17 @@ export default function ChooseOwnersScreen() {
         const code = await send(requestLines, chosen, profile.postalCode);
         setSent({ names, code });
         clear();
-      } catch {
-        toast.show({ label: "Couldn’t send your request. Try again." });
+      } catch (error) {
+        // The store throws the server's own message as a plain error; a tRPC
+        // error is a failed connection or a technical one.
+        toast.show({
+          label:
+            error instanceof Error && !isTRPCClientError(error)
+              ? error.message
+              : "Couldn’t send your request. Try again.",
+        });
+        // A chosen Maker may have become unavailable.
+        makers.refetch();
       }
     });
 
@@ -1103,7 +1121,9 @@ export default function ChooseOwnersScreen() {
             />
             <Typography type="body-sm" color="muted">
               {order.status === "released"
-                ? `${order.releasedBy ?? "Your Maker"} can’t print it`
+                ? order.declinedPrice
+                  ? `You declined ${order.releasedBy ?? "the Maker"}’s price`
+                  : `${order.releasedBy ?? "Your Maker"} can’t print it`
                 : "No Maker accepted"}
             </Typography>
             <Typography.Heading type="h4">Choose new Makers</Typography.Heading>
@@ -1141,9 +1161,10 @@ export default function ChooseOwnersScreen() {
               <Separator />
               {order.status === "released" ? (
                 <Typography type="body-sm">
-                  {order.releasedBy} released this order on{" "}
-                  {order.releasedAt?.split(",")[0]}, so they aren’t listed. Your
-                  files and options are unchanged.
+                  {order.declinedPrice
+                    ? `You declined ${order.releasedBy}’s price on ${order.releasedAt?.split(",")[0]}, so they aren’t listed.`
+                    : `${order.releasedBy} told us on ${order.releasedAt?.split(",")[0]} that they can’t print it, so they aren’t listed.`}{" "}
+                  Your files and options are unchanged.
                 </Typography>
               ) : (
                 <View className="gap-1">

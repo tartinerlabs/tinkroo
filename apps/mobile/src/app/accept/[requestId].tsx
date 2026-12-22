@@ -26,6 +26,7 @@ import {
   materialName,
   plural,
   sgd,
+  youGet,
 } from "@mobile/data/jobs";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
@@ -85,11 +86,29 @@ export default function AcceptScreen() {
 
   const cancel = <CloseToolbar />;
 
+  if (query.isSuccess && !query.data) {
+    return (
+      <View className="flex-1 bg-background">
+        {cancel}
+        <Host style={{ flex: 1 }}>
+          <FieldGroup>
+            <FieldGroup.Section>
+              <ListItem supportingText="It may have been sent to other Makers only.">
+                Request not found
+              </ListItem>
+            </FieldGroup.Section>
+          </FieldGroup>
+        </Host>
+      </View>
+    );
+  }
+
   if (!setup.data || !query.data) {
     return (
       <View className="flex-1 bg-background">
         {cancel}
         <SetupFallback
+          title="Couldn't load this request"
           setup={{
             isPending: setup.isPending || query.isPending,
             isFetching: setup.isFetching || query.isFetching,
@@ -209,7 +228,7 @@ function AcceptForm({
     if (totalCents === undefined) return;
     Alert.alert(
       `Accept for ${sgd(totalCents)}?`,
-      `The customer sees your total of ${sgd(totalCents)} and will be asked to pay. You start printing once they've paid.`,
+      `The customer sees your total of ${sgd(totalCents)} and will be asked to pay. ${youGet(totalCents)}. You start printing once they've paid.`,
       [
         { text: "Not yet", style: "cancel" },
         { text: "Accept", onPress: () => submit(totalCents) },
@@ -309,6 +328,9 @@ function AcceptForm({
               style={fieldStyle}
               textStyle={{ color: fieldForeground }}
             />
+            {totalCents !== undefined ? (
+              <ListItem>{youGet(totalCents)}</ListItem>
+            ) : null}
             {estimate && isEstimateChanged ? (
               <Button
                 variant="text"

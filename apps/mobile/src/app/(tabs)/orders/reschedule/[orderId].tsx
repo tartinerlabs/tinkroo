@@ -75,6 +75,7 @@ export default function RescheduleScreen() {
   }
 
   if (!order && error) {
+    const loggedOut = error.code === "UNAUTHORIZED";
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -85,21 +86,33 @@ export default function RescheduleScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
+                name={
+                  loggedOut
+                    ? { ios: "person.crop.circle", android: "account_circle" }
+                    : { ios: "wifi.exclamationmark", android: "wifi_off" }
+                }
                 size={26}
                 tintColor={muted}
               />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
-              Couldn’t load this order
+              {loggedOut
+                ? "Log in to see this order"
+                : "Couldn’t load this order"}
             </EmptyState.Title>
             <EmptyState.Description>
-              Check your connection and try again.
+              {loggedOut
+                ? "Your orders and chats with Makers are kept with your account."
+                : "Check your connection and try again."}
             </EmptyState.Description>
           </EmptyState.Header>
           <EmptyState.Content>
             <Host matchContents seedColor={accent}>
-              <Button variant="filled" label="Try again" onPress={refetch} />
+              <Button
+                variant="filled"
+                label={loggedOut ? "Log in" : "Try again"}
+                onPress={loggedOut ? () => router.push("/login") : refetch}
+              />
             </Host>
           </EmptyState.Content>
         </EmptyState>

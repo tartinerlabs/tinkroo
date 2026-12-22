@@ -26,7 +26,7 @@ import {
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
 import { Fragment, useTransition } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { Platform, RefreshControl, ScrollView, View } from "react-native";
 
 const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
 
@@ -159,9 +159,17 @@ export default function RequestsScreen() {
   const router = useRouter();
   const muted = useThemeColor("muted");
   const accent = useThemeColor("accent");
-  const success = useThemeColor("success");
+  const [success, warning] = useThemeColor(["success", "warning"]);
+  const { toast } = useToast();
   const setup = useMakerSetup();
   const requests = useQuery(trpc.maker.requests.queryOptions());
+  const [isPending, startTransition] = useTransition();
+  const refresh = () =>
+    startTransition(async () => {
+      const results = await Promise.all([setup.refetch(), requests.refetch()]);
+      if (results.some((r) => r.isError))
+        toast.show({ label: "Couldn't refresh. Check your connection." });
+    });
 
   if (setup.isPending || requests.isPending) {
     return (
@@ -209,7 +217,8 @@ export default function RequestsScreen() {
     );
   }
 
-  if (setup.isError || requests.isError) {
+  // A failed refresh keeps the requests already loaded.
+  if (!setup.data || !requests.data) {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -251,13 +260,29 @@ export default function RequestsScreen() {
     );
   }
 
-  const { acceptingJobs, canGoLive } = setup.data.state;
+  const {
+    acceptingJobs,
+    canGoLive,
+    payouts,
+    payoutsActionNeeded,
+    payoutsStarted,
+  } = setup.data.state;
+  // Customers only see Makers whose payouts are on.
+  const isHidden = acceptingJobs && !payouts;
 
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       className="bg-background"
       contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
+      refreshControl={
+        <RefreshControl
+          refreshing={isPending}
+          onRefresh={refresh}
+          tintColor={muted}
+          colors={[accent]}
+        />
+      }
     >
       <AccountToolbar />
 
@@ -270,18 +295,33 @@ export default function RequestsScreen() {
           <ListGroup.ItemPrefix>
             <SymbolView
               name={
-                acceptingJobs
-                  ? { ios: "checkmark.circle.fill", android: "check_circle" }
-                  : { ios: "pause.circle.fill", android: "pause_circle" }
+                isHidden
+                  ? { ios: "exclamationmark.triangle.fill", android: "warning" }
+                  : acceptingJobs
+                    ? { ios: "checkmark.circle.fill", android: "check_circle" }
+                    : { ios: "pause.circle.fill", android: "pause_circle" }
               }
               size={22}
-              tintColor={acceptingJobs ? success : muted}
+              tintColor={isHidden ? warning : acceptingJobs ? success : muted}
             />
           </ListGroup.ItemPrefix>
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle>
-              {acceptingJobs ? "Accepting requests" : "Not accepting requests"}
+              {isHidden
+                ? "Customers can't see you yet"
+                : acceptingJobs
+                  ? "Accepting requests"
+                  : "Not accepting requests"}
             </ListGroup.ItemTitle>
+            {isHidden ? (
+              <ListGroup.ItemDescription>
+                {payoutsActionNeeded
+                  ? "Stripe needs a few more details before we can pay you. Finish Get paid in your Maker setup."
+                  : payoutsStarted
+                    ? "Stripe is checking your details so we can pay you. This usually takes a few minutes."
+                    : "Finish Get paid in your Maker setup, so we can pay you."}
+              </ListGroup.ItemDescription>
+            ) : null}
           </ListGroup.ItemContent>
           <ListGroup.ItemSuffix />
         </ListGroup.Item>
@@ -314,26 +354,32 @@ export default function RequestsScreen() {
                 {acceptingJobs ? "No requests right now" : "You're paused"}
               </EmptyState.Title>
               <EmptyState.Description>
-                {acceptingJobs
-                  ? "When a customer near you chooses you for an order, it shows up here. Keep your stock up to date so more customers can choose you."
-                  : "Customers won't see you while Accept new requests is off. Jobs you've already accepted aren't affected."}
+                {isHidden
+                  ? "Customers can choose you once Get paid is finished."
+                  : acceptingJobs
+                    ? "When a customer near you chooses you for an order, it shows up here. Keep your stock up to date so more customers can choose you."
+                    : "Customers won't see you while Accept new requests is off. Jobs you've already accepted aren't affected."}
               </EmptyState.Description>
             </EmptyState.Header>
             <EmptyState.Content>
               <Host matchContents seedColor={accent}>
                 <Button
-                  variant={acceptingJobs ? "outlined" : "filled"}
+                  variant={acceptingJobs && !isHidden ? "outlined" : "filled"}
                   label={
-                    acceptingJobs
-                      ? "Update stock"
-                      : canGoLive
-                        ? "Accept new requests"
-                        : "Finish setup"
+                    isHidden
+                      ? "Open Maker setup"
+                      : acceptingJobs
+                        ? "Update stock"
+                        : canGoLive
+                          ? "Open Maker setup"
+                          : "Finish setup"
                   }
                   modifiers={largeButton}
                   onPress={() =>
                     router.push(
-                      acceptingJobs ? "/maker-setup/filament" : "/maker-setup",
+                      acceptingJobs && !isHidden
+                        ? "/maker-setup/filament"
+                        : "/maker-setup",
                     )
                   }
                 />

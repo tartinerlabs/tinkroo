@@ -19,8 +19,9 @@ export default function TabsLayout() {
     "default",
   ]);
   // Shopping and Maker mode each show their own tabs. Maker mode is for
-  // Makers only: set up, whether or not they're taking requests.
-  const { isMaker, mode, ready } = useMakerMode();
+  // Makers only: set up, whether or not they're taking requests, or with jobs
+  // to finish.
+  const { loggedIn, isMaker, mode, ready } = useMakerMode();
   const maker = mode === "maker";
   const pathname = usePathname();
   // On another mode's tab (e.g. opened in Maker mode, then logged out):
@@ -37,7 +38,7 @@ export default function TabsLayout() {
   const trpc = useTRPC();
   const { data: counts } = useQuery({
     ...trpc.maker.counts.queryOptions(),
-    enabled: isMaker,
+    enabled: loggedIn && isMaker,
   });
 
   return (

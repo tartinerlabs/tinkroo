@@ -27,7 +27,7 @@ export function StatusChip({
       color={awaitingPayment ? "warning" : colorFor[status]}
     >
       <Chip.Label>
-        {awaitingPayment ? "Waiting for your payment" : statusLabel[status]}
+        {awaitingPayment ? "Payment due" : statusLabel[status]}
       </Chip.Label>
     </Chip>
   );

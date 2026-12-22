@@ -7,7 +7,8 @@ import { StatusChip } from "@mobile/components/status-chip";
 import { statusLabel } from "@mobile/data/mock";
 import { useOrders } from "@mobile/data/store";
 import type { Order } from "@mobile/data/types";
-import { useRouter } from "expo-router";
+import { useToast } from "@mobile/lib/use-toast";
+import { useFocusEffect, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
   ListGroup,
@@ -17,8 +18,8 @@ import {
   useThemeColor,
 } from "heroui-native";
 import { Badge, EmptyState } from "heroui-native-pro";
-import { Fragment } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { Fragment, useTransition } from "react";
+import { Platform, RefreshControl, ScrollView, View } from "react-native";
 
 const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
 
@@ -49,9 +50,7 @@ const leadLine = (order: Order) =>
 const rowLabel = (order: Order) =>
   [
     order.title,
-    order.awaitingPayment
-      ? "Waiting for your payment"
-      : statusLabel[order.status],
+    order.awaitingPayment ? "Payment due" : statusLabel[order.status],
     order.summary,
     order.unread ? unreadLabel(order.unread) : null,
   ]
@@ -176,11 +175,32 @@ function OrderList({ orders, label }: { orders: Order[]; label: string }) {
 }
 
 export default function OrdersScreen() {
-  const { orders, isPending, error, refetch } = useOrders();
+  const store = useOrders();
+  const { orders, error, refetch, refetchOnFocus } = store;
+  const { toast } = useToast();
   const mutedColor = useThemeColor("muted");
   const accentColor = useThemeColor("accent");
   const router = useRouter();
-  if (isPending) {
+  const [isPending, startTransition] = useTransition();
+  useFocusEffect(refetchOnFocus);
+  const refreshControl = (
+    <RefreshControl
+      refreshing={isPending}
+      onRefresh={() =>
+        startTransition(async () => {
+          const { isError } = await refetch();
+          if (isError)
+            toast.show({
+              label: "Couldn't refresh. Try again.",
+            });
+        })
+      }
+      tintColor={accentColor}
+      colors={[accentColor]}
+    />
+  );
+
+  if (store.isPending) {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -216,8 +236,9 @@ export default function OrdersScreen() {
     );
   }
 
-  if (error) {
-    const loggedOut = error.code === "UNAUTHORIZED";
+  const loggedOut = error?.code === "UNAUTHORIZED";
+  // A failed refresh keeps the orders already on screen.
+  if (error && (loggedOut || orders.length === 0)) {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -267,6 +288,7 @@ export default function OrdersScreen() {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        refreshControl={refreshControl}
         className="bg-background"
         contentContainerClassName="w-full max-w-2xl self-center p-4 pt-8"
       >
@@ -312,6 +334,7 @@ export default function OrdersScreen() {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
+      refreshControl={refreshControl}
       className="bg-background"
       contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
     >

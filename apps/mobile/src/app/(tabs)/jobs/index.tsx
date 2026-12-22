@@ -3,8 +3,9 @@ import { controlSize } from "@expo/ui/swift-ui/modifiers";
 import { AccountToolbar } from "@mobile/components/account-button";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
-import { JOB_STATUS_LABEL, jobSpec, jobWhen } from "@mobile/data/jobs";
+import { jobSpec, jobStatusLabel, jobWhen } from "@mobile/data/jobs";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import type { Job } from "@web/lib/data/types";
 import { useRouter } from "expo-router";
@@ -18,8 +19,8 @@ import {
   useThemeColor,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
-import { Fragment } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { Fragment, useTransition } from "react";
+import { Platform, RefreshControl, ScrollView, View } from "react-native";
 
 const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
 
@@ -58,7 +59,7 @@ function JobList({ jobs, label }: { jobs: Job[]; label: string }) {
             accessibilityRole="button"
             accessibilityLabel={[
               job.title,
-              JOB_STATUS_LABEL[job.status],
+              jobStatusLabel(job),
               jobSpec(job),
               job.customer.name,
               jobWhen(job),
@@ -85,8 +86,16 @@ function JobList({ jobs, label }: { jobs: Job[]; label: string }) {
             <ListGroup.ItemContent className="gap-1">
               <ListGroup.ItemTitle>{job.title}</ListGroup.ItemTitle>
               <View className="items-start">
-                <Chip size="sm" variant="soft" color={statusColor[job.status]}>
-                  <Chip.Label>{JOB_STATUS_LABEL[job.status]}</Chip.Label>
+                <Chip
+                  size="sm"
+                  variant="soft"
+                  color={
+                    job.status === "accepted" && !job.paidAt
+                      ? "default"
+                      : statusColor[job.status]
+                  }
+                >
+                  <Chip.Label>{jobStatusLabel(job)}</Chip.Label>
                 </Chip>
               </View>
               <ListGroup.ItemDescription>
@@ -125,7 +134,15 @@ export default function JobsScreen() {
   const router = useRouter();
   const muted = useThemeColor("muted");
   const accent = useThemeColor("accent");
+  const { toast } = useToast();
   const jobs = useQuery(trpc.maker.jobs.queryOptions());
+  const [isPending, startTransition] = useTransition();
+  const refresh = () =>
+    startTransition(async () => {
+      const { isError } = await jobs.refetch();
+      if (isError)
+        toast.show({ label: "Couldn't refresh. Check your connection." });
+    });
 
   if (jobs.isPending) {
     return (
@@ -164,7 +181,8 @@ export default function JobsScreen() {
     );
   }
 
-  if (jobs.isError) {
+  // A failed refresh keeps the jobs already loaded.
+  if (!jobs.data) {
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -208,6 +226,14 @@ export default function JobsScreen() {
       contentInsetAdjustmentBehavior="automatic"
       className="bg-background"
       contentContainerClassName="w-full max-w-2xl self-center p-4 gap-6"
+      refreshControl={
+        <RefreshControl
+          refreshing={isPending}
+          onRefresh={refresh}
+          tintColor={muted}
+          colors={[accent]}
+        />
+      }
     >
       <AccountToolbar />
       {jobs.data.length > 0 ? (

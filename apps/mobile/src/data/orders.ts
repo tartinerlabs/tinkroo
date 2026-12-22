@@ -342,6 +342,7 @@ export function toAppOrder(order: ApiOrder, saved: SavedModel[]): Order | null {
     round: order.round,
     askedBefore: order.askedBefore.map(toOwner),
     maxOwners: MAX_OWNERS_AGAIN,
+    handedOver: !!order.handedOverAt,
     collectedAt: order.collectedAt && weekdayDayTime(order.collectedAt),
     price: order.quote && {
       total: sgd(order.quote.totalCents),

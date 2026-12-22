@@ -9,6 +9,7 @@ import {
   TextInput,
   useNativeState,
 } from "@expo/ui";
+import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { SetupFallback, saveFailed } from "@mobile/components/maker-setup";
@@ -17,11 +18,12 @@ import {
   dayLabel,
   dimensions,
   duration,
-  JOB_STATUS_LABEL,
+  jobStatusLabel,
   km,
   materialName,
   plural,
   sgd,
+  youGet,
 } from "@mobile/data/jobs";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
@@ -33,10 +35,11 @@ import { Directory, File, Paths } from "expo-file-system";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { openBrowserAsync } from "expo-web-browser";
-import { useThemeColor } from "heroui-native";
+import { Typography, useThemeColor } from "heroui-native";
 import { Timeline } from "heroui-native-pro";
-import { useState, useTransition } from "react";
-import { Alert, View } from "react-native";
+import { useEffect, useState, useTransition } from "react";
+import { Alert, Keyboard, Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** One accepted order, from the Maker's side, as the web's job page. */
 export default function JobScreen() {
@@ -59,7 +62,7 @@ export default function JobScreen() {
           </Host>
         </View>
       );
-    return <SetupFallback setup={query} />;
+    return <SetupFallback setup={query} title="Couldn't load this job" />;
   }
 
   return <JobForm job={query.data.job} windows={query.data.windows} />;
@@ -96,6 +99,25 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
   const fileLink = useMutation(trpc.maker.fileLink.mutationOptions());
   // The file downloading, if any.
   const [downloading, setDownloading] = useState<string>();
+
+  // The action bar steps aside while typing the pickup code, so it can't
+  // cover the field. The last digit closes the keyboard and brings it back.
+  const insets = useSafeAreaInsets();
+  const [keyboardShown, setKeyboardShown] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
+      () => setKeyboardShown(true),
+    );
+    const hide = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
+      () => setKeyboardShown(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const { customer } = job;
   const ended = job.status === "released" || job.status === "cancelled";
@@ -201,7 +223,71 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
     ? windows.filter((w) => w !== job.pickupWindow)
     : windows;
 
-  return (
+  /** The one step to take now, if any. `missing` says what it still needs. */
+  let action:
+    | { label: string; missing?: string; onPress: () => void }
+    | undefined;
+  if (job.status === "accepted" && job.paidAt) {
+    action = {
+      label: "Start printing",
+      onPress: () =>
+        run(
+          () => start.mutateAsync({ id: job.id }),
+          "Printing started",
+          "Can't start printing yet",
+        ),
+    };
+  } else if (job.status === "printing") {
+    action = {
+      label: "Mark ready",
+      missing:
+        modelsLeft > 0
+          ? job.lines.length === 1
+            ? "Tick the model as printed first."
+            : `Tick all ${job.lines.length} models as printed first. ${modelsLeft} still to go.`
+          : !pickupWindow
+            ? "Choose a pickup window first."
+            : undefined,
+      onPress: () =>
+        run(
+          () => markReady.mutateAsync({ id: job.id, window: pickupWindow }),
+          `Marked ready. ${customer.firstName} has your pickup window.`,
+          "Couldn't mark it ready",
+          () => setPickupWindow(""),
+        ),
+    };
+  } else if (job.status === "ready" && !job.handedOverAt) {
+    action = {
+      label: "Confirm handover",
+      missing:
+        code.length !== 4
+          ? `Enter ${customer.firstName}'s 4-digit pickup code first.`
+          : undefined,
+      onPress: () =>
+        run(
+          async () => {
+            const result = await handover.mutateAsync({ id: job.id, code });
+            // A wrong code is cleared, ready to type again
+            if (!result.ok && result.code === "wrong_code") {
+              codeText.set("");
+              setCode("");
+            }
+            return result;
+          },
+          "Handed over",
+          (errorCode) =>
+            errorCode === "wrong_code"
+              ? "Code didn't match"
+              : "Couldn't confirm the handover",
+          () => {
+            codeText.set("");
+            setCode("");
+          },
+        ),
+    };
+  }
+
+  const form = (
     <Host seedColor={accent} style={{ flex: 1 }}>
       <Stack.Screen
         options={{
@@ -212,7 +298,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
       <FieldGroup>
         <FieldGroup.Section>
           <ListItem
-            supportingText={`${JOB_STATUS_LABEL[job.status]} · ${plural(job.models, "model")} · ${plural(job.pieces, "piece")} · Accepted ${dateTime(job.acceptedAt)}`}
+            supportingText={`${jobStatusLabel(job)} · ${plural(job.models, "model")} · ${plural(job.pieces, "piece")} · Accepted ${dateTime(job.acceptedAt)}`}
           >
             {job.title}
           </ListItem>
@@ -299,8 +385,8 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
               <ListItem
                 supportingText={
                   job.quote.note
-                    ? `Your note to the customer: ${job.quote.note}`
-                    : undefined
+                    ? `${youGet(job.quote.totalCents)}\nYour note to the customer: ${job.quote.note}`
+                    : youGet(job.quote.totalCents)
                 }
                 trailing={<Text>{sgd(job.quote.totalCents)}</Text>}
               >
@@ -318,20 +404,6 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
               <ListItem trailing={<Text>{dateTime(job.paidAt)}</Text>}>
                 {`${customer.firstName} paid`}
               </ListItem>
-            ) : null}
-            {job.status === "accepted" && job.paidAt ? (
-              <Button
-                variant="text"
-                label="Start printing"
-                disabled={isPending}
-                onPress={() =>
-                  run(
-                    () => start.mutateAsync({ id: job.id }),
-                    "Printing started",
-                    "Can't start printing yet",
-                  )
-                }
-              />
             ) : null}
             {job.status === "ready" && job.handedOverAt ? (
               <ListItem
@@ -355,7 +427,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
           </FieldGroup.Section>
         )}
 
-        {inProgress ? (
+        {job.status === "printing" ? (
           <FieldGroup.Section
             title={`Printed · ${job.lines.length - modelsLeft} of ${plural(job.lines.length, "model")} done`}
           >
@@ -418,34 +490,12 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                   )
                 }
               />
-            ) : (
-              <Button
-                variant="text"
-                label="Mark ready"
-                disabled={!pickupWindow || modelsLeft > 0 || isPending}
-                onPress={() =>
-                  run(
-                    () =>
-                      markReady.mutateAsync({
-                        id: job.id,
-                        window: pickupWindow,
-                      }),
-                    `Marked ready. ${customer.firstName} has your pickup window.`,
-                    "Couldn't mark it ready",
-                    () => setPickupWindow(""),
-                  )
-                }
-              />
-            )}
+            ) : null}
             <FieldGroup.SectionFooter>
               <Text>
                 {waitingPickup
                   ? `${customer.firstName} sees the new time in chat. Agree it with them there first.`
-                  : modelsLeft > 0
-                    ? job.models === 1
-                      ? "Tick the model as printed first."
-                      : `Tick all ${job.models} models as printed first. ${modelsLeft} still to go.`
-                    : `Marking the order ready sends this window to ${customer.firstName}. They already have your postal code. Agree the exact spot in chat.`}
+                  : `Marking the order ready sends this window to ${customer.firstName}. They already have your postal code. Agree the exact spot in chat.`}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
@@ -454,55 +504,24 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
         {inProgress || (job.status === "ready" && !job.handedOverAt) ? (
           <FieldGroup.Section title="Handover">
             {job.status === "ready" ? (
-              <>
-                <TextInput
-                  value={codeText}
-                  onChangeText={(text) => {
-                    const digits = text.replace(/\D/g, "").slice(0, 4);
-                    if (digits !== text) codeText.set(digits);
-                    setCode(digits);
-                  }}
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  placeholder="4-digit pickup code"
-                  accessibilityLabel="Pickup code"
-                  placeholderTextColor={fieldPlaceholder}
-                  selectionColor={accent}
-                  cursorColor={accent}
-                  style={fieldStyle}
-                  textStyle={{ color: fieldForeground }}
-                />
-                <Button
-                  variant="text"
-                  label="Confirm handover"
-                  disabled={code.length !== 4 || isPending}
-                  onPress={() =>
-                    run(
-                      async () => {
-                        const result = await handover.mutateAsync({
-                          id: job.id,
-                          code,
-                        });
-                        // A wrong code is cleared, ready to type again
-                        if (!result.ok && result.code === "wrong_code") {
-                          codeText.set("");
-                          setCode("");
-                        }
-                        return result;
-                      },
-                      "Handed over",
-                      (errorCode) =>
-                        errorCode === "wrong_code"
-                          ? "Code didn't match"
-                          : "Couldn't confirm the handover",
-                      () => {
-                        codeText.set("");
-                        setCode("");
-                      },
-                    )
-                  }
-                />
-              </>
+              <TextInput
+                value={codeText}
+                onChangeText={(text) => {
+                  const digits = text.replace(/\D/g, "").slice(0, 4);
+                  if (digits !== text) codeText.set(digits);
+                  setCode(digits);
+                  if (digits.length === 4) Keyboard.dismiss();
+                }}
+                keyboardType="number-pad"
+                maxLength={4}
+                placeholder="4-digit pickup code"
+                accessibilityLabel="Pickup code"
+                placeholderTextColor={fieldPlaceholder}
+                selectionColor={accent}
+                cursorColor={accent}
+                style={fieldStyle}
+                textStyle={{ color: fieldForeground }}
+              />
             ) : null}
             <FieldGroup.SectionFooter>
               <Text>
@@ -630,5 +649,46 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
         ) : null}
       </FieldGroup>
     </Host>
+  );
+
+  return (
+    <View className="flex-1 bg-background">
+      {form}
+      {action && !keyboardShown ? (
+        <View
+          className="border-t border-border bg-background px-4 pt-4"
+          style={{ paddingBottom: insets.bottom + 16 }}
+        >
+          <View className="w-full max-w-2xl self-center gap-2">
+            {action.missing ? (
+              <Typography type="body-sm" color="muted" align="center">
+                {action.missing}
+              </Typography>
+            ) : null}
+            <Host
+              matchContents={{ vertical: true }}
+              seedColor={accent}
+              style={{ width: "100%" }}
+            >
+              <Button
+                variant="filled"
+                modifiers={Platform.OS === "ios" ? [controlSize("large")] : []}
+                disabled={!!action.missing || isPending}
+                onPress={action.onPress}
+              >
+                <Text
+                  style={{ width: "100%" }}
+                  modifiers={
+                    Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : []
+                  }
+                >
+                  {action.label}
+                </Text>
+              </Button>
+            </Host>
+          </View>
+        </View>
+      ) : null}
+    </View>
   );
 }

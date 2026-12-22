@@ -175,6 +175,8 @@ export type Order = {
   askedBefore?: Owner[];
   /** Most owners the customer can choose when choosing again. */
   maxOwners?: number;
+  /** The Maker entered the pickup code, so the customer can confirm. */
+  handedOver: boolean;
   collectedAt?: string;
   /** The maker's total from acceptance, e.g. "S$ 12.50", and their note. */
   price?: { total: string; note?: string };

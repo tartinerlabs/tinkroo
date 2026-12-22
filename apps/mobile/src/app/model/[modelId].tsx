@@ -8,7 +8,7 @@ import {
 import { MenuToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
-import { formatMinutes } from "@mobile/data/mock";
+import { formatMinutes, isIdeaWithoutFile } from "@mobile/data/mock";
 import { useCart, useSaved } from "@mobile/data/store";
 import { pickPhoto } from "@mobile/lib/photo";
 import { useToast } from "@mobile/lib/use-toast";
@@ -58,6 +58,7 @@ export default function ModelDetailScreen() {
     );
   }
 
+  const canOrder = Boolean(line) || !isIdeaWithoutFile(model);
   // Saved from a link: nothing was fetched, so size and fit are unknown.
   const isLinkOnly = Boolean(model.url) && !model.size && !model.fit;
 
@@ -152,35 +153,39 @@ export default function ModelDetailScreen() {
       {/* Named for screen readers, which otherwise read "RNSScreen"; the
           header stays empty because the name is the page's heading. */}
       <Stack.Screen options={{ title: model.name }} />
-      <MenuToolbar
-        accessibilityLabel="Model actions"
-        items={[
-          {
-            label: line ? "Change in cart" : "Add to cart",
-            icon: "cart",
-            onPress: openCart,
-          },
-          {
-            label: "Rename",
-            icon: "pencil",
-            hidden: !isSaved,
-            onPress: rename,
-          },
-          {
-            label: `Open on ${model.source}`,
-            icon: "safari",
-            hidden: !model.url,
-            onPress: openSource,
-          },
-          {
-            label: "Remove from Saved",
-            icon: "trash",
-            destructive: true,
-            hidden: !isSaved,
-            onPress: remove,
-          },
-        ]}
-      />
+      {/* An unsaved idea has no actions, so no empty menu. */}
+      {canOrder || isSaved || model.url ? (
+        <MenuToolbar
+          accessibilityLabel="Model actions"
+          items={[
+            {
+              label: line ? "Change in cart" : "Add to cart",
+              icon: "cart",
+              hidden: !canOrder,
+              onPress: openCart,
+            },
+            {
+              label: "Rename",
+              icon: "pencil",
+              hidden: !isSaved,
+              onPress: rename,
+            },
+            {
+              label: `Open on ${model.source}`,
+              icon: "safari",
+              hidden: !model.url,
+              onPress: openSource,
+            },
+            {
+              label: "Remove from Saved",
+              icon: "trash",
+              destructive: true,
+              hidden: !isSaved,
+              onPress: remove,
+            },
+          ]}
+        />
+      ) : null}
 
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -316,17 +321,28 @@ export default function ModelDetailScreen() {
         style={{ paddingBottom: insets.bottom + 16 }}
       >
         <View className="w-full max-w-2xl self-center gap-2">
-          <Host
-            matchContents={{ vertical: true }}
-            seedColor={accent}
-            style={{ width: "100%" }}
-          >
-            <Button variant="filled" onPress={openCart} modifiers={largeButton}>
-              <Text style={{ width: "100%" }} modifiers={fullWidth}>
-                {line ? "Update cart" : "Add to cart"}
-              </Text>
-            </Button>
-          </Host>
+          {canOrder ? (
+            <Host
+              matchContents={{ vertical: true }}
+              seedColor={accent}
+              style={{ width: "100%" }}
+            >
+              <Button
+                variant="filled"
+                onPress={openCart}
+                modifiers={largeButton}
+              >
+                <Text style={{ width: "100%" }} modifiers={fullWidth}>
+                  {line ? "Update cart" : "Add to cart"}
+                </Text>
+              </Button>
+            </Host>
+          ) : (
+            <Typography.Paragraph type="body-sm" color="muted" align="center">
+              There&apos;s no model file for this idea yet, so it can&apos;t be
+              ordered.
+            </Typography.Paragraph>
+          )}
           {isSaved ? null : (
             <Host
               matchContents={{ vertical: true }}

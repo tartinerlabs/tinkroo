@@ -27,22 +27,48 @@ export const initialsOf = (name: string) =>
     .map((part) => part[0].toUpperCase())
     .join("");
 
-/** Whether this account is set up as a Maker, and the mode it is in. */
+/**
+ * Whether this account is a Maker, and the mode it is in. Until we know, or
+ * when it can't load (e.g. offline), the app stays in the mode used last, so
+ * a Maker keeps their tabs.
+ */
 export function useMakerMode() {
   const session = authClient.useSession();
   const loggedIn = !!session.data?.user;
   const setup = useMakerSetup(loggedIn);
-  const makerState = setup.data?.state;
-  const isMaker = !!(makerState?.canGoLive || makerState?.acceptingJobs);
-  const mode = useMode();
-  // False until we know whether this account is a Maker.
-  const ready = loggedIn ? !setup.isPending : !session.isPending;
+  const state = setup.data?.state;
+  const isSetUp = !!(state?.canGoLive || state?.acceptingJobs);
+  // Paused and no longer fully set up (e.g. no printer left): still a Maker
+  // while they have jobs to finish. Not asked for customers with no setup.
+  const checksJobs = loggedIn && !!state && !isSetUp && state.doneCount > 0;
+  const trpc = useTRPC();
+  const counts = useQuery({
+    ...trpc.maker.counts.queryOptions(),
+    enabled: checksJobs,
+  });
+  const storedMode = useMode();
+
+  // Undefined while we don't know.
+  let known: boolean | undefined;
+  if (!loggedIn) {
+    // A failed session check, other than a 401, doesn't mean logged out.
+    const isUnknown =
+      session.isPending || (!!session.error && session.error.status !== 401);
+    known = isUnknown ? undefined : false;
+  } else if (state) {
+    known = checksJobs ? counts.data && counts.data.activeJobs > 0 : isSetUp;
+  }
+  const isMaker = known ?? storedMode === "maker";
+  // False while still loading; true once it loaded or failed.
+  const ready = loggedIn
+    ? !setup.isPending && !(checksJobs && counts.isPending)
+    : !session.isPending;
   // Only a Maker can be in Maker mode, e.g. after logging out.
   return {
     loggedIn,
     isMaker,
     ready,
-    mode: isMaker ? mode : "shopping",
+    mode: isMaker ? storedMode : "shopping",
   } as const;
 }
 

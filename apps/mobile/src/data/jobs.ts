@@ -1,4 +1,5 @@
 import { plural, sgd, weekdayDay, weekdayDayTime } from "@mobile/data/orders";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { Job, MaterialId, Request } from "@web/lib/data/types";
 
 // The text the Maker screens show for requests and jobs, as the web words it.
@@ -7,6 +8,10 @@ export { plural, sgd };
 
 /** "PLA", "PA-CF" */
 export const materialName = (id: MaterialId) => id.toUpperCase();
+
+/** "You get S$ 38.00 after Tinkroo's 5% fee", rounded as the payment does. */
+export const youGet = (totalCents: number) =>
+  `You get ${sgd(totalCents - Math.round((totalCents * MAKER_COMMISSION_PERCENT) / 100))} after Tinkroo's ${MAKER_COMMISSION_PERCENT}% fee`;
 
 /** "1.9 km" */
 export const km = (n: number) => `${n.toFixed(1)} km`;
@@ -96,6 +101,12 @@ export const JOB_STATUS_LABEL: Record<Job["status"], string> = {
   released: "Released",
   cancelled: "Cancelled",
 };
+
+/** The status, saying whether an accepted job is paid and can start. */
+export function jobStatusLabel(job: Job) {
+  if (job.status !== "accepted") return JOB_STATUS_LABEL[job.status];
+  return job.paidAt ? "Paid, ready to start" : "Waiting for payment";
+}
 
 /** One model's material, colour and quantity, or the counts for several. */
 export function jobSpec(job: Job) {

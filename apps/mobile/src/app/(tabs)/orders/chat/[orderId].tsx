@@ -19,7 +19,7 @@ import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
   Card,
@@ -135,6 +135,7 @@ export default function OrderChatScreen() {
   }
 
   if (!order && error) {
+    const loggedOut = error.code === "UNAUTHORIZED";
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -146,21 +147,33 @@ export default function OrderChatScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
+                name={
+                  loggedOut
+                    ? { ios: "person.crop.circle", android: "account_circle" }
+                    : { ios: "wifi.exclamationmark", android: "wifi_off" }
+                }
                 size={26}
                 tintColor={muted}
               />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
-              Couldn’t load this chat
+              {loggedOut
+                ? "Log in to see this order"
+                : "Couldn’t load this chat"}
             </EmptyState.Title>
             <EmptyState.Description>
-              Check your connection and try again.
+              {loggedOut
+                ? "Your orders and chats with Makers are kept with your account."
+                : "Check your connection and try again."}
             </EmptyState.Description>
           </EmptyState.Header>
           <EmptyState.Content>
             <Host matchContents seedColor={accent}>
-              <Button variant="filled" label="Try again" onPress={refetch} />
+              <Button
+                variant="filled"
+                label={loggedOut ? "Log in" : "Try again"}
+                onPress={loggedOut ? () => router.push("/login") : refetch}
+              />
             </Host>
           </EmptyState.Content>
         </EmptyState>
@@ -232,6 +245,7 @@ export default function OrderChatScreen() {
   }
 
   if (chatQuery.isError && !chatQuery.data) {
+    const loggedOut = chatQuery.error.data?.code === "UNAUTHORIZED";
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -243,24 +257,34 @@ export default function OrderChatScreen() {
           <EmptyState.Header>
             <EmptyState.Media variant="icon">
               <SymbolView
-                name={{ ios: "exclamationmark.bubble", android: "feedback" }}
+                name={
+                  loggedOut
+                    ? { ios: "person.crop.circle", android: "account_circle" }
+                    : { ios: "exclamationmark.bubble", android: "feedback" }
+                }
                 size={26}
                 tintColor={muted}
               />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
-              Couldn’t load this chat
+              {loggedOut
+                ? "Log in to see this order"
+                : "Couldn’t load this chat"}
             </EmptyState.Title>
             <EmptyState.Description>
-              Check your connection and try again.
+              {loggedOut
+                ? "Your orders and chats with Makers are kept with your account."
+                : "Check your connection and try again."}
             </EmptyState.Description>
           </EmptyState.Header>
           <EmptyState.Content>
             <Host matchContents seedColor={accent}>
               <Button
                 variant="filled"
-                label="Try again"
-                onPress={() => chatQuery.refetch()}
+                label={loggedOut ? "Log in" : "Try again"}
+                onPress={() =>
+                  loggedOut ? router.push("/login") : chatQuery.refetch()
+                }
               />
             </Host>
           </EmptyState.Content>

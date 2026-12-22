@@ -42,6 +42,7 @@ import {
 import { NumberStepper } from "heroui-native-pro";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
@@ -49,13 +50,18 @@ import {
   Platform,
   ScrollView,
   type ScrollViewInstance,
+  useWindowDimensions,
   View,
-  type ViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** Stepper buttons are 38pt: 44pt touch on iOS, 48dp on Android. */
 const stepperSlop = Platform.OS === "android" ? 5 : 3;
+
+/** Longest note the server takes, and when to start counting down to it. */
+const MAX_NOTE = 300;
+const NOTE_WARNING = 250;
+const NOTE_TOO_LONG = `The Maker only gets the first ${MAX_NOTE} characters.`;
 
 export default function AddToCartScreen() {
   const fieldStyle = useFieldStyle();
@@ -78,9 +84,19 @@ export default function AddToCartScreen() {
   );
   const [qty, setQty] = useState(existing?.qty ?? 1);
   const note = useNativeState(existing?.note ?? "");
+  // The native note doesn't re-render, so track its length for the limit.
+  const [noteLength, setNoteLength] = useState(existing?.note?.length ?? 0);
+  const noteOver = noteLength - MAX_NOTE;
+  const isNoteTooLong = noteOver > 0;
+  // accessibilityLiveRegion reads the limit out on Android only.
+  useEffect(() => {
+    if (Platform.OS === "ios" && isNoteTooLong)
+      AccessibilityInfo.announceForAccessibility(NOTE_TOO_LONG);
+  }, [isNoteTooLong]);
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const rootRef = useRef<ViewInstance>(null);
-  // Where this sheet starts on screen, so the keyboard offset is right.
+  // The gap above this sheet, so the footer clears the keyboard. Measured from
+  // the heights: inside a sheet, measureInWindow gives 0 for the top.
+  const { height: windowHeight } = useWindowDimensions();
   const [topOffset, setTopOffset] = useState(0);
   const [isNoteFocused, setIsNoteFocused] = useState(false);
   // The note is last: once the keyboard is up, scroll it into view above
@@ -114,7 +130,9 @@ export default function AddToCartScreen() {
       material,
       colourId,
       qty,
-      note: note.get().trim() || undefined,
+      // Cut here, not with maxLength: Expo UI's maxLength drops the change
+      // event for the last allowed character.
+      note: note.get().trim().slice(0, MAX_NOTE).trim() || undefined,
       file,
     });
   };
@@ -184,14 +202,11 @@ export default function AddToCartScreen() {
       className="flex-1 bg-background"
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={topOffset}
+      onLayout={(event) =>
+        setTopOffset(windowHeight - event.nativeEvent.layout.height)
+      }
     >
-      <View
-        ref={rootRef}
-        className="flex-1"
-        onLayout={() =>
-          rootRef.current?.measureInWindow((_x, y) => setTopOffset(y))
-        }
-      >
+      <View className="flex-1">
         {cancel}
         <ScrollView
           ref={scrollRef}
@@ -418,6 +433,7 @@ export default function AddToCartScreen() {
                 numberOfLines={3}
                 placeholder="For example: matte finish if you have it"
                 accessibilityLabel="Note for the Maker"
+                onChangeText={(text) => setNoteLength(text.trim().length)}
                 onFocus={() => setIsNoteFocused(true)}
                 onBlur={() => setIsNoteFocused(false)}
                 placeholderTextColor={fieldPlaceholder}
@@ -430,6 +446,19 @@ export default function AddToCartScreen() {
                 textStyle={{ color: fieldForeground }}
               />
             </Host>
+            {isNoteTooLong ? (
+              <Typography.Paragraph
+                type="body-sm"
+                className="text-danger"
+                accessibilityLiveRegion="polite"
+              >
+                {`${NOTE_TOO_LONG} Yours is ${noteOver} too long.`}
+              </Typography.Paragraph>
+            ) : noteLength >= NOTE_WARNING ? (
+              <Typography.Paragraph type="body-sm" color="muted">
+                {`${noteLength} of ${MAX_NOTE} characters`}
+              </Typography.Paragraph>
+            ) : null}
           </View>
 
           <Typography.Paragraph type="body-sm" color="muted">

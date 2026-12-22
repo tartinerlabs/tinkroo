@@ -81,6 +81,7 @@ export default function PayScreen() {
   }
 
   if (!order && error) {
+    const loggedOut = error.code === "UNAUTHORIZED";
     return (
       <View
         className="gap-4 bg-background px-6 pt-6"
@@ -88,17 +89,21 @@ export default function PayScreen() {
       >
         <View className="gap-2">
           <Typography.Heading type="h3" accessibilityRole="header">
-            Couldn’t load this order
+            {loggedOut
+              ? "Log in to see this order"
+              : "Couldn’t load this order"}
           </Typography.Heading>
           <Typography color="muted">
-            Check your connection and try again.
+            {loggedOut
+              ? "Your orders and chats with Makers are kept with your account."
+              : "Check your connection and try again."}
           </Typography>
         </View>
         <Host matchContents seedColor={accent}>
           <Button
             variant="filled"
-            label="Try again"
-            onPress={refetch}
+            label={loggedOut ? "Log in" : "Try again"}
+            onPress={loggedOut ? () => router.push("/login") : refetch}
             modifiers={large}
           />
         </Host>

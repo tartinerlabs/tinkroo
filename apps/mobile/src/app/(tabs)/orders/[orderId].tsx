@@ -8,7 +8,12 @@ import { formatMinutes, MAX_OWNERS_AGAIN } from "@mobile/data/mock";
 import { useOrders } from "@mobile/data/store";
 import type { OrderStatus } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import {
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+} from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
   Avatar,
@@ -22,8 +27,15 @@ import {
   useThemeColor,
 } from "heroui-native";
 import { EmptyState, ProgressBar, Timeline } from "heroui-native-pro";
-import { Fragment } from "react";
-import { Alert, Linking, Platform, ScrollView, View } from "react-native";
+import { Fragment, useTransition } from "react";
+import {
+  Alert,
+  Linking,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Steps: Requested, Accepted, Paid, Printing, Ready, Collected.
@@ -59,19 +71,30 @@ export default function OrderDetailScreen() {
   const successColor = useThemeColor("success");
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const store = useOrders();
   const {
     orders,
-    isPending,
     error,
     refetch,
+    refetchOnFocus,
     cancel,
     confirmCollected,
     reorder,
     declinePrice,
-  } = useOrders();
+  } = store;
   const order = orders.find((o) => o.id === orderId);
+  const [isPending, startTransition] = useTransition();
+  useFocusEffect(refetchOnFocus);
+  const refresh = () =>
+    startTransition(async () => {
+      const { isError } = await refetch();
+      if (isError)
+        toast.show({
+          label: "Couldn't refresh. Try again.",
+        });
+    });
 
-  if (!order && isPending) {
+  if (!order && store.isPending) {
     return (
       <View className="flex-1 bg-background">
         <Stack.Screen options={{ title: "Order" }} />
@@ -116,6 +139,7 @@ export default function OrderDetailScreen() {
   }
 
   if (!order) {
+    const loggedOut = error?.code === "UNAUTHORIZED";
     return (
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -128,21 +152,29 @@ export default function OrderDetailScreen() {
             <EmptyState.Media variant="icon">
               <SymbolView
                 name={
-                  error
-                    ? { ios: "wifi.exclamationmark", android: "wifi_off" }
-                    : { ios: "shippingbox", android: "package_2" }
+                  loggedOut
+                    ? { ios: "person.crop.circle", android: "account_circle" }
+                    : error
+                      ? { ios: "wifi.exclamationmark", android: "wifi_off" }
+                      : { ios: "shippingbox", android: "package_2" }
                 }
                 size={24}
                 tintColor={mutedColor}
               />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
-              {error ? "Couldn't load this order" : "Order not found"}
+              {loggedOut
+                ? "Log in to see this order"
+                : error
+                  ? "Couldn't load this order"
+                  : "Order not found"}
             </EmptyState.Title>
             <EmptyState.Description>
-              {error
-                ? "Check your connection and try again."
-                : "This order was cancelled or is no longer available."}
+              {loggedOut
+                ? "Your orders and chats with Makers are kept with your account."
+                : error
+                  ? "Check your connection and try again."
+                  : "This order was cancelled or is no longer available."}
             </EmptyState.Description>
           </EmptyState.Header>
           {error ? (
@@ -150,8 +182,8 @@ export default function OrderDetailScreen() {
               <Host matchContents seedColor={accent}>
                 <Button
                   variant="filled"
-                  label="Try again"
-                  onPress={refetch}
+                  label={loggedOut ? "Log in" : "Try again"}
+                  onPress={loggedOut ? () => router.push("/login") : refetch}
                   modifiers={large}
                 />
               </Host>
@@ -197,8 +229,23 @@ export default function OrderDetailScreen() {
     });
 
   const addToCartAgain = () => {
-    reorder(order.id);
-    toast.show({ label: "Added to your cart" });
+    const added = reorder(order.id);
+    const total = order.lines.length;
+    // Files aren't kept with a past order, so they are always needed again.
+    if (added === 0) {
+      toast.show({
+        label: "We couldn't add these models",
+        description: "Add the model files again to order them.",
+      });
+      return;
+    }
+    toast.show({
+      label:
+        added < total
+          ? `Added ${added} of ${total} models`
+          : "Added to your cart",
+      description: "Add the model files again before you send your request.",
+    });
     router.push("/cart");
   };
 
@@ -239,7 +286,9 @@ export default function OrderDetailScreen() {
   const mapsQuery = owner ? `Singapore ${owner.postalCode}` : "";
   const openMaps = () =>
     Linking.openURL(
-      `https://maps.apple.com/?q=Singapore%20${owner?.postalCode ?? ""}`,
+      Platform.OS === "android"
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`
+        : `https://maps.apple.com/?q=${encodeURIComponent(mapsQuery)}`,
     ).catch(() => toast.show({ label: "Couldn't open Maps" }));
   const pickupCodeLabel = order.pickup?.collectionCode
     ? `Pickup code ${order.pickup.collectionCode.split("").join(" ")}`
@@ -381,6 +430,11 @@ export default function OrderDetailScreen() {
         </Button>
       </Host>
     </View>
+  ) : hasPickup && ready && !order.handedOver ? (
+    <Typography.Paragraph type="body-sm" color="muted" align="center">
+      Give {ownerFirstName} your pickup code when you collect. Once they enter
+      it, you can confirm here that you have everything.
+    </Typography.Paragraph>
   ) : hasPickup && ready ? (
     <Host
       matchContents={{ vertical: true }}
@@ -420,6 +474,14 @@ export default function OrderDetailScreen() {
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1"
         contentContainerClassName="w-full max-w-2xl self-center p-4 gap-4"
+        refreshControl={
+          <RefreshControl
+            refreshing={isPending}
+            onRefresh={refresh}
+            tintColor={accent}
+            colors={[accent]}
+          />
+        }
       >
         {plainHeader ? (
           <View className="items-start gap-2">
@@ -535,7 +597,9 @@ export default function OrderDetailScreen() {
                   Sent {order.sentAt}
                   {round > 1
                     ? order.releasedBy
-                      ? `, after ${order.releasedBy} couldn’t print it`
+                      ? order.declinedPrice
+                        ? `, after you declined ${order.releasedBy}’s price`
+                        : `, after ${order.releasedBy} couldn’t print it`
                       : ", after no one accepted your first request"
                     : ""}
                   . {order.candidates.length === 1 ? "They" : "Each of them"}{" "}
@@ -656,16 +720,20 @@ export default function OrderDetailScreen() {
             <Card.Body className="gap-4">
               <View className="gap-1">
                 <Card.Title>
-                  {order.releasedBy} can’t print your order
+                  {order.declinedPrice
+                    ? `You declined ${order.releasedBy}’s price`
+                    : `${order.releasedBy} can’t print your order`}
                 </Card.Title>
                 <Card.Description>
-                  {order.releasedBy} couldn’t finish it and handed the whole
-                  order back on {order.releasedAt}. Your files and options
-                  haven’t changed. Choose up to {maxOwners} new Makers who can
-                  print {allModels} {plural(models, "model")}.
+                  {order.declinedPrice
+                    ? `Your order came back to you on ${order.releasedAt}.`
+                    : `${order.releasedBy} couldn’t finish it and handed the whole order back on ${order.releasedAt}.`}{" "}
+                  Your files and options haven’t changed. Choose up to{" "}
+                  {maxOwners} new Makers who can print {allModels}{" "}
+                  {plural(models, "model")}.
                 </Card.Description>
               </View>
-              {order.releaseReason ? (
+              {order.releaseReason && !order.declinedPrice ? (
                 <Surface variant="secondary" className="gap-1">
                   <Typography type="body-sm" color="muted">
                     {order.releasedBy}’s reason

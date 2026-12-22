@@ -143,19 +143,21 @@ export function SaveToolbar({
   return <ActionToolbar label={label} onPress={onPress} disabled={disabled} />;
 }
 
-/** Loading, or the setup couldn't load (with Try again). */
+/** Loading, or the setup (or what `title` names) couldn't load, with Try again. */
 export function SetupFallback({
   setup,
+  title = "Couldn’t load your setup",
 }: {
   /** The setup query, or another the screen waits for. */
   setup: { isPending: boolean; isFetching: boolean; refetch: () => unknown };
+  title?: string;
 }) {
   const [accent, muted] = useThemeColor(["accent", "muted"]);
 
   if (setup.isPending) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator accessibilityLabel="Loading your setup" />
+        <ActivityIndicator accessibilityLabel="Loading" />
       </View>
     );
   }
@@ -175,9 +177,7 @@ export function SetupFallback({
               tintColor={muted}
             />
           </EmptyState.Media>
-          <EmptyState.Title className="font-semibold">
-            Couldn’t load your setup
-          </EmptyState.Title>
+          <EmptyState.Title className="font-semibold">{title}</EmptyState.Title>
           <EmptyState.Description>
             Check your connection and try again.
           </EmptyState.Description>

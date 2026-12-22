@@ -110,6 +110,7 @@ export default function NotificationsScreen() {
   }
 
   const items = list.data ?? [];
+  const loggedOut = list.error?.data?.code === "UNAUTHORIZED";
 
   if (list.isError || items.length === 0) {
     return (
@@ -123,23 +124,29 @@ export default function NotificationsScreen() {
             <EmptyState.Media variant="icon">
               <SymbolView
                 name={
-                  list.isError
-                    ? { ios: "wifi.exclamationmark", android: "wifi_off" }
-                    : { ios: "bell", android: "notifications" }
+                  loggedOut
+                    ? { ios: "person.crop.circle", android: "account_circle" }
+                    : list.isError
+                      ? { ios: "wifi.exclamationmark", android: "wifi_off" }
+                      : { ios: "bell", android: "notifications" }
                 }
                 size={26}
                 tintColor={muted}
               />
             </EmptyState.Media>
             <EmptyState.Title className="font-semibold">
-              {list.isError
-                ? "Couldn't load notifications"
-                : "No notifications yet"}
+              {loggedOut
+                ? "Log in to see your notifications"
+                : list.isError
+                  ? "Couldn't load notifications"
+                  : "No notifications yet"}
             </EmptyState.Title>
             <EmptyState.Description>
-              {list.isError
-                ? "Check your connection and try again."
-                : "When a Maker accepts, sends a photo or has your prints ready, it shows up here."}
+              {loggedOut
+                ? "Updates about your orders are kept with your account."
+                : list.isError
+                  ? "Check your connection and try again."
+                  : "When a Maker accepts, sends a photo or has your prints ready, it shows up here."}
             </EmptyState.Description>
           </EmptyState.Header>
           {list.isError ? (
@@ -147,9 +154,11 @@ export default function NotificationsScreen() {
               <Host matchContents seedColor={accent}>
                 <Button
                   variant="filled"
-                  label="Try again"
+                  label={loggedOut ? "Log in" : "Try again"}
                   modifiers={largeButton}
-                  onPress={() => list.refetch()}
+                  onPress={() =>
+                    loggedOut ? router.push("/login") : list.refetch()
+                  }
                 />
               </Host>
             </EmptyState.Content>

@@ -18,6 +18,10 @@ import {
 import { sgd } from "@mobile/data/orders";
 import { authClient } from "@mobile/lib/auth-client";
 import { switchMode, useMode } from "@mobile/lib/mode";
+import {
+  requestNotifications,
+  useNotificationStatus,
+} from "@mobile/lib/notifications";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -31,6 +35,7 @@ import { useState, useTransition } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   ScrollView,
   View,
@@ -188,6 +193,17 @@ function Overview({ setup }: { setup: MakerSetup }) {
     trpc.maker.setAcceptingJobs.mutationOptions(),
   );
 
+  const [notifications, setNotifications] = useNotificationStatus();
+  const turnOnNotifications = () => {
+    if (notifications === "denied") {
+      Linking.openSettings();
+      return;
+    }
+    requestNotifications()
+      .then(setNotifications)
+      .catch(() => Linking.openSettings());
+  };
+
   const apply = (next: boolean) => {
     setOn(next);
     startTransition(async () => {
@@ -201,7 +217,21 @@ function Overview({ setup }: { setup: MakerSetup }) {
         await queryClient.invalidateQueries({
           queryKey: trpc.maker.setup.queryKey(),
         });
-        if (next) toast.show({ label: "You’re taking requests" });
+        if (!next) return;
+        toast.show({ label: "You’re taking requests" });
+        // Says why first; the phone's own question comes after.
+        if (notifications === "undetermined" || notifications === "denied")
+          Alert.alert(
+            "Hear about new requests?",
+            `Each request goes to the first Maker to accept. ${notifications === "denied" ? "Turn on notifications in Settings" : "Turn on notifications"} so you don't miss one.`,
+            [
+              { text: "Not now", style: "cancel" },
+              {
+                text: notifications === "denied" ? "Open Settings" : "Turn on",
+                onPress: turnOnNotifications,
+              },
+            ],
+          );
       } catch (error) {
         setOn(!next);
         saveFailed(error, next ? "Not turned on" : "Not turned off");
@@ -316,14 +346,36 @@ function Overview({ setup }: { setup: MakerSetup }) {
             />
             <FieldGroup.SectionFooter>
               <Text>
-                {on && !state.canGoLive
-                  ? "You're taking requests. Finish setting up how you get paid so we can pay you for jobs."
-                  : state.canGoLive
+                {on && !state.payouts
+                  ? state.payoutsStarted && !state.payoutsActionNeeded
+                    ? "Customers can't see you yet. Stripe is checking your details so we can pay you."
+                    : "Customers can't see you yet. Finish Get paid above so we can pay you, then they can choose you."
+                  : on || state.canGoLive
                     ? `Turn on to let customers near ${profile.area} pick you. Turn it off any time, like when you're away or your printers are busy.`
                     : "Turns on after your details, printers, filament, pickup area, prices and payouts are set up."}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
+
+          {state.acceptingJobs &&
+          (notifications === "undetermined" || notifications === "denied") ? (
+            <FieldGroup.Section>
+              <ListItem onPress={turnOnNotifications}>
+                <Text textStyle={{ color: link }}>
+                  {notifications === "denied"
+                    ? "Open Settings"
+                    : "Turn on notifications"}
+                </Text>
+              </ListItem>
+              <FieldGroup.SectionFooter>
+                <Text>
+                  {notifications === "denied"
+                    ? "Notifications are off, so you could miss a request. Turn them on in Settings. Each request goes to the first Maker to accept."
+                    : "Each request goes to the first Maker to accept. We'll tell you when one comes in."}
+                </Text>
+              </FieldGroup.SectionFooter>
+            </FieldGroup.Section>
+          ) : null}
 
           {state.acceptingJobs && mode !== "maker" ? (
             <FieldGroup.Section>
@@ -359,14 +411,14 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
   const { mutateAsync: refreshPayouts } = useMutation(
     trpc.maker.refreshPayouts.mutationOptions(),
   );
-  const [isOpeningStripe, startOpeningStripe] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const kind =
     state.payouts && !state.payoutsActionNeeded ? "dashboard" : "setup";
 
   // Payouts are set up on Stripe's own page. Stripe sends the Maker back to
   // this screen; the status is then read from Stripe, never assumed.
   const openStripe = () =>
-    startOpeningStripe(async () => {
+    startTransition(async () => {
       if (!state.profile) {
         Alert.alert(
           "Add your details first",
@@ -419,7 +471,7 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
               : "Not set up. Your bank account and ID, so we can pay you. Opens Stripe."
       }
       trailing={
-        isOpeningStripe ? (
+        isPending ? (
           <ActivityIndicator />
         ) : (
           <SymbolView

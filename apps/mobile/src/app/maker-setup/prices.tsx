@@ -21,6 +21,7 @@ import {
 } from "@mobile/components/maker-setup";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation } from "@tanstack/react-query";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import { useThemeColor } from "heroui-native";
 import { useRef, useTransition } from "react";
 import { Platform } from "react-native";
@@ -185,7 +186,9 @@ function PricesForm({ setup }: { setup: MakerSetup }) {
         >
           <FieldGroup.Section>
             <FieldGroup.SectionFooter>
-              <Text>{STEP_COPY.prices.active}</Text>
+              <Text>
+                {`${STEP_COPY.prices.active} Tinkroo keeps ${MAKER_COMMISSION_PERCENT}% of that total as its fee, and you get the rest.`}
+              </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
 

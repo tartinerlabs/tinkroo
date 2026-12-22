@@ -12,6 +12,7 @@ import { authClient } from "@mobile/lib/auth-client";
 import { linkedModel, parseModelLink } from "@mobile/lib/model-link";
 import { photoFromFile } from "@mobile/lib/photo";
 import { useTRPC } from "@mobile/lib/trpc";
+import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   CustomerCartLine,
@@ -31,6 +32,7 @@ import {
   createContext,
   type ReactNode,
   use,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -143,11 +145,12 @@ const toCustomerLine = (line: CartLine) => ({
  * The signed-in account's Saved, cart and postal code, and a way to change the
  * cached copy at once while a save runs. Undefined data when logged out.
  * After the last running save, the account's copy is fetched again, so a
- * failed save is undone.
+ * failed save is undone. `onFailure` says so in a toast.
  */
 function useAccountItems() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: session, isPending: isSessionPending } =
     authClient.useSession();
   const loggedIn = !!session?.user;
@@ -166,6 +169,9 @@ function useAccountItems() {
     if (queryClient.isMutating() <= 1)
       queryClient.invalidateQueries({ queryKey });
   };
+  // One id, so several failed saves show one toast.
+  const saveFailed = (label: string) =>
+    toast.show({ id: "save-failed", label });
 
   return {
     loggedIn,
@@ -173,8 +179,24 @@ function useAccountItems() {
     isSessionPending,
     items: loggedIn ? query.data : undefined,
     isPending: loggedIn && query.isPending,
+    /** The account's items never loaded, so there is nothing to show. */
+    isError: loggedIn && query.isLoadingError,
+    refetch: () => {
+      query.refetch();
+    },
     update,
     settle,
+    // Passed to useMutation, not mutate: mutate's callbacks run only for the
+    // latest of several saves.
+    onFailure: {
+      onSuccess: (result: { ok: true } | { ok: false; error: string }) => {
+        if (!result.ok) saveFailed(result.error);
+      },
+      onError: () =>
+        saveFailed(
+          "Couldn't save that change. Check your connection and try again.",
+        ),
+    },
   };
 }
 
@@ -183,6 +205,9 @@ type SavedStore = {
   models: SavedModel[];
   /** False until the saved list has been read. */
   isLoaded: boolean;
+  /** Set when the account's saved list couldn't be loaded. */
+  isError: boolean;
+  refetch: () => void;
   /** Adds a model to Saved. Returns false when it was already there. */
   add: (model: SavedModel) => boolean;
   remove: (modelId: string) => void;
@@ -221,10 +246,18 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     "saved-models-v2",
     [],
   );
-  const save = useMutation(trpc.customer.save.mutationOptions());
-  const unsave = useMutation(trpc.customer.unsave.mutationOptions());
-  const rename = useMutation(trpc.customer.rename.mutationOptions());
-  const setPhoto = useMutation(trpc.customer.setPhoto.mutationOptions());
+  const save = useMutation(
+    trpc.customer.save.mutationOptions(account.onFailure),
+  );
+  const unsave = useMutation(
+    trpc.customer.unsave.mutationOptions(account.onFailure),
+  );
+  const rename = useMutation(
+    trpc.customer.rename.mutationOptions(account.onFailure),
+  );
+  const setPhoto = useMutation(
+    trpc.customer.setPhoto.mutationOptions(account.onFailure),
+  );
   const { mutateAsync: mergeAsync } = useMutation(
     trpc.customer.merge.mutationOptions(),
   );
@@ -277,6 +310,8 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     isLoaded: account.loggedIn
       ? !account.isPending
       : !account.isSessionPending && isLocalLoaded,
+    isError: account.isError,
+    refetch: account.refetch,
     add: (model) => {
       if (saved.some((m) => m.id === model.id)) return false;
       if (!account.loggedIn) {
@@ -400,7 +435,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     SecureStore,
   );
   const setPostalCode = useMutation(
-    trpc.customer.setPostalCode.mutationOptions(),
+    trpc.customer.setPostalCode.mutationOptions(account.onFailure),
   );
   const { mutateAsync: mergeAsync } = useMutation(
     trpc.customer.merge.mutationOptions(),
@@ -449,6 +484,11 @@ export function useProfile() {
 
 type CartStore = {
   lines: CartLine[];
+  /** False until the cart has been read. */
+  isLoaded: boolean;
+  /** Set when the account's cart couldn't be loaded. */
+  isError: boolean;
+  refetch: () => void;
   upsert: (line: CartLine) => void;
   setQty: (modelId: string, qty: number) => void;
   setFile: (modelId: string, file: UploadedFile) => void;
@@ -462,11 +502,21 @@ const CartContext = createContext<CartStore | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const trpc = useTRPC();
   const account = useAccountItems();
-  const upsertLine = useMutation(trpc.customer.upsertLine.mutationOptions());
-  const setQuantity = useMutation(trpc.customer.setQuantity.mutationOptions());
-  const setLineFile = useMutation(trpc.customer.setLineFile.mutationOptions());
-  const removeLine = useMutation(trpc.customer.removeLine.mutationOptions());
-  const clearCart = useMutation(trpc.customer.clearCart.mutationOptions());
+  const upsertLine = useMutation(
+    trpc.customer.upsertLine.mutationOptions(account.onFailure),
+  );
+  const setQuantity = useMutation(
+    trpc.customer.setQuantity.mutationOptions(account.onFailure),
+  );
+  const setLineFile = useMutation(
+    trpc.customer.setLineFile.mutationOptions(account.onFailure),
+  );
+  const removeLine = useMutation(
+    trpc.customer.removeLine.mutationOptions(account.onFailure),
+  );
+  const clearCart = useMutation(
+    trpc.customer.clearCart.mutationOptions(account.onFailure),
+  );
   const { mutateAsync: mergeAsync } = useMutation(
     trpc.customer.merge.mutationOptions(),
   );
@@ -508,6 +558,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const store: CartStore = {
     lines,
+    isLoaded: account.loggedIn
+      ? !account.isPending
+      : !account.isSessionPending && isLocalLoaded,
+    isError: account.isError,
+    refetch: account.refetch,
     upsert: (line) => {
       if (!account.loggedIn) {
         setLocal((current) => [
@@ -659,7 +714,13 @@ type OrdersStore = {
   isPending: boolean;
   /** Set when loading failed; "UNAUTHORIZED" when no one is logged in. */
   error?: { code?: string; message: string };
-  refetch: () => void;
+  refetch: () => Promise<{ isError: boolean }>;
+  /**
+   * Refetches once the orders have loaded, for a screen gaining focus. Does
+   * nothing before that, so a login or connection error stays put. Never
+   * changes, so it can be an effect.
+   */
+  refetchOnFocus: () => void;
   /** Sends the cart as one request to the chosen makers. Returns the new order's id. */
   send: (
     lines: RequestLine[],
@@ -714,6 +775,13 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const orders = (list.data ?? []).flatMap(
     (o) => toAppOrder(o, saved.models) ?? [],
   );
+  // The query's own refetch never changes; its result object does.
+  const { refetch: refetchList } = list;
+  const refetchOnFocus = useCallback(() => {
+    const loaded = queryClient.getQueryData(trpc.orders.list.queryKey());
+    // Joins a fetch already running instead of starting over.
+    if (loaded) refetchList({ cancelRefetch: false });
+  }, [queryClient, trpc, refetchList]);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: trpc.orders.pathKey() });
   const sendOrder = useMutation(trpc.orders.send.mutationOptions());
@@ -741,7 +809,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     error: list.error
       ? { code: list.error.data?.code, message: list.error.message }
       : undefined,
-    refetch: () => list.refetch(),
+    refetch: () => refetchList(),
+    refetchOnFocus,
     send: async (lines, ownerIds, postalCode) => {
       const result = await sendOrder.mutateAsync({
         lines,

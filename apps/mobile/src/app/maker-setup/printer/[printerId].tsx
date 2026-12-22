@@ -134,6 +134,9 @@ function PrinterForm({
   const [photos, setPhotos] = useState<PrinterPhotos>(
     savedPhotos ?? { printer: "" },
   );
+  // Each refetch signs new links to the same photos, so compare with the
+  // links the form started with
+  const [startPhotos] = useState(savedPhotos);
   // Photos still being shrunk; saving waits for them
   const [addingPhotos, setAddingPhotos] = useState(0);
   const addingPhoto = (busy: boolean) =>
@@ -258,9 +261,9 @@ function PrinterForm({
           : undefined,
       // A saved photo goes back as SAVED_PHOTO, so the request stays small
       photos: {
-        printer: keep(photos.printer, savedPhotos?.printer) ?? "",
-        serial: keep(photos.serial, savedPhotos?.serial),
-        print: keep(photos.print, savedPhotos?.print),
+        printer: keep(photos.printer, startPhotos?.printer) ?? "",
+        serial: keep(photos.serial, startPhotos?.serial),
+        print: keep(photos.print, startPhotos?.print),
       },
     };
     startTransition(async () => {

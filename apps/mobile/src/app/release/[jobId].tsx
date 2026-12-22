@@ -1,4 +1,11 @@
-import { FieldGroup, Picker, Text, TextInput, useNativeState } from "@expo/ui";
+import {
+  FieldGroup,
+  ListItem,
+  Picker,
+  Text,
+  TextInput,
+  useNativeState,
+} from "@expo/ui";
 import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { ActionToolbar, CloseToolbar } from "@mobile/components/header-actions";
@@ -32,8 +39,18 @@ export default function ReleaseScreen() {
       <CloseToolbar />
       {query.data ? (
         <ReleaseForm job={query.data.job} />
+      ) : query.isSuccess ? (
+        <Host style={{ flex: 1 }}>
+          <FieldGroup>
+            <FieldGroup.Section>
+              <ListItem supportingText="It may have been another Maker's.">
+                Job not found
+              </ListItem>
+            </FieldGroup.Section>
+          </FieldGroup>
+        </Host>
       ) : (
-        <SetupFallback setup={query} />
+        <SetupFallback setup={query} title="Couldn't load this job" />
       )}
     </View>
   );
@@ -66,7 +83,7 @@ function ReleaseForm({ job }: { job: Job }) {
   const confirm = () =>
     Alert.alert(
       "Release the whole order?",
-      `${firstName} sees your reason, "${message}", and chooses another Maker. You won't be asked for this order again, and the chat turns read-only.`,
+      `${job.paidAt ? `${firstName} gets a full refund, and you won't be paid for this order. ` : ""}${firstName} sees your reason, "${message}", and chooses another Maker. You won't be asked for this order again, and the chat turns read-only.`,
       [
         { text: "Keep order", style: "cancel" },
         {
@@ -118,6 +135,13 @@ function ReleaseForm({ job }: { job: Job }) {
               : undefined
           }
         >
+          {job.paidAt ? (
+            <FieldGroup.Section>
+              <ListItem supportingText="You won't be paid for this order.">
+                {`${firstName} has paid and gets a full refund`}
+              </ListItem>
+            </FieldGroup.Section>
+          ) : null}
           <FieldGroup.Section title="Reason">
             <Picker
               selectedValue={reason}

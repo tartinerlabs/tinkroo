@@ -151,6 +151,10 @@ export const ideas: { modelId: string; category: IdeaCategory }[] = [
   { modelId: "headphone-hook", category: "Desk" },
 ];
 
+/** An idea with no link has no model file either, so it can't be ordered. */
+export const isIdeaWithoutFile = (model: SavedModel) =>
+  !model.url && ideas.some((idea) => idea.modelId === model.id);
+
 /**
  * Every maker near the customer. The first four can print the current cart.
  * areaCenter is the maker's planning area anchor (Tampines 1.3540,103.9450;
@@ -310,8 +314,8 @@ export const ratingTags: { id: RatingTag; label: string }[] = [
 
 export const statusLabel: Record<Order["status"], string> = {
   requested: "Requested",
-  expired: "No Maker accepted",
-  released: "Choose another Maker",
+  expired: "Not accepted",
+  released: "Choose again",
   accepted: "Accepted",
   printing: "Printing",
   ready: "Ready to collect",

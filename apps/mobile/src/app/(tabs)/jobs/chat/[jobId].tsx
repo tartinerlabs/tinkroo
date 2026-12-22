@@ -10,6 +10,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
+import { SetupFallback } from "@mobile/components/maker-setup";
 import { dayLabel, JOB_STATUS_LABEL } from "@mobile/data/jobs";
 import { toChatMessages } from "@mobile/data/orders";
 import { LiveChat } from "@mobile/lib/live-chat";
@@ -139,12 +140,21 @@ export default function JobChatScreen() {
 
   if (
     jobQuery.isPending ||
-    (chatQuery.isPending && job?.chatState !== "deleted")
+    (job && job.chatState !== "deleted" && chatQuery.isPending)
   ) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator accessibilityLabel="Loading chat" />
       </View>
+    );
+  }
+
+  if (!job && !jobQuery.isSuccess) {
+    return (
+      <>
+        <Stack.Screen options={{ title: "Chat" }} />
+        <SetupFallback setup={jobQuery} title="Couldn’t load this chat" />
+      </>
     );
   }
 

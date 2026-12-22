@@ -1,7 +1,9 @@
 import { Button, Column, Text } from "@expo/ui";
+import { controlSize } from "@expo/ui/swift-ui/modifiers";
 import { AccountToolbar } from "@mobile/components/account-button";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
+import { isIdeaWithoutFile } from "@mobile/data/mock";
 import { useCart, useSaved } from "@mobile/data/store";
 import type { SavedModel } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
@@ -12,6 +14,7 @@ import { SymbolView } from "expo-symbols";
 import {
   Button as HeroUIButton,
   PressableFeedback,
+  SkeletonGroup,
   Typography,
   useThemeColor,
 } from "heroui-native";
@@ -25,11 +28,14 @@ import {
   View,
 } from "react-native";
 
+const NO_FILE =
+  "There's no model file for this idea yet, so it can't be ordered.";
+
 export default function SavedScreen() {
   const foreground = useThemeColor("foreground");
   const { lines } = useCart();
   const saved = useSaved();
-  const { models: savedModels, isLoaded } = saved;
+  const { models: savedModels, isLoaded, isError } = saved;
   const { toast } = useToast();
 
   const inCart = new Set(lines.map((line) => line.modelId));
@@ -104,7 +110,27 @@ export default function SavedScreen() {
         className="bg-background"
         contentContainerClassName="w-full max-w-5xl self-center p-4 gap-4"
       >
-        {!isLoaded ? null : savedModels.length === 0 ? (
+        {isError && savedModels.length === 0 ? (
+          <SavedError onRetry={saved.refetch} />
+        ) : !isLoaded && savedModels.length === 0 ? (
+          <SkeletonGroup
+            accessible
+            accessibilityLabel="Loading Saved"
+            className="gap-4"
+          >
+            {[0, 1].map((row) => (
+              <View key={row} className="flex-row gap-2">
+                {Array.from({ length: columns }, (_, i) => (
+                  <View key={i} className="flex-1 gap-2">
+                    <SkeletonGroup.Item className="aspect-square w-full rounded-2xl" />
+                    <SkeletonGroup.Item className="mx-1 h-4 w-3/4 rounded-md" />
+                    <SkeletonGroup.Item className="mx-1 h-3 w-1/2 rounded-md" />
+                  </View>
+                ))}
+              </View>
+            ))}
+          </SkeletonGroup>
+        ) : savedModels.length === 0 ? (
           <SavedEmpty />
         ) : (
           <View className="gap-4">
@@ -112,6 +138,7 @@ export default function SavedScreen() {
               <View key={row[0].id} className="flex-row gap-2">
                 {row.map((model) => {
                   const isInCart = inCart.has(model.id);
+                  const canOrder = isInCart || !isIdeaWithoutFile(model);
                   return (
                     <Link
                       key={model.id}
@@ -125,7 +152,7 @@ export default function SavedScreen() {
                         <PressableFeedback
                           className="flex-1 gap-2 rounded-2xl"
                           accessibilityRole="button"
-                          accessibilityLabel={`${model.name}. ${isInCart ? "In cart." : (model.fit?.message ?? `From ${model.source}.`)}`}
+                          accessibilityLabel={`${model.name}. ${isInCart ? "In cart." : canOrder ? (model.fit?.message ?? `From ${model.source}.`) : NO_FILE}`}
                           accessibilityHint="Shows the model's details. Touch and hold for more actions."
                         >
                           <ModelTile
@@ -141,7 +168,9 @@ export default function SavedScreen() {
                             <Typography type="body-xs" color="muted">
                               {isInCart
                                 ? "In cart"
-                                : (model.fit?.message ?? model.source)}
+                                : canOrder
+                                  ? (model.fit?.message ?? model.source)
+                                  : NO_FILE}
                             </Typography>
                           </View>
                         </PressableFeedback>
@@ -149,6 +178,7 @@ export default function SavedScreen() {
                       <Link.Menu>
                         <Link.MenuAction
                           icon="cart"
+                          hidden={!canOrder}
                           onPress={() => openCart(model)}
                         >
                           {isInCart ? "Change in cart" : "Add to cart"}
@@ -220,6 +250,40 @@ export default function SavedScreen() {
 
 /** Model files a maker can slice. */
 const MODEL_FILE = /\.(stl|3mf|obj)$/i;
+
+/** The account's saved list didn't load, so it isn't shown as empty. */
+function SavedError({ onRetry }: { onRetry: () => void }) {
+  const [accent, muted] = useThemeColor(["accent", "muted"]);
+  return (
+    <EmptyState>
+      <EmptyState.Header>
+        <EmptyState.Media variant="icon">
+          <SymbolView
+            name={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
+            size={26}
+            tintColor={muted}
+          />
+        </EmptyState.Media>
+        <EmptyState.Title className="font-semibold">
+          Couldn&apos;t load Saved
+        </EmptyState.Title>
+        <EmptyState.Description>
+          Check your connection and try again.
+        </EmptyState.Description>
+      </EmptyState.Header>
+      <EmptyState.Content>
+        <Host matchContents seedColor={accent}>
+          <Button
+            variant="filled"
+            label="Try again"
+            modifiers={Platform.OS === "ios" ? [controlSize("large")] : []}
+            onPress={onRetry}
+          />
+        </Host>
+      </EmptyState.Content>
+    </EmptyState>
+  );
+}
 
 /** Nothing saved yet: say what Saved is for and how to fill it. */
 function SavedEmpty() {

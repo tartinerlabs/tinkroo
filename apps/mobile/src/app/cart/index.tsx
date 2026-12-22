@@ -23,7 +23,13 @@ import { useToast } from "@mobile/lib/use-toast";
 import { formatBytes } from "@web/lib/format";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Card, Separator, Typography, useThemeColor } from "heroui-native";
+import {
+  Card,
+  Separator,
+  SkeletonGroup,
+  Typography,
+  useThemeColor,
+} from "heroui-native";
 import { EmptyState, NumberStepper } from "heroui-native-pro";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -39,7 +45,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const stepperSlop = Platform.OS === "android" ? 5 : 3;
 
 export default function CartScreen() {
-  const { lines, remove, setQty, setFile, upsert } = useCart();
+  const { lines, isLoaded, isError, refetch, remove, setQty, setFile, upsert } =
+    useCart();
   const uploadModelFile = useModelFileUpload();
   const { toast } = useToast();
   // The line whose file is uploading, if any.
@@ -143,6 +150,80 @@ export default function CartScreen() {
   /** Material's 48dp minimum for the same buttons on Android. */
   const buttonTarget =
     Platform.OS === "android" ? [defaultMinSize({ minHeight: 48 })] : [];
+
+  if (isError) {
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        className="bg-background"
+        contentContainerClassName="w-full max-w-2xl self-center p-4 pt-8"
+      >
+        <CloseToolbar label="Close" />
+        <EmptyState>
+          <EmptyState.Header>
+            <EmptyState.Media variant="icon">
+              <SymbolView
+                name={{ ios: "wifi.exclamationmark", android: "wifi_off" }}
+                size={26}
+                tintColor={muted}
+              />
+            </EmptyState.Media>
+            <EmptyState.Title className="font-semibold">
+              Couldn&apos;t load your cart
+            </EmptyState.Title>
+            <EmptyState.Description>
+              Check your connection and try again.
+            </EmptyState.Description>
+          </EmptyState.Header>
+          <EmptyState.Content>
+            <Host matchContents seedColor={accent}>
+              <Button
+                variant="filled"
+                label="Try again"
+                modifiers={largeButton}
+                onPress={refetch}
+              />
+            </Host>
+          </EmptyState.Content>
+        </EmptyState>
+      </ScrollView>
+    );
+  }
+
+  if (items.length === 0 && !isLoaded) {
+    return (
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        className="bg-background"
+        contentContainerClassName="w-full max-w-2xl self-center p-4"
+      >
+        <CloseToolbar label="Close" />
+        <SkeletonGroup
+          accessible
+          accessibilityLabel="Loading your cart"
+          className="gap-4"
+        >
+          <SkeletonGroup.Item className="h-4 w-3/4 rounded-md" />
+          <Card>
+            <Card.Body className="gap-4">
+              {[0, 1].map((index) => (
+                <View key={index} className="gap-4">
+                  {index > 0 ? <Separator /> : null}
+                  <View className="flex-row gap-2">
+                    <SkeletonGroup.Item className="size-21 rounded-xl" />
+                    <View className="flex-1 gap-2">
+                      <SkeletonGroup.Item className="h-4 w-3/4 rounded-md" />
+                      <SkeletonGroup.Item className="h-3 w-1/2 rounded-md" />
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </Card.Body>
+          </Card>
+        </SkeletonGroup>
+      </ScrollView>
+    );
+  }
 
   if (items.length === 0) {
     return (

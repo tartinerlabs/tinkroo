@@ -18,7 +18,7 @@ const categories: ("All" | IdeaCategory)[] = [
 
 /**
  * Browse ideas: sample models makers recommend printing. Tapping one adds it
- * to Saved, where it can go in the cart like any other model.
+ * to Saved. An idea has no model file yet, so it can't go in the cart.
  */
 export default function BrowseScreen() {
   const saved = useSaved();

@@ -39,7 +39,7 @@ export async function emailAccountDeleted(user: { id: string; email: string }) {
         preview: "If you did not do this, reply to this email.",
         heading: "We deleted your account",
         lines: [
-          "We deleted your Tinkroo account. You cannot get it back.",
+          "We deleted your Tinkroo account. You cannot get it back. We delete your files and photos too.",
           "If you did not do this, reply to this email immediately.",
         ],
       }),

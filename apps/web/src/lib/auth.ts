@@ -4,8 +4,10 @@ import brand from "@tinkroo/brand";
 import { db } from "@web/db";
 import * as schema from "@web/db/schema/auth";
 import { orderPayments, orders } from "@web/db/schema/orders";
+import { accountFolders, deleteAccountFiles } from "@web/lib/account-files";
 import { emailAccountDeleted } from "@web/lib/email";
 import { deleteStripeCustomer, hasUnsettledPayments } from "@web/lib/payments";
+import type { Folder } from "@web/workflows/delete-files";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
@@ -13,6 +15,9 @@ import { oAuthProxy } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 import { after } from "next/server";
+
+/** Found before an account is deleted, for after. Both hooks get the same user object. */
+const foldersOf = new WeakMap<object, Folder[]>();
 
 export const auth = betterAuth({
   appName: brand.name,
@@ -77,12 +82,15 @@ export const auth = betterAuth({
             message:
               "Your customers' orders and receipts need your Maker details. Email contact@tinkroo.com and we'll close your account.",
           });
-        // Here, not after: the customer's id is deleted with the account
+        // Both here, not after: what they need is deleted with the account
+        foldersOf.set(user, await accountFolders(user.id));
         await deleteStripeCustomer(user.id);
       },
       // A deleted Maker's stock no longer counts toward the cached order options
       afterDelete: async (user) => {
         revalidateTag("order:options", { expire: 0 });
+        const folders = foldersOf.get(user) ?? [];
+        after(() => deleteAccountFiles(folders));
         after(() => emailAccountDeleted(user));
       },
     },

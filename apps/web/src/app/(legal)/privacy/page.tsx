@@ -40,8 +40,7 @@ const sections = [
     title: "Alerts",
     body: [
       "You can get alerts about your orders and print jobs on your phone, in your browser and by email. You can turn each one off at any time in Settings. Emails are on until you turn them off, there or from the link in each one.",
-      "We also email you when you pay and when we refund you. Those can't be turned off.",
-      "Resend delivers our emails, so it handles your email address and what each email says.",
+      "Resend delivers our emails, so it handles your email address and what each email says. Stripe emails your payment receipts, so we give it your email address when you pay.",
     ],
   },
   {

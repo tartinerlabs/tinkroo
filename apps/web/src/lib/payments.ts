@@ -17,6 +17,7 @@
  */
 
 import { db } from "@web/db";
+import { users } from "@web/db/schema/auth";
 import { makerProfiles } from "@web/db/schema/makers";
 import {
   orderChatMessages,
@@ -27,11 +28,9 @@ import {
 import { userSettings } from "@web/db/schema/settings";
 import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { PaymentMethod } from "@web/lib/data/types";
-import { sendPaymentEmail } from "@web/lib/email";
 import { notify } from "@web/lib/push";
 import { getStripe } from "@web/lib/stripe";
 import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { after } from "next/server";
 import type Stripe from "stripe";
 
 type PaymentRow = typeof orderPayments.$inferSelect;
@@ -194,6 +193,8 @@ export async function preparePayment(input: {
       transfer_data: { destination: maker.stripeAccountId },
       application_fee_amount: serviceFeeCents + commissionOn(quoteCents),
       description: `Tinkroo order ${orderId}`,
+      // Stripe emails the receipt here, in live mode only
+      receipt_email: await emailOf(input.customerUserId),
       statement_descriptor_suffix: orderId,
       metadata: { orderId, makerUserId },
     },
@@ -232,7 +233,8 @@ export async function ensureStripeCustomer(userId: string): Promise<string> {
   const saved = await stripeCustomerId(userId);
   if (saved) return saved;
   const customer = await getStripe().customers.create(
-    { metadata: { tinkroo_user_id: userId } },
+    // Stripe only emails about refunds when the customer has an address
+    { email: await emailOf(userId), metadata: { tinkroo_user_id: userId } },
     { idempotencyKey: `customer:${userId}` },
   );
   await db
@@ -246,6 +248,14 @@ export async function ensureStripeCustomer(userId: string): Promise<string> {
   const id = await stripeCustomerId(userId);
   if (!id) throw new Error(`Couldn't save Stripe customer ${customer.id}`);
   return id;
+}
+
+async function emailOf(userId: string) {
+  const [user] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId));
+  return user?.email;
 }
 
 /** The account's Stripe customer, or null if it never needed one. */
@@ -476,19 +486,13 @@ export async function syncPayment(paymentIntentId: string) {
     return false;
   });
   if (refund) await issueRefunds(row.orderId);
-  if (paidTitle) {
+  if (paidTitle)
     notify([row.makerUserId], {
       kind: "customerPaid",
       title: `Payment received · ${paidTitle}`,
       body: "You can start printing.",
       url: `/jobs/${row.orderId}`,
     });
-    after(() =>
-      emailReceipt(paymentIntentId).catch((error) =>
-        console.error("[email] couldn't start a receipt", error),
-      ),
-    );
-  }
   return true;
 }
 
@@ -599,86 +603,18 @@ export async function applyRefund(refund: Stripe.Refund) {
       : refund.status === "failed" || refund.status === "canceled"
         ? "failed"
         : "pending";
-  const payment = await db.transaction(async (tx) => {
-    // Locked: Stripe reports one refund several times, sometimes at once, and
-    // only the first to see it succeed emails the customer
-    const [before] = await tx
-      .select({
-        id: orderPayments.id,
-        refundStatus: orderPayments.refundStatus,
-        stripeRefundId: orderPayments.stripeRefundId,
-      })
-      .from(orderPayments)
-      .where(eq(orderPayments.stripePaymentIntentId, intentId))
-      .for("update");
-    if (!before) return;
-    // An older copy of a refund that has since succeeded
-    if (
-      status === "pending" &&
-      before.refundStatus === "succeeded" &&
-      before.stripeRefundId === refund.id
-    )
-      return before;
-    await tx
-      .update(orderPayments)
-      .set({
-        stripeRefundId: refund.id,
-        refundStatus: status,
-        refundedCents: status === "succeeded" ? refund.amount : 0,
-        refundedAt:
-          status === "succeeded" ? new Date(refund.created * 1000) : null,
-      })
-      .where(eq(orderPayments.id, before.id));
-    return before;
-  });
-  if (!payment) return false;
-  if (status === "succeeded" && payment.refundStatus !== "succeeded")
-    after(() =>
-      emailRefund(refund.id).catch((error) =>
-        console.error("[email] couldn't start a refund email", error),
-      ),
-    );
-  return true;
-}
-
-/**
- * Emails the customer their receipt, once per payment. Called as soon as a
- * payment goes through, and by the webhook, where throwing has Stripe send
- * the event again until it works.
- */
-export async function emailReceipt(paymentIntentId: string) {
-  const [payment] = await db
-    .select({ id: orderPayments.id })
-    .from(orderPayments)
-    .where(
-      and(
-        eq(orderPayments.stripePaymentIntentId, paymentIntentId),
-        eq(orderPayments.status, "succeeded"),
-        // One being sent back gets the refund email instead
-        isNull(orderPayments.refundStatus),
-      ),
-    );
-  if (payment)
-    await sendPaymentEmail({ type: "receipt", paymentId: payment.id });
-}
-
-/** Tells the customer a refund went through, once per refund. Called like emailReceipt. */
-export async function emailRefund(refundId: string) {
-  const [payment] = await db
-    .select({ id: orderPayments.id })
-    .from(orderPayments)
-    .where(
-      and(
-        eq(orderPayments.stripeRefundId, refundId),
-        eq(orderPayments.refundStatus, "succeeded"),
-      ),
-    );
-  if (payment)
-    await sendPaymentEmail({
-      type: "refund",
-      paymentId: payment.id,
-      refundId,
-    });
+  const updated = await db
+    .update(orderPayments)
+    .set({
+      stripeRefundId: refund.id,
+      refundStatus: status,
+      refundedCents: status === "succeeded" ? refund.amount : 0,
+      refundedAt:
+        status === "succeeded" ? new Date(refund.created * 1000) : null,
+    })
+    .where(eq(orderPayments.stripePaymentIntentId, intentId))
+    .returning({ id: orderPayments.id });
+  return updated.length > 0;
 }
 
 /**

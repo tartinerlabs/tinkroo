@@ -1,5 +1,4 @@
-import { Link, Text } from "react-email";
-import { ActionButton } from "./action-button";
+import { Button, Link, Text } from "react-email";
 import { EmailLayout } from "./layout";
 
 export type AlertEmailProps = {
@@ -46,7 +45,13 @@ export default function AlertEmail({
       <Text className="mt-2 mb-0 text-sm text-stone leading-6">
         Order {orderId}
       </Text>
-      <ActionButton href={action.url}>{action.label}</ActionButton>
+      {/* Full width, so it's easy to tap on a phone */}
+      <Button
+        href={action.url}
+        className="mt-6 box-border block w-full rounded-lg bg-ink px-6 py-4 text-center font-semibold text-base text-white no-underline"
+      >
+        {action.label}
+      </Button>
     </EmailLayout>
   );
 }

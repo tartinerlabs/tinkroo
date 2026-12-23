@@ -1,12 +1,6 @@
 import { db } from "@web/db";
 import { stripeEvents } from "@web/db/schema/stripe";
-import {
-  applyDispute,
-  applyRefund,
-  emailReceipt,
-  emailRefund,
-  syncPayment,
-} from "@web/lib/payments";
+import { applyDispute, applyRefund, syncPayment } from "@web/lib/payments";
 import { syncPayouts } from "@web/lib/payouts";
 import { getStripe } from "@web/lib/stripe";
 import { eq } from "drizzle-orm";
@@ -131,14 +125,12 @@ async function snapshotEvent(payload: string, signature: string) {
         const known = await syncPayment(e.data.object.id);
         if (!known)
           console.info(`[stripe] ${e.type} for unknown ${e.data.object.id}`);
-        await emailReceipt(e.data.object.id);
         return;
       }
       case "refund.created":
       case "refund.updated":
       case "refund.failed":
         await applyRefund(await getStripe().refunds.retrieve(e.data.object.id));
-        await emailRefund(e.data.object.id);
         return;
       case "charge.dispute.created":
       case "charge.dispute.updated":

@@ -73,7 +73,7 @@ export const auth = betterAuth({
           throw new APIError("BAD_REQUEST", {
             code: "MAKER_HAS_JOBS",
             message:
-              "Your customers' orders and receipts need your Maker details. Email help@tinkroo.com and we'll close your account.",
+              "Your customers' orders and receipts need your Maker details. Email contact@tinkroo.com and we'll close your account.",
           });
         // Here, not after: the customer's id is deleted with the account
         await deleteStripeCustomer(user.id);

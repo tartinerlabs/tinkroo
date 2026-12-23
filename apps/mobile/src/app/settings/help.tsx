@@ -9,7 +9,7 @@ import { ListGroup, Separator, Typography, useThemeColor } from "heroui-native";
 import { Fragment } from "react";
 import { Linking, ScrollView, View } from "react-native";
 
-const SUPPORT_EMAIL = "help@tinkroo.com";
+const SUPPORT_EMAIL = "contact@tinkroo.com";
 
 const legalPages = [
   { title: "Terms", path: "/terms" },

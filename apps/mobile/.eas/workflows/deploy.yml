@@ -5,6 +5,14 @@
 # Learn more: https://docs.expo.dev/eas/workflows/examples/deploy-to-production/
 #
 # Created by EAS CLI v28.2.0
+#
+# TODO(before release): Android is temporarily on com.tinkroo.mobile.preview, on a personal
+# Google Play account. To release it as com.tinkroo.mobile:
+# 1. Create the app in the final Google Play account, and give its service account key to Expo.
+# 2. In the Android jobs marked TEMPORARY below, change the "preview" profile and branch to
+#    "production", and remove "environment" and "env".
+# 3. Delete the fingerprint_android job, and use the fingerprint job in get_android_build.
+# 4. In eas.json, remove "distribution" and "autoIncrement" from the preview profile's "android".
 
 name: Deploy to production
 
@@ -17,14 +25,22 @@ jobs:
   fingerprint:
     name: Fingerprint
     type: fingerprint
+  # TEMPORARY: preview app ID, see the TODO at the top.
+  fingerprint_android:
+    name: Fingerprint Android
+    type: fingerprint
+    environment: preview
+    env:
+      APP_VARIANT: preview
+  # TEMPORARY: preview app ID, see the TODO at the top.
   get_android_build:
     name: Check for existing android build
     needs:
-      - fingerprint
+      - fingerprint_android
     type: get-build
     params:
-      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
-      profile: production
+      fingerprint_hash: ${{ needs.fingerprint_android.outputs.android_fingerprint_hash }}
+      profile: preview
   get_ios_build:
     name: Check for existing ios build
     needs:
@@ -33,6 +49,7 @@ jobs:
     params:
       fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
       profile: production
+  # TEMPORARY: preview app ID, see the TODO at the top.
   build_android:
     name: Build Android
     needs:
@@ -41,7 +58,7 @@ jobs:
     type: build
     params:
       platform: android
-      profile: production
+      profile: preview
   build_ios:
     name: Build iOS
     needs:
@@ -68,14 +85,18 @@ jobs:
       build_id: ${{ needs.build_ios.outputs.build_id }}
       external_groups: ['Beta Testers']
       changelog: ${{ github.commit_message }}
+  # TEMPORARY: preview app ID, see the TODO at the top.
   publish_android_update:
     name: Publish Android update
     needs:
       - get_android_build
     if: ${{ needs.get_android_build.outputs.build_id }}
     type: update
+    environment: preview
+    env:
+      APP_VARIANT: preview
     params:
-      branch: production
+      branch: preview
       platform: android
   publish_ios_update:
     name: Publish iOS update

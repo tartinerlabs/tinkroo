@@ -24,11 +24,14 @@
         "APP_VARIANT": "preview"
       },
       "channel": "preview",
+      "environment": "preview",
       "ios": {
         "image": "latest"
       },
       "android": {
-        "image": "latest"
+        "image": "latest",
+        "distribution": "store",
+        "autoIncrement": true
       }
     },
     "production": {

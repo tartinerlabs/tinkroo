@@ -9,6 +9,7 @@ import { useOrders } from "@mobile/data/store";
 import type { OrderStatus } from "@mobile/data/types";
 import { useOpenReceipt } from "@mobile/lib/use-open-receipt";
 import { useToast } from "@mobile/lib/use-toast";
+import type { ReleaseCause } from "@web/lib/data/types";
 import {
   Stack,
   useFocusEffect,
@@ -62,6 +63,28 @@ const large = Platform.OS === "ios" ? [controlSize("large")] : [];
 
 /** Statuses where the customer can still cancel the order. */
 const cancellable: OrderStatus[] = ["requested", "expired", "released"];
+
+/** How the order came back from the last Maker, for the card and the next round. */
+const RELEASED: Record<
+  ReleaseCause,
+  (maker: string) => { title: string; detail: string; sentAfter: string }
+> = {
+  makerReleased: (maker) => ({
+    title: `${maker} can’t print your order`,
+    detail: `${maker} couldn’t finish it and handed the whole order back`,
+    sentAfter: `${maker} couldn’t print it`,
+  }),
+  priceDeclined: (maker) => ({
+    title: `You declined ${maker}’s price`,
+    detail: "Your order came back to you",
+    sentAfter: `you declined ${maker}’s price`,
+  }),
+  notPaid: () => ({
+    title: "You didn’t pay in 24 hours",
+    detail: "Your order came back to you",
+    sentAfter: "the time to pay ended",
+  }),
+};
 
 export default function OrderDetailScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
@@ -273,6 +296,10 @@ export default function OrderDetailScreen() {
   const ready = order.status === "ready";
   const hoursLeft = Number.parseInt(order.expiresIn ?? "0", 10);
   const round = order.round ?? 1;
+  const released =
+    order.releaseCause && order.releasedBy
+      ? RELEASED[order.releaseCause](order.releasedBy)
+      : undefined;
   const askedNames = (order.askedBefore ?? []).map((asked) =>
     asked.name.replace(/\s+\S\.$/, ""),
   );
@@ -593,13 +620,7 @@ export default function OrderDetailScreen() {
                 <Card.Description>
                   Sent {order.sentAt}
                   {round > 1
-                    ? order.releasedBy
-                      ? order.unpaid
-                        ? ", after the time to pay ended"
-                        : order.declinedPrice
-                          ? `, after you declined ${order.releasedBy}’s price`
-                          : `, after ${order.releasedBy} couldn’t print it`
-                      : ", after no one accepted your first request"
+                    ? `, after ${released?.sentAfter ?? "no one accepted your first request"}`
                     : ""}
                   . {order.candidates.length === 1 ? "They" : "Each of them"}{" "}
                   can print {allModels} {plural(models, "model")}.
@@ -714,27 +735,18 @@ export default function OrderDetailScreen() {
           </Card>
         ) : null}
 
-        {order.status === "released" && order.releasedBy ? (
+        {order.status === "released" && released ? (
           <Card>
             <Card.Body className="gap-4">
               <View className="gap-1">
-                <Card.Title>
-                  {order.unpaid
-                    ? "You didn’t pay in 24 hours"
-                    : order.declinedPrice
-                      ? `You declined ${order.releasedBy}’s price`
-                      : `${order.releasedBy} can’t print your order`}
-                </Card.Title>
+                <Card.Title>{released.title}</Card.Title>
                 <Card.Description>
-                  {order.declinedPrice || order.unpaid
-                    ? `Your order came back to you on ${order.releasedAt}.`
-                    : `${order.releasedBy} couldn’t finish it and handed the whole order back on ${order.releasedAt}.`}{" "}
-                  Your files and options haven’t changed. Choose up to{" "}
-                  {maxOwners} new Makers who can print {allModels}{" "}
-                  {plural(models, "model")}.
+                  {released.detail} on {order.releasedAt}. Your files and
+                  options haven’t changed. Choose up to {maxOwners} new Makers
+                  who can print {allModels} {plural(models, "model")}.
                 </Card.Description>
               </View>
-              {order.releaseReason && !order.declinedPrice && !order.unpaid ? (
+              {order.releaseReason && order.releaseCause === "makerReleased" ? (
                 <Surface variant="secondary" className="gap-1">
                   <Typography type="body-sm" color="muted">
                     {order.releasedBy}’s reason

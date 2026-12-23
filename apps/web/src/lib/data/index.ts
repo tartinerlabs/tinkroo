@@ -158,6 +158,7 @@ import type {
   Quote,
   RatingInput,
   ReadyOnOption,
+  ReleaseCause,
   ReportReason,
   Request,
   UploadedFile,
@@ -240,6 +241,14 @@ function loadOrders(me: string, id?: string) {
 }
 
 type LoadedOrder = Awaited<ReturnType<typeof loadOrders>>[number];
+
+function releaseCause({
+  byCustomer,
+  reason,
+}: LoadedOrder["releases"][number]): ReleaseCause {
+  if (!byCustomer) return "makerReleased";
+  return reason === UNPAID ? "notPaid" : "priceDeclined";
+}
 
 function orderRow(o: LoadedOrder): OrderRow {
   const releasedBy = o.releases.map((r) => r.makerUserId);
@@ -333,8 +342,7 @@ function orderRow(o: LoadedOrder): OrderRow {
       at: r.at.toISOString(),
       acceptedAt: iso(r.acceptedAt),
       printingAt: iso(r.printingAt),
-      byCustomer: r.byCustomer || undefined,
-      unpaid: (r.byCustomer && r.reason === UNPAID) || undefined,
+      cause: releaseCause(r),
     })),
     cancelledAt: iso(o.cancelledAt),
     rating:
@@ -880,8 +888,8 @@ function toOrder(s: Snapshot, row: OrderRow): Order {
       ownerName: displayName(userRow(s, release.ownerId)),
       reason: release.reason,
       at: release.at,
-      byCustomer: release.byCustomer,
-      unpaid: release.unpaid,
+      cause: release.cause,
+      byCustomer: release.cause !== "makerReleased" || undefined,
     },
     round: row.round,
     candidates: row.candidates
@@ -1068,6 +1076,13 @@ export async function getMyOrder(id: string): Promise<Order | null> {
   return row ? toOrder(s, row) : null;
 }
 
+/** An order that came back, as the customer's notifications say it. */
+const RELEASED_NEWS: Record<ReleaseCause, (maker: string) => string> = {
+  makerReleased: (maker) => `${maker} released the order.`,
+  priceDeclined: (maker) => `You declined ${maker}'s price.`,
+  notPaid: () => "The time to pay ended.",
+};
+
 /** First name of the owner who accepted at `at`: one who released it later, else the current owner. */
 function acceptedBy(s: Snapshot, row: OrderRow, at: string) {
   const ownerId =
@@ -1144,11 +1159,7 @@ export async function listMyNotifications(): Promise<OrderNotification[]> {
         add(
           "released",
           e.at,
-          release?.unpaid
-            ? "The time to pay ended. Choose other Makers."
-            : release?.byCustomer
-              ? `You declined ${name}'s price. Choose other Makers.`
-              : `${name} released the order. Choose other Makers.`,
+          `${RELEASED_NEWS[release?.cause ?? "makerReleased"](name)} Choose other Makers.`,
           e.at,
         );
       }
@@ -1377,8 +1388,7 @@ function toJob(s: Snapshot, row: OrderRow): Job {
     release: release && {
       reason: release.reason,
       at: release.at,
-      byCustomer: release.byCustomer,
-      unpaid: release.unpaid,
+      cause: release.cause,
     },
     cancelledAt: row.cancelledAt,
     steps: jobSteps(s, row, status),

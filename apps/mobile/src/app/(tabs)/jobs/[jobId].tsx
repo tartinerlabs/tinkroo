@@ -30,7 +30,7 @@ import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import brand from "@tinkroo/brand";
 import type { Job, JobFile } from "@web/lib/data/types";
-import { formatBytes } from "@web/lib/format";
+import { formatBytes, jobEnding } from "@web/lib/format";
 import { Directory, File, Paths } from "expo-file-system";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
@@ -305,27 +305,15 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
         </FieldGroup.Section>
 
         {ended ? (
-          <FieldGroup.Section
-            title={
-              job.status === "released"
-                ? job.release?.unpaid
-                  ? `${customer.firstName} didn't pay in 24 hours`
-                  : job.release?.byCustomer
-                    ? `${customer.firstName} declined your price`
-                    : "You released this order"
-                : `${customer.firstName} cancelled this order`
-            }
-          >
-            {job.status === "released" &&
-            job.release &&
-            !job.release.byCustomer ? (
+          <FieldGroup.Section title={jobEnding(job).title}>
+            {job.release?.cause === "makerReleased" ? (
               <ListItem supportingText={job.release.reason}>
                 Your reason
               </ListItem>
             ) : null}
             {job.status === "released" && job.release ? (
               <ListItem trailing={<Text>{dateTime(job.release.at)}</Text>}>
-                {job.release.byCustomer ? "Ended" : "Released"}
+                {jobEnding(job).label}
               </ListItem>
             ) : null}
             {job.status === "cancelled" && job.cancelledAt ? (

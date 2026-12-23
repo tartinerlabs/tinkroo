@@ -273,14 +273,17 @@ export type OrderTotals = {
 
 export type OrderEvent = { status: OrderStatus; at: string };
 
+/** Why an accepted order went back to the customer. */
+export type ReleaseCause = "makerReleased" | "priceDeclined" | "notPaid";
+
 export type Release = {
   ownerName: string;
+  /** The maker's own words, when they released it. */
   reason: string;
   at: string;
-  /** The customer's doing, not the maker's: they declined the price, or didn't pay. */
+  cause: ReleaseCause;
+  /** Any cause but the maker's. Only for installed app builds that don't know `cause`. */
   byCustomer?: boolean;
-  /** The time to pay ended. */
-  unpaid?: boolean;
 };
 
 export type PaymentMethod = "apple_pay" | "google_pay" | "card";
@@ -504,7 +507,7 @@ export type Job = OrderTotals & {
   /** Set when the customer confirmed collection. */
   collectedAt?: string;
   /** How this owner's part ended, when status is "released". */
-  release?: Omit<Release, "ownerName">;
+  release?: Pick<Release, "reason" | "at" | "cause">;
   /** When the customer cancelled, when status is "cancelled". */
   cancelledAt?: string;
   steps: JobStep[];

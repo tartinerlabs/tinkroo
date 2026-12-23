@@ -1,4 +1,10 @@
-import type { Order, OrderStatus, ReportReason } from "@web/lib/data/types";
+import type {
+  Job,
+  Order,
+  OrderStatus,
+  ReleaseCause,
+  ReportReason,
+} from "@web/lib/data/types";
 
 const SG = "Asia/Singapore";
 
@@ -123,3 +129,34 @@ export function modelSite(url: string) {
     return "the model site";
   }
 }
+
+type JobEnding = { title: string; label: string };
+
+const JOB_ENDING: Record<
+  ReleaseCause | "cancelled",
+  (customer: string) => JobEnding
+> = {
+  cancelled: (customer) => ({
+    title: `${customer} cancelled this order`,
+    label: "Cancelled",
+  }),
+  makerReleased: () => ({
+    title: "You released this order",
+    label: "Released",
+  }),
+  priceDeclined: (customer) => ({
+    title: `${customer} declined your price`,
+    label: "Ended",
+  }),
+  notPaid: (customer) => ({
+    title: `${customer} didn't pay in 24 hours`,
+    label: "Ended",
+  }),
+};
+
+/** How a job that's over ended, as its Maker reads it. */
+export const jobEnding = ({
+  release,
+  customer,
+}: Pick<Job, "release" | "customer">) =>
+  JOB_ENDING[release?.cause ?? "cancelled"](customer.firstName);

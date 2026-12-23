@@ -7,7 +7,7 @@ import {
   TimelineMarker,
   TimelineRoot,
 } from "@heroui-pro/react";
-import type { Order, OrderStatus } from "@web/lib/data/types";
+import type { Order, OrderStatus, ReleaseCause } from "@web/lib/data/types";
 import { formatDateTime, formatDay } from "@web/lib/format";
 import { Check, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -20,6 +20,12 @@ type Step = {
   state: StepState;
   at?: string;
   detail?: ReactNode;
+};
+
+const RELEASED_STEP: Record<ReleaseCause, (maker: string) => string> = {
+  makerReleased: (maker) => `${maker} accepted, then couldn't print it`,
+  priceDeclined: (maker) => `You declined ${maker}'s price`,
+  notPaid: () => "You didn't pay in 24 hours",
 };
 
 const RANK: Partial<Record<OrderStatus, number>> = {
@@ -59,11 +65,7 @@ function steps(order: Order): Step[] {
   if (order.release) {
     list.push({
       key: "released",
-      title: order.release.unpaid
-        ? "You didn't pay in 24 hours"
-        : order.release.byCustomer
-          ? `You declined ${order.release.ownerName}'s price`
-          : `${order.release.ownerName} accepted, then couldn't print it`,
+      title: RELEASED_STEP[order.release.cause](order.release.ownerName),
       state: "stopped",
       at: order.release.at,
     });

@@ -3,7 +3,12 @@ import { StatusChip } from "@web/components/status-chip";
 import { getJob, getOwnerProfile, getPickupWindowOptions } from "@web/lib/data";
 import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { Job } from "@web/lib/data/types";
-import { formatDateTime, formatDay, formatSgd } from "@web/lib/format";
+import {
+  formatDateTime,
+  formatDay,
+  formatSgd,
+  jobEnding,
+} from "@web/lib/format";
 import { notFound } from "next/navigation";
 import { ChangePickupForm } from "./change-pickup-form";
 import { CustomerCard } from "./customer-card";
@@ -166,19 +171,14 @@ async function StatusCard({ job }: { job: Job }) {
 function EndedCard({ job }: { job: Job }) {
   const { customer } = job;
   const isReleased = job.status === "released";
+  const ending = jobEnding(job);
   const endedAt = isReleased ? job.release?.at : job.cancelledAt;
 
   return (
     <Card role="region" aria-labelledby="status-heading">
       <Card.Header>
         <Card.Title id="status-heading" tabIndex={-1}>
-          {isReleased
-            ? job.release?.unpaid
-              ? `${customer.firstName} didn't pay in 24 hours`
-              : job.release?.byCustomer
-                ? `${customer.firstName} declined your price`
-                : "You released this order"
-            : `${customer.firstName} cancelled this order`}
+          {ending.title}
         </Card.Title>
         <Card.Description>
           {isReleased
@@ -187,7 +187,7 @@ function EndedCard({ job }: { job: Job }) {
         </Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">
-        {isReleased && job.release && !job.release.byCustomer && (
+        {job.release?.cause === "makerReleased" && (
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-muted">Your reason</span>
             {job.release.reason}
@@ -200,13 +200,7 @@ function EndedCard({ job }: { job: Job }) {
           <dd className="text-right">{nums(formatDateTime(job.acceptedAt))}</dd>
           {endedAt && (
             <>
-              <dt className="text-muted">
-                {!isReleased
-                  ? "Cancelled"
-                  : job.release?.byCustomer
-                    ? "Ended"
-                    : "Released"}
-              </dt>
+              <dt className="text-muted">{ending.label}</dt>
               <dd className="text-right">{nums(formatDateTime(endedAt))}</dd>
             </>
           )}

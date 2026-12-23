@@ -1,4 +1,8 @@
-import type { LineMeasure, UploadedFile } from "@web/lib/data/types";
+import type {
+  LineMeasure,
+  ReleaseCause,
+  UploadedFile,
+} from "@web/lib/data/types";
 
 export type Material = "PLA" | "PETG" | "TPU" | "ABS" | "ASA" | "PA-CF";
 
@@ -200,10 +204,8 @@ export type Order = {
   };
   /** A problem the customer reported, while it's open. */
   report?: { reason: ReportReason; at: string };
-  /** The customer declined the last maker's price (not released by them). */
-  declinedPrice?: boolean;
-  /** The time to pay the last maker ended. */
-  unpaid?: boolean;
+  /** Why the last maker's part ended, while that's worth saying. */
+  releaseCause?: ReleaseCause;
   /** The day the maker said it will be ready, e.g. "Fri 18 Dec". */
   readyBy?: string;
   /** Set once the customer rated a collected order. */

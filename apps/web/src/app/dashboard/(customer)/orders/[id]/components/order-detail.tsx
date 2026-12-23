@@ -9,7 +9,7 @@ import {
 import { ModelLink } from "@web/components/model-link";
 import { StatusChip } from "@web/components/status-chip";
 import { getMyOrder } from "@web/lib/data";
-import type { Order } from "@web/lib/data/types";
+import type { Order, ReleaseCause } from "@web/lib/data/types";
 import {
   formatDateTime,
   formatDay,
@@ -179,15 +179,17 @@ function WaitingCard({ order }: { order: Order }) {
   );
 }
 
-/** After an expiry, a release, a declined price or no payment: send it to other Makers. */
+const AGAIN_TITLE: Record<ReleaseCause, (maker: string) => string> = {
+  makerReleased: (maker) => `${maker} can't print it`,
+  priceDeclined: (maker) => `You declined ${maker}'s price`,
+  notPaid: () => "You didn't pay in 24 hours",
+};
+
+/** After an expiry or a release: send it to other Makers. */
 function ChooseAgainCard({ order }: { order: Order }) {
   const release = order.status === "released" ? order.release : undefined;
   const title = release
-    ? release.unpaid
-      ? "You didn't pay in 24 hours"
-      : release.byCustomer
-        ? `You declined ${release.ownerName}'s price`
-        : `${release.ownerName} can't print it`
+    ? AGAIN_TITLE[release.cause](release.ownerName)
     : "No one accepted in 24 hours";
   return (
     <Card aria-labelledby="again-h">
@@ -196,7 +198,7 @@ function ChooseAgainCard({ order }: { order: Order }) {
           {title}
         </Card.Title>
         <Card.Description>
-          {release && !release.byCustomer ? (
+          {release?.cause === "makerReleased" ? (
             <>Their reason: {release.reason}. </>
           ) : null}
           Your models and options haven't changed. Choose other Makers to send

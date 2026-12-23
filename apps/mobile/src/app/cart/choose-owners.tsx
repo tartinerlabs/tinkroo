@@ -30,7 +30,7 @@ import { useToast } from "@mobile/lib/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTRPCClientError } from "@trpc/client";
 import { SERVICE_FEE_CENTS } from "@web/lib/data/mock-store";
-import type { PriceEstimate } from "@web/lib/data/types";
+import type { PriceEstimate, ReleaseCause } from "@web/lib/data/types";
 import { AppleMaps } from "expo-maps";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -228,6 +228,31 @@ const firstName = (name: string) => name.replace(/ \S+\.$/, "");
 
 const joinNames = (names: string[]) =>
   names.join(", ").replace(/, ([^,]*)$/, " and $1");
+
+/** How the order came back from the last Maker. */
+const RELEASED: Record<
+  ReleaseCause,
+  {
+    title: (maker: string) => string;
+    detail: (maker: string, day: string) => string;
+  }
+> = {
+  makerReleased: {
+    title: (maker) => `${maker} can’t print it`,
+    detail: (maker, day) =>
+      `${maker} told us on ${day} that they can’t print it, so they aren’t listed.`,
+  },
+  priceDeclined: {
+    title: (maker) => `You declined ${maker}’s price`,
+    detail: (maker, day) =>
+      `You declined ${maker}’s price on ${day}, so they aren’t listed.`,
+  },
+  notPaid: {
+    title: () => "You didn’t pay in time",
+    detail: (maker) =>
+      `You didn’t pay ${maker} in time, so they aren’t listed.`,
+  },
+};
 
 export default function ChooseOwnersScreen() {
   const { orderId, pick, picked, pickedAt } = useLocalSearchParams<{
@@ -1138,11 +1163,9 @@ export default function ChooseOwnersScreen() {
             />
             <Typography type="body-sm" color="muted">
               {order.status === "released"
-                ? order.unpaid
-                  ? "You didn’t pay in time"
-                  : order.declinedPrice
-                    ? `You declined ${order.releasedBy ?? "the Maker"}’s price`
-                    : `${order.releasedBy ?? "Your Maker"} can’t print it`
+                ? RELEASED[order.releaseCause ?? "makerReleased"].title(
+                    order.releasedBy ?? "Your Maker",
+                  )
                 : "No Maker accepted"}
             </Typography>
             <Typography.Heading type="h4">Choose new Makers</Typography.Heading>
@@ -1180,11 +1203,10 @@ export default function ChooseOwnersScreen() {
               <Separator />
               {order.status === "released" ? (
                 <Typography type="body-sm">
-                  {order.unpaid
-                    ? `You didn’t pay ${order.releasedBy} in time, so they aren’t listed.`
-                    : order.declinedPrice
-                      ? `You declined ${order.releasedBy}’s price on ${order.releasedAt?.split(",")[0]}, so they aren’t listed.`
-                      : `${order.releasedBy} told us on ${order.releasedAt?.split(",")[0]} that they can’t print it, so they aren’t listed.`}{" "}
+                  {RELEASED[order.releaseCause ?? "makerReleased"].detail(
+                    order.releasedBy ?? "Your Maker",
+                    order.releasedAt?.split(",")[0] ?? "",
+                  )}{" "}
                   Your files and options are unchanged.
                 </Typography>
               ) : (

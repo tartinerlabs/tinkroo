@@ -32,14 +32,15 @@ const sections = [
   {
     title: "How we use it",
     body: [
-      `To run ${brand.name}: match requests to Makers who can print them, show order status, let you chat and collect your order, and send you alerts you've turned on.`,
+      `To run ${brand.name}: match requests to Makers who can print them, show order status, let you chat and collect your order, and send you alerts about your orders and print jobs.`,
       "We don't sell your personal data, and we don't use it for advertising.",
     ],
   },
   {
     title: "Alerts",
     body: [
-      "You can get alerts about your orders and print jobs on your phone and in your browser. You can turn each one off at any time in Settings.",
+      "You can get alerts about your orders and print jobs on your phone, in your browser and by email. You can turn each one off at any time in Settings. Emails are on until you turn them off, there or from the link in each one.",
+      "Resend delivers our emails, so it handles your email address and what each email says. Stripe emails your payment receipts, so we give it your email address when you pay.",
     ],
   },
   {
@@ -70,7 +71,7 @@ export default function PrivacyPage() {
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 py-12">
         <header className="flex flex-col gap-2">
           <h1 className="font-semibold text-3xl">Privacy Policy</h1>
-          <p className="text-sm text-muted">Last updated 13 December 2026</p>
+          <p className="text-sm text-muted">Last updated 23 December 2026</p>
           <p className="text-muted">
             How {brand.name} handles your personal data, in the app and on the
             web. See also our{" "}

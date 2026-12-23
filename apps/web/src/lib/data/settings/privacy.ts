@@ -395,7 +395,6 @@ export async function exportMyData() {
           },
           settings: {
             acceptingJobs: maker.acceptingJobs,
-            emailAlerts: maker.emailAlerts,
             breakUntil: maker.breakUntil,
             maxJobs: maker.maxJobs,
             requestMaxKm: maker.requestMaxKm,

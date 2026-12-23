@@ -43,7 +43,7 @@ export function LeavingRows() {
           setStep("logInAgain");
         } else {
           toast.danger(
-            "Couldn’t delete your account. Try again, or email help@tinkroo.com.",
+            "Couldn’t delete your account. Try again, or email contact@tinkroo.com.",
           );
         }
       } catch {
@@ -185,7 +185,7 @@ export function LeavingRows() {
                 <AlertDialog.Body>
                   <p>
                     You’ve printed for customers, and their orders and receipts
-                    need your Maker details. Email help@tinkroo.com and we’ll
+                    need your Maker details. Email contact@tinkroo.com and we’ll
                     close your account for you.
                   </p>
                 </AlertDialog.Body>
@@ -195,7 +195,7 @@ export function LeavingRows() {
                   </Button>
                   <Button
                     onPress={() => {
-                      window.location.href = "mailto:help@tinkroo.com";
+                      window.location.href = "mailto:contact@tinkroo.com";
                     }}
                   >
                     Email us

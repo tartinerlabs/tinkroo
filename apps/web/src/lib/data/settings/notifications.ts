@@ -1,15 +1,20 @@
 import "server-only";
 import { db } from "@web/db";
+import { users } from "@web/db/schema/auth";
 import { userSettings, webPushSubscriptions } from "@web/db/schema/settings";
 import { getOnboarding } from "@web/lib/data";
 import type { ActionResult } from "@web/lib/data/types";
+import { canEmail } from "@web/lib/email";
+import { readStopLink, type StopLink } from "@web/lib/email-stop";
 import { canPushToWeb, wantsAlert } from "@web/lib/push";
 import { and, eq, sql } from "drizzle-orm";
 import { fail, ok } from "../result";
 import { signedInSessionId, signedInUser } from "../session";
 import {
+  ALERT_CHANNELS,
   type AlertChannel,
   type AlertKind,
+  isEmailAlert,
   JOB_ALERTS,
   ORDER_ALERTS,
 } from "./types";
@@ -26,6 +31,8 @@ export type NotificationSettings = {
   isMaker: boolean;
   /** False while browser alerts aren't set up on the server. */
   canPushToWeb: boolean;
+  /** False while email isn't set up on the server. */
+  canEmail: boolean;
   alerts: Record<AlertKind, Record<AlertChannel, boolean>>;
   quietHours: QuietHours;
 };
@@ -42,12 +49,14 @@ export async function getNotificationSettings(): Promise<NotificationSettings> {
       {
         phone: wantsAlert(row?.alerts, kind, "phone"),
         web: wantsAlert(row?.alerts, kind, "web"),
+        email: wantsAlert(row?.alerts, kind, "email"),
       },
     ]),
   ) as NotificationSettings["alerts"];
   return {
     isMaker: onboarding.canGoLive || onboarding.acceptingJobs,
     canPushToWeb: canPushToWeb(),
+    canEmail: canEmail(),
     alerts,
     quietHours: {
       on: row?.quietHours ?? false,
@@ -57,31 +66,49 @@ export async function getNotificationSettings(): Promise<NotificationSettings> {
   };
 }
 
+type AlertChange = { kind: AlertKind; channel: AlertChannel; on: boolean };
+
 /** Turns one kind of alert on or off in one place. */
-export async function setAlert(input: {
-  kind: AlertKind;
-  channel: AlertChannel;
-  on: boolean;
-}): Promise<ActionResult> {
+export async function setAlert(input: AlertChange): Promise<ActionResult> {
   const user = await signedInUser();
   const { kind, channel, on } = input;
   if (
     ![...ORDER_ALERTS, ...JOB_ALERTS].includes(kind) ||
-    !["phone", "web"].includes(channel) ||
+    !ALERT_CHANNELS.includes(channel) ||
+    (channel === "email" && !isEmailAlert(kind)) ||
     typeof on !== "boolean"
   )
     return fail("invalid_input", "Choose an alert to change.");
+  await saveAlert(user.id, { kind, channel, on });
+  return ok;
+}
+
+/** Turns off an alert's emails from the link in one, without logging in. */
+export async function stopAlertEmails(link: StopLink): Promise<ActionResult> {
+  const stop = readStopLink(link);
+  if (!stop) return fail("invalid_input", "This link doesn't work.");
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, stop.userId));
+  // The account was deleted, so nothing is sent to it anyway
+  if (user)
+    await saveAlert(user.id, { kind: stop.kind, channel: "email", on: false });
+  return ok;
+}
+
+async function saveAlert(userId: string, { kind, channel, on }: AlertChange) {
   // Changed inside the database, so two quick clicks can't undo each other
   const { alerts } = userSettings;
   if (on)
     await db
       .update(userSettings)
       .set({ alerts: sql`${alerts} #- array[${kind}, ${channel}]::text[]` })
-      .where(eq(userSettings.userId, user.id));
+      .where(eq(userSettings.userId, userId));
   else
     await db
       .insert(userSettings)
-      .values({ userId: user.id, alerts: { [kind]: { [channel]: false } } })
+      .values({ userId, alerts: { [kind]: { [channel]: false } } })
       .onConflictDoUpdate({
         target: userSettings.userId,
         set: {
@@ -89,7 +116,6 @@ export async function setAlert(input: {
           updatedAt: new Date(),
         },
       });
-  return ok;
 }
 
 const isHour = (hour: number) =>

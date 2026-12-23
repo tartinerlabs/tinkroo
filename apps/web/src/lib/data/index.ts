@@ -74,6 +74,7 @@ import {
   syncPayouts,
 } from "@web/lib/payouts";
 import { notify, type Push } from "@web/lib/push";
+import { expireRequest } from "@web/workflows/expire-request";
 import { measureCartLine } from "@web/workflows/measure-cart-line";
 import {
   and,
@@ -91,6 +92,7 @@ import {
 } from "drizzle-orm";
 import { cacheLife, cacheTag, io } from "next/cache";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { cache } from "react";
 import { start } from "workflow/api";
 import {
@@ -436,7 +438,7 @@ async function loadSnapshot(id?: string): Promise<Snapshot> {
   const s = await baseSnapshot();
   // The sweep reads the clock
   await io();
-  await sweepExpired();
+  await expireRequests();
   const loaded = await loadOrders(s.me, id);
   s.orders = loaded.map(orderRow);
   s.chats = loaded.flatMap(chatRows);
@@ -485,11 +487,12 @@ const readSnapshot = cache(loadSnapshot);
 
 /**
  * Requests nobody accepted in 24 h go to other Makers if the customer chose
- * that, and otherwise become Expired. Safe to run on every read, and by
- * several at once. Whoever is looking may not be the customer: everything here
- * is done for the order's own customer.
+ * that, and otherwise become Expired. Runs when each one's time is up
+ * (workflows/expire-request.ts) and on every read, and is safe by several at
+ * once. Whoever is looking may not be the customer: everything here is done
+ * for the order's own customer.
  */
-async function sweepExpired() {
+export async function expireRequests() {
   const due = await postgres
     .select({
       id: orderTable.id,
@@ -567,8 +570,8 @@ async function sweepExpired() {
   for (const e of expired)
     notify([e.customerId], {
       kind: "requestEnded",
-      title: `Request expired · ${e.title}`,
-      body: "No one accepted your request within 24 hours. Want to try other Makers?",
+      title: `No Maker accepted your request · ${e.title}`,
+      body: "The request stopped after 24 hours. You can select other Makers.",
       url: `/orders/${e.id}`,
     });
 }
@@ -609,8 +612,8 @@ async function askOtherMakers(
   if (!sent) return false;
   notify([customerId], {
     kind: "requestEnded",
-    title: `We've asked other Makers · ${row.title}`,
-    body: `No one accepted within 24 hours, so your request went to ${plural(makerIds.length, "more Maker")}.`,
+    title: `We sent your request to other Makers · ${row.title}`,
+    body: `No Maker accepted it in 24 hours. We sent it to ${plural(makerIds.length, "more Maker")}.`,
     url: `/orders/${id}`,
   });
   notify(makerIds, newRequestPush(id, row.lines.length, area));
@@ -1043,7 +1046,7 @@ export async function sendOrderMessage(
   notify([chat.ownerId], {
     kind: "customerMessage",
     title: `${userRow(s, s.me).firstName} · ${row.title}`,
-    body: text.trim() || "Sent you a photo",
+    body: text.trim() || "This message has a photo.",
     url: `/jobs/chat/${id}`,
   });
   return ok;
@@ -2423,7 +2426,8 @@ async function measuredLines(userId: string, lines: LineRow[]) {
 function toLineRow(line: NewRequestLine, index: number): LineRow {
   return {
     id: `l${index + 1}`,
-    name: line.name,
+    // Also the order's title, which goes into alerts and email subjects
+    name: line.name.trim().slice(0, MODEL_NAME_MAX).trim(),
     material: line.material,
     colourId: line.colourId,
     quantity: line.quantity,
@@ -2487,9 +2491,18 @@ export async function listNearbyMakers(
 const newRequestPush = (id: string, models: number, area: string): Push => ({
   kind: "newRequest",
   title: `New print request in ${area}`,
-  body: `Someone needs ${plural(models, "model")} printed. Reply within 24 hours.`,
+  body: `The request has ${plural(models, "model")}. If you can do this work, accept the request in less than 24 hours.`,
   url: `/jobs/request/${id}`,
 });
+
+/** Expires this request on time. Without it, the next read does. */
+function expireLater(expiresAt: Date) {
+  after(() =>
+    start(expireRequest, [expiresAt]).catch((error) =>
+      console.error("[orders] couldn't start the expiry timer", error),
+    ),
+  );
+}
 
 /** Sends the whole cart as one request to up to 3 owners. */
 export async function sendRequest(input: {
@@ -2544,6 +2557,7 @@ export async function sendRequest(input: {
   const kmTo = (id: string) =>
     eligible.find((m) => m.id === id)?.distanceKm ?? 0;
   const at = new Date();
+  const expiresAt = new Date(at.getTime() + DAY_MS);
   const id = await postgres.transaction(async (tx) => {
     const [order] = await tx
       .insert(orderTable)
@@ -2557,7 +2571,7 @@ export async function sendRequest(input: {
         travel: "km5",
         status: "requested",
         sentAt: at,
-        expiresAt: new Date(at.getTime() + DAY_MS),
+        expiresAt,
         createdAt: at,
         updatedAt: at,
       })
@@ -2608,6 +2622,7 @@ export async function sendRequest(input: {
 
     return order.id;
   });
+  expireLater(expiresAt);
   notify(ownerIds, newRequestPush(id, lines.length, area));
   return { ok: true, data: { id } };
 }
@@ -2630,8 +2645,9 @@ async function sendRound(
 ) {
   const { lines, makerIds, area, nearby } = round;
   const at = new Date();
+  const expiresAt = new Date(at.getTime() + DAY_MS);
   const next = row.round + 1;
-  return postgres.transaction(async (tx) => {
+  const sent = await postgres.transaction(async (tx) => {
     const moved = await setStatus(
       tx,
       row.id,
@@ -2641,7 +2657,7 @@ async function sendRound(
       {
         round: next,
         sentAt: at,
-        expiresAt: new Date(at.getTime() + DAY_MS),
+        expiresAt,
         pickupArea: area,
       },
       and(eq(orderTable.round, row.round), also),
@@ -2679,6 +2695,8 @@ async function sendRound(
     );
     return true;
   });
+  if (sent) expireLater(expiresAt);
+  return sent;
 }
 
 /** Sends an expired or released order to up to 5 new owners. */
@@ -2766,7 +2784,7 @@ export async function cancelOrder(id: string): Promise<ActionResult> {
   notify([row.ownerId], {
     kind: "customerCancelled",
     title: `${userRow(s, row.customerId).firstName} cancelled the order · ${row.title}`,
-    body: "You can stop the print if it’s already running.",
+    body: "If you started the print, you can stop it.",
     url: `/jobs/${id}`,
   });
   await settlePayments(id);
@@ -3768,7 +3786,7 @@ export async function acceptRequest(
     notify([row.customerId], {
       kind: "accepted",
       title: `${maker(s, s.me, 0).displayName} accepted your order · ${row.title}`,
-      body: `Your total is ${formatSgd(quote.totalCents)}. Printing can start once you’ve paid.`,
+      body: `The total price is ${formatSgd(quote.totalCents)}. Pay for the order. Then the Maker can start the print.`,
       url: `/orders/${id}`,
     });
     return { ok: true, data: { id } };
@@ -3996,8 +4014,8 @@ export async function markReady(
     return fail("invalid_state", "Start printing before marking it ready.");
   notify([row.customerId], {
     kind: "ready",
-    title: `Ready for pickup · ${row.title}`,
-    body: `${ownerSummary(s, s.me).area} · ${pickupWindow}`,
+    title: `Your print is completed · ${row.title}`,
+    body: `Pickup area: ${ownerSummary(s, s.me).area}. Pickup time: ${pickupWindow}.`,
     url: `/orders/${id}`,
   });
   return ok;
@@ -4161,8 +4179,8 @@ export async function releaseJob(
     await settlePayments(id);
     notify([row.customerId], {
       kind: "requestEnded",
-      title: `${maker(s, s.me, 0).displayName} can’t complete your order · ${row.title}`,
-      body: "You can now choose another Maker.",
+      title: `${maker(s, s.me, 0).displayName} cannot complete your order · ${row.title}`,
+      body: "You can select a different Maker.",
       url: `/orders/${id}`,
     });
   }
@@ -4212,7 +4230,7 @@ export async function sendChatMessage(
   notify([row.customerId], {
     kind: "makerMessage",
     title: `${maker(s, s.me, 0).displayName} · ${row.title}`,
-    body: text.trim() || "Sent you a photo",
+    body: text.trim() || "This message has a photo.",
     url: `/orders/chat/${id}`,
   });
   return ok;

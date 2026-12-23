@@ -164,7 +164,7 @@ export default function AccountScreen() {
                     Alert.alert(
                       "Email us to close your account",
                       error.message ??
-                        "Your customers' orders and receipts need your Maker details. Email help@tinkroo.com and we'll close your account.",
+                        "Your customers' orders and receipts need your Maker details. Email contact@tinkroo.com and we'll close your account.",
                     );
                     return;
                   }

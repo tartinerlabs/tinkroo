@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "93c58cf4-a4ba-4411-ae5e-cbee37386b4d",
+  "prevIds": [
+    "7843e3a0-5d5e-4f65-9921-0846b1ab4965"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "maker_profiles",
+        "email_alerts"
+      ],
+      "writes": [
+        "s|col|public.maker_profiles.email_alerts",
+        "n|col|public.maker_profiles.email_alerts",
+        "e|col|public.maker_profiles.email_alerts"
+      ],
+      "reads": [
+        "n|tbl|public.maker_profiles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"maker_profiles\",\"email_alerts\"]"
+    }
+  ]
+}

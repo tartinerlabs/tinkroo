@@ -6,6 +6,8 @@ import type {
   AlertKind,
   AlertPreferences,
 } from "@web/lib/data/settings/types";
+import { isEmailAlert } from "@web/lib/data/settings/types";
+import { sendEmails } from "@web/lib/email";
 import { inArray } from "drizzle-orm";
 import { Expo, type ExpoPushMessage } from "expo-server-sdk";
 import { after } from "next/server";
@@ -28,12 +30,14 @@ export type Push = {
 export const canPushToWeb = () =>
   !!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && !!process.env.VAPID_PRIVATE_KEY;
 
-/** Whether this kind arrives there. Everything is on until someone turns it off. */
+/** Whether this kind arrives there. Everything it can reach is on until someone turns it off. */
 export const wantsAlert = (
   alerts: AlertPreferences | undefined,
   kind: AlertKind,
   channel: AlertChannel,
-) => alerts?.[kind]?.[channel] ?? true;
+) =>
+  (channel !== "email" || isEmailAlert(kind)) &&
+  (alerts?.[kind]?.[channel] ?? true);
 
 /** Whether `at` is in someone's quiet hours, Singapore time. They can cross midnight. */
 export function isQuietAt(
@@ -66,9 +70,9 @@ export function webPath(appPath: string) {
 }
 
 /**
- * Sends a push notification to every phone and browser these people get alerts
- * on, once the response has gone out: a slow or failed push never holds up or
- * breaks the action that caused it. Best effort, not retried.
+ * Alerts these people on every phone and browser they get alerts on, and by
+ * email, once the response has gone out: a slow or failed alert never holds up
+ * or breaks the action that caused it. Only emails are retried.
  */
 export function notify(userIds: (string | null | undefined)[], push: Push) {
   const ids = [...new Set(userIds.filter((id) => !!id))] as string[];
@@ -96,10 +100,27 @@ async function send(userIds: string[], push: Push) {
   const results = await Promise.allSettled([
     sendToPhones(wanting("phone"), push, isQuiet),
     sendToBrowsers(wanting("web"), push, isQuiet),
+    sendToInboxes(wanting("email"), push),
   ]);
   for (const result of results)
     if (result.status === "rejected")
       console.error("[push] couldn't send", { kind: push.kind }, result.reason);
+}
+
+/** Quiet hours don't hold emails back: they only silence sounds. */
+async function sendToInboxes(userIds: string[], push: Push) {
+  const { kind, title, body, url } = push;
+  if (!isEmailAlert(kind)) return;
+  await sendEmails(
+    userIds.map((userId) => ({
+      userId,
+      kind,
+      title,
+      body,
+      path: webPath(url),
+      orderId: url.split("/").at(-1) ?? "",
+    })),
+  );
 }
 
 type IsQuiet = (userId: string) => boolean;

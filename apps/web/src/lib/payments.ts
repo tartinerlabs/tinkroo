@@ -17,6 +17,7 @@
  */
 
 import { db } from "@web/db";
+import { users } from "@web/db/schema/auth";
 import { makerProfiles } from "@web/db/schema/makers";
 import {
   orderChatMessages,
@@ -29,7 +30,7 @@ import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { PaymentMethod } from "@web/lib/data/types";
 import { notify } from "@web/lib/push";
 import { getStripe } from "@web/lib/stripe";
-import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import type Stripe from "stripe";
 
 type PaymentRow = typeof orderPayments.$inferSelect;
@@ -192,6 +193,8 @@ export async function preparePayment(input: {
       transfer_data: { destination: maker.stripeAccountId },
       application_fee_amount: serviceFeeCents + commissionOn(quoteCents),
       description: `Tinkroo order ${orderId}`,
+      // Stripe emails the receipt here, in live mode only
+      receipt_email: await emailOf(input.customerUserId),
       statement_descriptor_suffix: orderId,
       metadata: { orderId, makerUserId },
     },
@@ -230,7 +233,8 @@ export async function ensureStripeCustomer(userId: string): Promise<string> {
   const saved = await stripeCustomerId(userId);
   if (saved) return saved;
   const customer = await getStripe().customers.create(
-    { metadata: { tinkroo_user_id: userId } },
+    // Stripe only emails about refunds when the customer has an address
+    { email: await emailOf(userId), metadata: { tinkroo_user_id: userId } },
     { idempotencyKey: `customer:${userId}` },
   );
   await db
@@ -244,6 +248,14 @@ export async function ensureStripeCustomer(userId: string): Promise<string> {
   const id = await stripeCustomerId(userId);
   if (!id) throw new Error(`Couldn't save Stripe customer ${customer.id}`);
   return id;
+}
+
+async function emailOf(userId: string) {
+  const [user] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId));
+  return user?.email;
 }
 
 /** The account's Stripe customer, or null if it never needed one. */
@@ -477,8 +489,8 @@ export async function syncPayment(paymentIntentId: string) {
   if (paidTitle)
     notify([row.makerUserId], {
       kind: "customerPaid",
-      title: `Payment received · ${paidTitle}`,
-      body: "You can start printing.",
+      title: `Start the print · ${paidTitle}`,
+      body: "The customer paid for the order.",
       url: `/jobs/${row.orderId}`,
     });
   return true;
@@ -600,7 +612,21 @@ export async function applyRefund(refund: Stripe.Refund) {
       refundedAt:
         status === "succeeded" ? new Date(refund.created * 1000) : null,
     })
-    .where(eq(orderPayments.stripePaymentIntentId, intentId))
+    .where(
+      and(
+        eq(orderPayments.stripePaymentIntentId, intentId),
+        // Reports can arrive out of order: an older "pending" must not undo
+        // the same refund's success
+        status === "pending"
+          ? or(
+              isNull(orderPayments.refundStatus),
+              ne(orderPayments.refundStatus, "succeeded"),
+              isNull(orderPayments.stripeRefundId),
+              ne(orderPayments.stripeRefundId, refund.id),
+            )
+          : undefined,
+      ),
+    )
     .returning({ id: orderPayments.id });
   return updated.length > 0;
 }

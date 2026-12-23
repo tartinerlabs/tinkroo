@@ -1,7 +1,7 @@
 import { Separator } from "@heroui/react";
 import { LinkRow } from "@web/components/settings/link-row";
 
-const SUPPORT_EMAIL = "help@tinkroo.com";
+const SUPPORT_EMAIL = "contact@tinkroo.com";
 
 export function ContactRows() {
   return (

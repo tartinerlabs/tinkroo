@@ -30,7 +30,7 @@ import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { PaymentMethod } from "@web/lib/data/types";
 import { notify } from "@web/lib/push";
 import { getStripe } from "@web/lib/stripe";
-import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import type Stripe from "stripe";
 
 type PaymentRow = typeof orderPayments.$inferSelect;
@@ -612,7 +612,21 @@ export async function applyRefund(refund: Stripe.Refund) {
       refundedAt:
         status === "succeeded" ? new Date(refund.created * 1000) : null,
     })
-    .where(eq(orderPayments.stripePaymentIntentId, intentId))
+    .where(
+      and(
+        eq(orderPayments.stripePaymentIntentId, intentId),
+        // Reports can arrive out of order: an older "pending" must not undo
+        // the same refund's success
+        status === "pending"
+          ? or(
+              isNull(orderPayments.refundStatus),
+              ne(orderPayments.refundStatus, "succeeded"),
+              isNull(orderPayments.stripeRefundId),
+              ne(orderPayments.stripeRefundId, refund.id),
+            )
+          : undefined,
+      ),
+    )
     .returning({ id: orderPayments.id });
   return updated.length > 0;
 }

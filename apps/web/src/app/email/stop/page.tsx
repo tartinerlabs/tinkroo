@@ -42,9 +42,9 @@ async function StopLinkCard({
   if (!stop)
     return (
       <Card.Header>
-        <Card.Title>This link doesn't work</Card.Title>
+        <Card.Title>This link does not work</Card.Title>
         <Card.Description>
-          Open it from the email again, or{" "}
+          Open the link in the email again. You can also{" "}
           <Link
             href="/dashboard/settings/notifications"
             className="text-link underline"

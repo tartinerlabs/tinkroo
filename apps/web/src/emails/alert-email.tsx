@@ -13,7 +13,10 @@ export type AlertEmailProps = {
   settingsUrl: string;
 };
 
-/** The email copy of an order alert: what happened, and one button. */
+/**
+ * The email copy of an order alert: what happened, and one button. Its words,
+ * and those of the alerts it carries, follow ASD-STE100.
+ */
 export default function AlertEmail({
   site,
   orderId,
@@ -32,12 +35,11 @@ export default function AlertEmail({
         <Text className="mt-2 mb-0 text-sm text-stone leading-6">
           <Link href={stop.url} className="text-link underline">
             Stop emails about {stop.topic}
-          </Link>{" "}
-          or{" "}
-          <Link href={settingsUrl} className="text-link underline">
-            choose which alerts you get
           </Link>
-          .
+          <br />
+          <Link href={settingsUrl} className="text-link underline">
+            Change your alert settings
+          </Link>
         </Text>
       }
     >

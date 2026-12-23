@@ -63,7 +63,7 @@ export function EmailLayout({
             <Section className="mt-4">{children}</Section>
             <Hr className="mt-8 mb-6 border-0 border-line border-t border-solid" />
             <Text className="m-0 text-sm text-stone leading-6">
-              Questions? Reply to this email and we'll help.
+              If you have a question, reply to this email.
             </Text>
             {footer}
           </Container>

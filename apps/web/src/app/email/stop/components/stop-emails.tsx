@@ -26,20 +26,20 @@ export function StopEmails({ link, topic }: { link: StopLink; topic: string }) {
       {/* The same element before and after, so screen readers announce the change */}
       <Card.Header role="status">
         <Card.Title>
-          {isStopped ? "Emails stopped" : "Stop these emails?"}
+          {isStopped ? "We stopped these emails" : "Stop these emails?"}
         </Card.Title>
         <Card.Description>
-          You won't get emails about {topic}.{" "}
+          We will not send you emails about {topic}.{" "}
           {isStopped
-            ? "You can turn them back on in Settings, under Notifications."
-            : "Your other alerts stay as they are."}
+            ? "To get them again, open Settings and select Notifications."
+            : "Your other alerts do not change."}
         </Card.Description>
       </Card.Header>
       {isStopped ? null : (
         <Card.Content className="gap-4">
           {result === "failed" ? (
             <p role="alert" className="text-danger text-sm">
-              Couldn't stop the emails. Try again.
+              We could not stop the emails. Push the button again.
             </p>
           ) : null}
           <Button fullWidth isPending={isPending} onPress={stop}>

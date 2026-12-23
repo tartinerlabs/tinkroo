@@ -489,8 +489,8 @@ export async function syncPayment(paymentIntentId: string) {
   if (paidTitle)
     notify([row.makerUserId], {
       kind: "customerPaid",
-      title: `Start printing · ${paidTitle}`,
-      body: "The customer has paid.",
+      title: `Start the print · ${paidTitle}`,
+      body: "The customer paid for the order.",
       url: `/jobs/${row.orderId}`,
     });
   return true;

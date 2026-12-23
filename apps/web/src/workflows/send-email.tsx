@@ -36,12 +36,12 @@ const SEND_TIMEOUT_MS = 15_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const ACTION_LABEL: Record<EmailAlertKind, string> = {
-  accepted: "View and pay",
-  requestEnded: "View your order",
-  ready: "View pickup details",
-  newRequest: "View the request",
-  customerPaid: "View the job",
-  customerCancelled: "View the job",
+  accepted: "Pay for the order",
+  requestEnded: "See your order",
+  ready: "See the pickup details",
+  newRequest: "See the request",
+  customerPaid: "See the order",
+  customerCancelled: "See the order",
 };
 
 export async function sendEmail(email: Email) {

@@ -21,12 +21,12 @@ export type AlertKind =
  * stops them. Chat messages don't: they'd fill an inbox.
  */
 export const EMAIL_ALERTS = {
-  accepted: "Makers accepting your requests",
-  requestEnded: "requests that end",
-  ready: "prints ready for pickup",
+  accepted: "accepted requests",
+  requestEnded: "requests that stopped",
+  ready: "completed prints",
   newRequest: "new print requests",
-  customerPaid: "customers paying",
-  customerCancelled: "customers cancelling",
+  customerPaid: "paid orders",
+  customerCancelled: "cancelled orders",
 } as const satisfies Partial<Record<AlertKind, string>>;
 
 export type EmailAlertKind = keyof typeof EMAIL_ALERTS;

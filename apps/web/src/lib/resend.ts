@@ -33,12 +33,7 @@ export async function send(message: Message) {
     {
       from: FROM,
       replyTo: replyTo ?? SUPPORT,
-      // Anywhere else, Resend's own test address: test orders must never bounce
-      // off, or bother, real inboxes, which would hurt the domain's reputation
-      to:
-        process.env.VERCEL_ENV === "production"
-          ? to
-          : `delivered+${tag}@resend.dev`,
+      to,
       // A model's name can hold line breaks, which a subject can't
       subject: subject.replace(/\s+/g, " ").trim(),
       html: await render(content),

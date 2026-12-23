@@ -27,9 +27,11 @@ import {
 import { userSettings } from "@web/db/schema/settings";
 import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { PaymentMethod } from "@web/lib/data/types";
+import { sendEmails } from "@web/lib/email";
 import { notify } from "@web/lib/push";
 import { getStripe } from "@web/lib/stripe";
 import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { after } from "next/server";
 import type Stripe from "stripe";
 
 type PaymentRow = typeof orderPayments.$inferSelect;
@@ -474,13 +476,15 @@ export async function syncPayment(paymentIntentId: string) {
     return false;
   });
   if (refund) await issueRefunds(row.orderId);
-  if (paidTitle)
+  if (paidTitle) {
     notify([row.makerUserId], {
       kind: "customerPaid",
       title: `Payment received · ${paidTitle}`,
       body: "You can start printing.",
       url: `/jobs/${row.orderId}`,
     });
+    after(() => sendEmails([{ type: "receipt", paymentId: row.id }]));
+  }
   return true;
 }
 
@@ -591,18 +595,46 @@ export async function applyRefund(refund: Stripe.Refund) {
       : refund.status === "failed" || refund.status === "canceled"
         ? "failed"
         : "pending";
-  const updated = await db
-    .update(orderPayments)
-    .set({
-      stripeRefundId: refund.id,
-      refundStatus: status,
-      refundedCents: status === "succeeded" ? refund.amount : 0,
-      refundedAt:
-        status === "succeeded" ? new Date(refund.created * 1000) : null,
-    })
-    .where(eq(orderPayments.stripePaymentIntentId, intentId))
-    .returning({ id: orderPayments.id });
-  return updated.length > 0;
+  const payment = await db.transaction(async (tx) => {
+    // Locked: Stripe reports one refund several times, sometimes at once, and
+    // only the first to see it succeed emails the customer
+    const [before] = await tx
+      .select({
+        id: orderPayments.id,
+        refundStatus: orderPayments.refundStatus,
+        stripeRefundId: orderPayments.stripeRefundId,
+      })
+      .from(orderPayments)
+      .where(eq(orderPayments.stripePaymentIntentId, intentId))
+      .for("update");
+    if (!before) return;
+    // An older copy of a refund that has since succeeded
+    if (
+      status === "pending" &&
+      before.refundStatus === "succeeded" &&
+      before.stripeRefundId === refund.id
+    )
+      return before;
+    await tx
+      .update(orderPayments)
+      .set({
+        stripeRefundId: refund.id,
+        refundStatus: status,
+        refundedCents: status === "succeeded" ? refund.amount : 0,
+        refundedAt:
+          status === "succeeded" ? new Date(refund.created * 1000) : null,
+      })
+      .where(eq(orderPayments.id, before.id));
+    return before;
+  });
+  if (!payment) return false;
+  if (status === "succeeded" && payment.refundStatus !== "succeeded")
+    after(() =>
+      sendEmails([
+        { type: "refund", paymentId: payment.id, refundId: refund.id },
+      ]),
+    );
+  return true;
 }
 
 /**

@@ -74,6 +74,7 @@ import {
   syncPayouts,
 } from "@web/lib/payouts";
 import { notify, type Push } from "@web/lib/push";
+import { expireRequest } from "@web/workflows/expire-request";
 import { measureCartLine } from "@web/workflows/measure-cart-line";
 import {
   and,
@@ -91,6 +92,7 @@ import {
 } from "drizzle-orm";
 import { cacheLife, cacheTag, io } from "next/cache";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { cache } from "react";
 import { start } from "workflow/api";
 import {
@@ -436,7 +438,7 @@ async function loadSnapshot(id?: string): Promise<Snapshot> {
   const s = await baseSnapshot();
   // The sweep reads the clock
   await io();
-  await sweepExpired();
+  await expireRequests();
   const loaded = await loadOrders(s.me, id);
   s.orders = loaded.map(orderRow);
   s.chats = loaded.flatMap(chatRows);
@@ -485,11 +487,12 @@ const readSnapshot = cache(loadSnapshot);
 
 /**
  * Requests nobody accepted in 24 h go to other Makers if the customer chose
- * that, and otherwise become Expired. Safe to run on every read, and by
- * several at once. Whoever is looking may not be the customer: everything here
- * is done for the order's own customer.
+ * that, and otherwise become Expired. Runs when each one's time is up
+ * (workflows/expire-request.ts) and on every read, and is safe by several at
+ * once. Whoever is looking may not be the customer: everything here is done
+ * for the order's own customer.
  */
-async function sweepExpired() {
+export async function expireRequests() {
   const due = await postgres
     .select({
       id: orderTable.id,
@@ -2423,7 +2426,8 @@ async function measuredLines(userId: string, lines: LineRow[]) {
 function toLineRow(line: NewRequestLine, index: number): LineRow {
   return {
     id: `l${index + 1}`,
-    name: line.name,
+    // Also the order's title, which goes into alerts and email subjects
+    name: line.name.trim().slice(0, MODEL_NAME_MAX).trim(),
     material: line.material,
     colourId: line.colourId,
     quantity: line.quantity,
@@ -2491,6 +2495,15 @@ const newRequestPush = (id: string, models: number, area: string): Push => ({
   url: `/jobs/request/${id}`,
 });
 
+/** Expires this request on time. Without it, the next read does. */
+function expireLater(expiresAt: Date) {
+  after(() =>
+    start(expireRequest, [expiresAt]).catch((error) =>
+      console.error("[orders] couldn't start the expiry timer", error),
+    ),
+  );
+}
+
 /** Sends the whole cart as one request to up to 3 owners. */
 export async function sendRequest(input: {
   lines: NewRequestLine[];
@@ -2544,6 +2557,7 @@ export async function sendRequest(input: {
   const kmTo = (id: string) =>
     eligible.find((m) => m.id === id)?.distanceKm ?? 0;
   const at = new Date();
+  const expiresAt = new Date(at.getTime() + DAY_MS);
   const id = await postgres.transaction(async (tx) => {
     const [order] = await tx
       .insert(orderTable)
@@ -2557,7 +2571,7 @@ export async function sendRequest(input: {
         travel: "km5",
         status: "requested",
         sentAt: at,
-        expiresAt: new Date(at.getTime() + DAY_MS),
+        expiresAt,
         createdAt: at,
         updatedAt: at,
       })
@@ -2608,6 +2622,7 @@ export async function sendRequest(input: {
 
     return order.id;
   });
+  expireLater(expiresAt);
   notify(ownerIds, newRequestPush(id, lines.length, area));
   return { ok: true, data: { id } };
 }
@@ -2630,8 +2645,9 @@ async function sendRound(
 ) {
   const { lines, makerIds, area, nearby } = round;
   const at = new Date();
+  const expiresAt = new Date(at.getTime() + DAY_MS);
   const next = row.round + 1;
-  return postgres.transaction(async (tx) => {
+  const sent = await postgres.transaction(async (tx) => {
     const moved = await setStatus(
       tx,
       row.id,
@@ -2641,7 +2657,7 @@ async function sendRound(
       {
         round: next,
         sentAt: at,
-        expiresAt: new Date(at.getTime() + DAY_MS),
+        expiresAt,
         pickupArea: area,
       },
       and(eq(orderTable.round, row.round), also),
@@ -2679,6 +2695,8 @@ async function sendRound(
     );
     return true;
   });
+  if (sent) expireLater(expiresAt);
+  return sent;
 }
 
 /** Sends an expired or released order to up to 5 new owners. */

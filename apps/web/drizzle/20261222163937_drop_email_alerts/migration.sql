@@ -1,0 +1,1 @@
+ALTER TABLE "maker_profiles" DROP COLUMN "email_alerts";

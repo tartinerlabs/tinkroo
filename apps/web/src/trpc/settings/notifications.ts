@@ -1,5 +1,9 @@
 import * as data from "@web/lib/data/settings/notifications";
-import { JOB_ALERTS, ORDER_ALERTS } from "@web/lib/data/settings/types";
+import {
+  ALERT_CHANNELS,
+  JOB_ALERTS,
+  ORDER_ALERTS,
+} from "@web/lib/data/settings/types";
 import * as z from "zod";
 import { protectedProcedure, router } from "../init";
 
@@ -12,7 +16,7 @@ export const notificationsRouter = router({
     .input(
       z.object({
         kind: z.enum([...ORDER_ALERTS, ...JOB_ALERTS]),
-        channel: z.enum(["phone", "web"]),
+        channel: z.enum(ALERT_CHANNELS),
         on: z.boolean(),
       }),
     )

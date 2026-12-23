@@ -7,7 +7,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useQueryStates } from "nuqs";
 import { useTransition } from "react";
-import { loginSearchParams } from "../search-params";
+import { loginSearchParams, serializeLogin } from "../search-params";
 import googleG from "./google-g.png";
 
 /** The card's title, worded for why they're logging in. */
@@ -42,7 +42,7 @@ export function DefaultLoginHeader() {
 
 export function GoogleLogin() {
   const [isPending, startTransition] = useTransition();
-  const [{ reason }] = useQueryStates(loginSearchParams);
+  const [{ reason, next }] = useQueryStates(loginSearchParams);
 
   return (
     // Google's standard light button, as in the app: white fill, full-colour
@@ -59,11 +59,13 @@ export function GoogleLogin() {
           try {
             const { error } = await authClient.signIn.social({
               provider: "google",
-              // From the cart, carry on to choosing Makers.
+              // Carry on to the page they were opening, or from the cart to
+              // choosing Makers.
               callbackURL:
-                reason === "cart" ? "/dashboard/cart/makers" : "/dashboard",
+                next ??
+                (reason === "cart" ? "/dashboard/cart/makers" : "/dashboard"),
               // Failed Google logins come back here with ?error=<code>.
-              errorCallbackURL: "/login",
+              errorCallbackURL: serializeLogin("/login", { next }),
             });
             if (error) {
               // Server and Google messages can be technical: log them,

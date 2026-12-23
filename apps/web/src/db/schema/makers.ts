@@ -45,7 +45,6 @@ export const makerProfiles = snakeCase.table("maker_profiles", {
   /** Unset until the prices step is saved. */
   prices: jsonb().$type<MakerPrices>(),
   acceptingJobs: boolean().notNull().default(false),
-  emailAlerts: boolean().notNull().default(true),
   /** On a break: hidden from customers until then. */
   breakUntil: timestamp(),
   /** Hidden from customers while this many jobs are open. Unset for no limit. */

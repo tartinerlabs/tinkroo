@@ -16,6 +16,8 @@ import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   type AlertKind,
+  type EmailAlertKind,
+  isEmailAlert,
   JOB_ALERTS,
   ORDER_ALERTS,
 } from "@web/lib/data/settings/types";
@@ -99,11 +101,14 @@ export default function NotificationSettingsScreen() {
     const before = data.alerts[kind];
     const after = data.canPushToWeb
       ? { phone: place !== null && place !== "web", web: isOnWeb(place) }
-      : { ...before, phone: place !== null };
-    const show = (channels: typeof before) => (s: typeof data) => ({
-      ...s,
-      alerts: { ...s.alerts, [kind]: channels },
-    });
+      : { phone: place !== null, web: before.web };
+    // Leaves email alone: its switch may have changed in the meantime
+    const show =
+      ({ phone, web }: typeof after) =>
+      (s: typeof data) => ({
+        ...s,
+        alerts: { ...s.alerts, [kind]: { ...s.alerts[kind], phone, web } },
+      });
     save(show(after), show(before), async () => {
       for (const channel of ["phone", "web"] as const) {
         if (after[channel] === before[channel]) continue;
@@ -112,6 +117,14 @@ export default function NotificationSettingsScreen() {
       }
       return { ok: true };
     });
+  };
+
+  const setEmail = (kind: EmailAlertKind, on: boolean) => {
+    const show = (email: boolean) => (s: NonNullable<typeof data>) => ({
+      ...s,
+      alerts: { ...s.alerts, [kind]: { ...s.alerts[kind], email } },
+    });
+    save(show(on), show(!on), () => sendAlert({ kind, channel: "email", on }));
   };
 
   const setQuietHours = (
@@ -143,6 +156,19 @@ export default function NotificationSettingsScreen() {
         />
       );
     });
+
+  const emailRows = (kinds: readonly AlertKind[]) =>
+    data &&
+    kinds
+      .filter(isEmailAlert)
+      .map((kind) => (
+        <Switch
+          key={kind}
+          label={ALERT_LABEL[kind]}
+          value={data.alerts[kind].email}
+          onValueChange={(on) => setEmail(kind, on)}
+        />
+      ));
 
   return (
     <SettingsForm>
@@ -185,6 +211,13 @@ export default function NotificationSettingsScreen() {
           {data.isMaker ? (
             <FieldGroup.Section title="Your print jobs">
               {alertRows(JOB_ALERTS)}
+            </FieldGroup.Section>
+          ) : null}
+
+          {data.canEmail ? (
+            <FieldGroup.Section title="Emails">
+              {emailRows(ORDER_ALERTS)}
+              {data.isMaker ? emailRows(JOB_ALERTS) : null}
             </FieldGroup.Section>
           ) : null}
 

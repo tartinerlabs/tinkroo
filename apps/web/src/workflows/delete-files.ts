@@ -17,11 +17,11 @@ export type Folder = {
 };
 
 /**
- * One person's folder, or one Maker's chat on an order. Anything shorter could
- * match other people's files.
+ * One person's folder, one order's, or one Maker's chat on an order. Anything
+ * shorter could match other people's files.
  */
 const OWN_FOLDER =
-  /^(customers\/[\w-]+|makers\/[\w-]+|orders\/[\w-]+\/[\w-]+)\/$/;
+  /^((customers|makers|orders)\/[\w-]+|orders\/[\w-]+\/[\w-]+)\/$/;
 
 export async function deleteFiles(folders: Folder[]) {
   "use workflow";

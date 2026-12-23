@@ -18,7 +18,7 @@ import {
   Typography,
   useThemeColor,
 } from "heroui-native";
-import { useState } from "react";
+import { useTransition } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -61,15 +61,21 @@ const plural = (count: number, word: string) =>
  */
 export default function PayScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
-  const { orders, isPending, error, refetch, startPayment, confirmPayment } =
-    useOrders();
+  const {
+    orders,
+    isPending: ordersPending,
+    error,
+    refetch,
+    startPayment,
+    confirmPayment,
+  } = useOrders();
   const insets = useSafeAreaInsets();
   const { toast } = useToast();
   const [accent, muted] = useThemeColor(["accent", "muted"]);
-  const [paying, setPaying] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const order = orders.find((o) => o.id === orderId);
 
-  if (!order && isPending) {
+  if (!order && ordersPending) {
     return (
       <View
         className="items-center bg-background px-6 pt-6"
@@ -139,59 +145,57 @@ export default function PayScreen() {
     .filter(Boolean)
     .join(", ");
 
-  const pay = async () => {
-    setPaying(true);
-    // Once the sheet says paid, a later error must not suggest paying again.
-    let sheetDone = false;
-    try {
-      const { clientSecret, publishableKey, savedCards } = await startPayment(
-        order.id,
-      );
-      await initStripe({
-        publishableKey,
-        // Apple Pay is off until the merchant ID is set up in Apple Developer.
-        // merchantIdentifier: "merchant.com.tinkroo.mobile",
-        urlScheme: Linking.createURL("").replace(/:\/\/.*$/, ""),
-      });
-      const init = await initPaymentSheet({
-        paymentIntentClientSecret: clientSecret,
-        ...savedCards,
-        merchantDisplayName: "Tinkroo",
-        // applePay: { merchantCountryCode: "SG" },
-        googlePay: {
-          merchantCountryCode: "SG",
-          currencyCode: "SGD",
-          testEnv: true,
-        },
-        returnURL: Linking.createURL("stripe-redirect"),
-      });
-      if (init.error) throw new Error(paymentErrorMessage(init.error));
-      const sheet = await presentPaymentSheet();
-      if (sheet.error) {
-        setPaying(false);
-        if (sheet.error.code !== PaymentSheetError.Canceled)
-          toast.show({ label: paymentErrorMessage(sheet.error) });
-        return;
+  const pay = () =>
+    startTransition(async () => {
+      // Once the sheet says paid, a later error must not suggest paying again.
+      let sheetDone = false;
+      try {
+        const { clientSecret, publishableKey, savedCards } = await startPayment(
+          order.id,
+        );
+        await initStripe({
+          publishableKey,
+          // Apple Pay is off until the merchant ID is set up in Apple Developer.
+          // merchantIdentifier: "merchant.com.tinkroo.mobile",
+          urlScheme: Linking.createURL("").replace(/:\/\/.*$/, ""),
+        });
+        const init = await initPaymentSheet({
+          paymentIntentClientSecret: clientSecret,
+          ...savedCards,
+          merchantDisplayName: "Tinkroo",
+          // applePay: { merchantCountryCode: "SG" },
+          googlePay: {
+            merchantCountryCode: "SG",
+            currencyCode: "SGD",
+            testEnv: true,
+          },
+          returnURL: Linking.createURL("stripe-redirect"),
+        });
+        if (init.error) throw new Error(paymentErrorMessage(init.error));
+        const sheet = await presentPaymentSheet();
+        if (sheet.error) {
+          if (sheet.error.code !== PaymentSheetError.Canceled)
+            toast.show({ label: paymentErrorMessage(sheet.error) });
+          return;
+        }
+        sheetDone = true;
+        const paid = await confirmPayment(order.id);
+        router.back();
+        toast.show({
+          label: paid
+            ? `Paid ${order.total}`
+            : `Your payment of ${order.total} is going through`,
+        });
+      } catch (error) {
+        toast.show({
+          label: sheetDone
+            ? "We couldn’t check your payment. Open this order again in a moment before paying again."
+            : error instanceof Error && error.message
+              ? error.message
+              : "Your payment didn’t go through. Try again in a moment.",
+        });
       }
-      sheetDone = true;
-      const paid = await confirmPayment(order.id);
-      router.back();
-      toast.show({
-        label: paid
-          ? `Paid ${order.total}`
-          : `Your payment of ${order.total} is going through`,
-      });
-    } catch (error) {
-      setPaying(false);
-      toast.show({
-        label: sheetDone
-          ? "We couldn’t check your payment. Open this order again in a moment before paying again."
-          : error instanceof Error && error.message
-            ? error.message
-            : "Your payment didn’t go through. Try again in a moment.",
-      });
-    }
-  };
+    });
 
   return (
     <View
@@ -226,9 +230,9 @@ export default function PayScreen() {
         seedColor={accent}
         style={{ width: "100%" }}
       >
-        <Button disabled={paying} onPress={pay} modifiers={large}>
+        <Button disabled={isPending} onPress={pay} modifiers={large}>
           <Text style={{ width: "100%" }} modifiers={fullWidth}>
-            {paying ? "Paying…" : `Pay ${order.total}`}
+            {isPending ? "Paying…" : `Pay ${order.total}`}
           </Text>
         </Button>
       </Host>

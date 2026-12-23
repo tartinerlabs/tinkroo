@@ -3,7 +3,12 @@ import { StatusChip } from "@web/components/status-chip";
 import { getJob, getOwnerProfile, getPickupWindowOptions } from "@web/lib/data";
 import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { Job } from "@web/lib/data/types";
-import { formatDateTime, formatDay, formatSgd } from "@web/lib/format";
+import {
+  formatDateTime,
+  formatDay,
+  formatSgd,
+  jobEnding,
+} from "@web/lib/format";
 import { notFound } from "next/navigation";
 import { ChangePickupForm } from "./change-pickup-form";
 import { CustomerCard } from "./customer-card";
@@ -162,28 +167,27 @@ async function StatusCard({ job }: { job: Job }) {
   );
 }
 
-/** Released by this owner, or cancelled by the customer: the order is closed for them. */
+/** Released by this owner, or ended by the customer: the order is closed for them. */
 function EndedCard({ job }: { job: Job }) {
   const { customer } = job;
   const isReleased = job.status === "released";
+  const ending = jobEnding(job);
   const endedAt = isReleased ? job.release?.at : job.cancelledAt;
 
   return (
     <Card role="region" aria-labelledby="status-heading">
       <Card.Header>
         <Card.Title id="status-heading" tabIndex={-1}>
-          {isReleased
-            ? "You released this order"
-            : `${customer.firstName} cancelled this order`}
+          {ending.title}
         </Card.Title>
         <Card.Description>
           {isReleased
-            ? `${customer.firstName} is choosing new Makers. You won't be asked for this order again.`
+            ? `${customer.firstName} can choose new Makers. You won't be asked for this order again.`
             : "Stop printing. The order is closed and nothing is handed over."}
         </Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">
-        {isReleased && job.release && (
+        {job.release?.cause === "makerReleased" && (
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-muted">Your reason</span>
             {job.release.reason}
@@ -196,9 +200,7 @@ function EndedCard({ job }: { job: Job }) {
           <dd className="text-right">{nums(formatDateTime(job.acceptedAt))}</dd>
           {endedAt && (
             <>
-              <dt className="text-muted">
-                {isReleased ? "Released" : "Cancelled"}
-              </dt>
+              <dt className="text-muted">{ending.label}</dt>
               <dd className="text-right">{nums(formatDateTime(endedAt))}</dd>
             </>
           )}

@@ -4,7 +4,7 @@ import { EmptyState } from "@heroui-pro/react";
 import { StatusChip } from "@web/components/status-chip";
 import { listMyJobs } from "@web/lib/data";
 import type { Job } from "@web/lib/data/types";
-import { formatDateTime, formatDay } from "@web/lib/format";
+import { formatDateTime, formatDay, jobEnding } from "@web/lib/format";
 import { ClipboardList } from "lucide-react";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
@@ -54,7 +54,9 @@ function when(job: Job): ReactNode {
       return job.collectedAt ? nums(formatDay(job.collectedAt)) : null;
     case "released":
       return job.release ? (
-        <>Released {nums(formatDay(job.release.at))}</>
+        <>
+          {jobEnding(job).label} {nums(formatDay(job.release.at))}
+        </>
       ) : (
         "Released"
       );

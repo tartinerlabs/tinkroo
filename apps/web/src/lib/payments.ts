@@ -518,13 +518,18 @@ const stamp = (at: Date) =>
  * order that was cancelled, released or declined. One already paid is
  * synced (and refunded) instead.
  */
-export async function cancelOpenPayments(orderId: string) {
+export async function cancelOpenPayments(
+  orderId: string,
+  /** Only this Maker's: the order may already be with the next one. */
+  makerUserId?: string,
+) {
   const open = await db
     .select()
     .from(orderPayments)
     .where(
       and(
         eq(orderPayments.orderId, orderId),
+        makerUserId ? eq(orderPayments.makerUserId, makerUserId) : undefined,
         inArray(orderPayments.status, ["requires_payment", "failed"]),
       ),
     );

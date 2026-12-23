@@ -11,6 +11,7 @@ import type {
   OrderChat as ApiOrderChat,
   OrderStatus as ApiStatus,
   Maker,
+  ReleaseCause,
 } from "@web/lib/data/types";
 
 // Turns the API's orders into the app's Order, with the text the screens show.
@@ -135,6 +136,12 @@ const STEPS = ["Accepted", "Printing", "Ready to collect", "Collected"];
 const lastEvent = (order: ApiOrder, status: ApiStatus) =>
   order.events.filter((e) => e.status === status).at(-1)?.at;
 
+const RELEASED_STEP: Record<ReleaseCause, (maker: string) => string> = {
+  makerReleased: (maker) => `${maker} accepted, then couldn’t print it`,
+  priceDeclined: (maker) => `You declined ${maker}’s price`,
+  notPaid: () => "You didn’t pay in 24 h",
+};
+
 function timeline(order: ApiOrder): Order["timeline"] {
   const requested = order.events[0]?.at ?? order.createdAt;
   const ownerName = order.owner ? firstName(order.owner.name) : undefined;
@@ -169,9 +176,9 @@ function timeline(order: ApiOrder): Order["timeline"] {
     (!expiredAt || Date.parse(releasedAt) > Date.parse(expiredAt));
   const endedStep = releasedLast
     ? {
-        label: order.release?.byCustomer
-          ? `You declined ${firstName(order.release.ownerName)}’s price`
-          : `${firstName(order.release?.ownerName ?? "")} accepted, then couldn’t print it`,
+        label: RELEASED_STEP[order.release?.cause ?? "makerReleased"](
+          firstName(order.release?.ownerName ?? ""),
+        ),
         date: day(releasedAt),
       }
     : {
@@ -192,6 +199,12 @@ function timeline(order: ApiOrder): Order["timeline"] {
   ];
 }
 
+const RELEASED_SUMMARY: Record<ReleaseCause, (maker: string) => string> = {
+  makerReleased: (maker) => `${maker} can’t print it`,
+  priceDeclined: () => "You declined the price",
+  notPaid: () => "Not paid in time",
+};
+
 function summary(
   order: ApiOrder,
   lines: Order["lines"],
@@ -207,9 +220,7 @@ function summary(
     case "expired":
       return `${counts} · No one accepted, choose again`;
     case "released":
-      return order.release?.byCustomer
-        ? `${counts} · You declined the price, choose again`
-        : `${counts} · ${releasedBy} can’t print it, choose again`;
+      return `${counts} · ${RELEASED_SUMMARY[order.release?.cause ?? "makerReleased"](releasedBy ?? "Your Maker")}, choose again`;
     case "collected":
       return `${counts} · ${order.collectedAt ? day(order.collectedAt) : ""}`;
     default: {
@@ -365,7 +376,7 @@ export function toAppOrder(order: ApiOrder, saved: SavedModel[]): Order | null {
       reason: order.report.reason,
       at: day(order.report.at),
     },
-    declinedPrice: showRelease && !!order.release?.byCustomer,
+    releaseCause: showRelease && releasedBy ? order.release?.cause : undefined,
     readyBy:
       order.expectedReadyOn && (status === "accepted" || status === "printing")
         ? weekdayDay(order.expectedReadyOn)

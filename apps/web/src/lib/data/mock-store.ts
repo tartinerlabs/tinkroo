@@ -20,6 +20,7 @@ import type {
   PrinterModel,
   Quote,
   RatingTag,
+  ReleaseCause,
   TravelRange,
 } from "./types";
 
@@ -327,7 +328,7 @@ export type OrderRow = {
     acceptedAt?: string;
     printingAt?: string;
     /** The customer declined the price. */
-    byCustomer?: boolean;
+    cause: ReleaseCause;
   }[];
   cancelledAt?: string;
   /** The customer's rating of the accepted owner, once collected. */

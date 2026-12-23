@@ -6,7 +6,12 @@ import { markJobChatReadAction, sendChatMessageAction } from "@web/lib/actions";
 import { getJob, getJobChat } from "@web/lib/data";
 import { getOrderBlock } from "@web/lib/data/settings/privacy";
 import type { Job, JobChat } from "@web/lib/data/types";
-import { formatDateTime, formatDay, formatMinutes } from "@web/lib/format";
+import {
+  formatDateTime,
+  formatDay,
+  formatMinutes,
+  jobEnding,
+} from "@web/lib/format";
 import { Check, Clock, Lock } from "lucide-react";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
@@ -187,15 +192,11 @@ export async function JobChatView({
 /** The strip under the chat header: when this chat is deleted. */
 function ChatBanner({ job, chat }: { job: Job; chat: JobChat }) {
   if (chat.state === "read_only") {
-    const lead =
-      job.status === "cancelled"
-        ? `${chat.customer.firstName} cancelled this order.`
-        : "You released this order.";
     return (
       <p className="flex shrink-0 items-center justify-center gap-2 border-b border-separator bg-default px-6 py-2 text-center text-sm text-default-soft-foreground">
         <Lock aria-hidden className="size-4 shrink-0" />
         <span>
-          {lead}{" "}
+          {jobEnding(job).title}.{" "}
           {chat.deletesOn ? (
             <>
               You can read this chat until{" "}
@@ -358,26 +359,23 @@ function ProgressCard({ job }: { job: Job }) {
   );
 }
 
-/** Released by this owner, or cancelled by the customer. */
+/** Released by this owner, or ended by the customer. */
 function EndedCard({ job, chat }: { job: Job; chat: JobChat }) {
   const cancelled = job.status === "cancelled";
+  const ending = jobEnding(job);
   const endedAt = cancelled ? job.cancelledAt : job.release?.at;
   return (
     <Card role="region" aria-labelledby="end-heading">
       <Card.Header>
-        <Card.Title id="end-heading">
-          {cancelled
-            ? `${job.customer.firstName} cancelled this order`
-            : "You released this order"}
-        </Card.Title>
+        <Card.Title id="end-heading">{ending.title}</Card.Title>
         <Card.Description>
           {cancelled
             ? "Stop printing. The order is closed and nothing is handed over."
-            : `${job.customer.firstName} is choosing new Makers. You won't be asked for this order again.`}
+            : `${job.customer.firstName} can choose new Makers. You won't be asked for this order again.`}
         </Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">
-        {!cancelled && job.release && (
+        {job.release?.cause === "makerReleased" && (
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-muted">Your reason</span>
             {job.release.reason}
@@ -392,9 +390,7 @@ function EndedCard({ job, chat }: { job: Job; chat: JobChat }) {
           </dd>
           {endedAt && (
             <>
-              <dt className="text-muted">
-                {cancelled ? "Cancelled" : "Released"}
-              </dt>
+              <dt className="text-muted">{ending.label}</dt>
               <dd className="text-right">
                 <Num>{formatDateTime(endedAt)}</Num>
               </dd>

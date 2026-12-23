@@ -1,6 +1,7 @@
 import { plural, sgd, weekdayDay, weekdayDayTime } from "@mobile/data/orders";
 import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { Job, MaterialId, Request } from "@web/lib/data/types";
+import { jobEnding } from "@web/lib/format";
 
 // The text the Maker screens show for requests and jobs, as the web words it.
 
@@ -131,7 +132,9 @@ export function jobWhen(job: Job) {
     case "collected":
       return job.collectedAt ? dayLabel(job.collectedAt) : "Collected";
     case "released":
-      return job.release ? `Released ${dayLabel(job.release.at)}` : "Released";
+      return job.release
+        ? `${jobEnding(job).label} ${dayLabel(job.release.at)}`
+        : "Released";
     case "cancelled":
       return job.cancelledAt
         ? `Cancelled ${dayLabel(job.cancelledAt)}`

@@ -4,6 +4,7 @@ import brand from "@tinkroo/brand";
 import { db } from "@web/db";
 import * as schema from "@web/db/schema/auth";
 import { orderPayments, orders } from "@web/db/schema/orders";
+import { emailAccountDeleted } from "@web/lib/email";
 import { deleteStripeCustomer, hasUnsettledPayments } from "@web/lib/payments";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
@@ -11,6 +12,7 @@ import { nextCookies } from "better-auth/next-js";
 import { oAuthProxy } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
 
 export const auth = betterAuth({
   appName: brand.name,
@@ -79,8 +81,9 @@ export const auth = betterAuth({
         await deleteStripeCustomer(user.id);
       },
       // A deleted Maker's stock no longer counts toward the cached order options
-      afterDelete: async () => {
+      afterDelete: async (user) => {
         revalidateTag("order:options", { expire: 0 });
+        after(() => emailAccountDeleted(user));
       },
     },
   },

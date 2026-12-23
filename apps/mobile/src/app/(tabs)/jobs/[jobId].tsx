@@ -30,7 +30,7 @@ import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import brand from "@tinkroo/brand";
 import type { Job, JobFile } from "@web/lib/data/types";
-import { formatBytes } from "@web/lib/format";
+import { formatBytes, jobEnding } from "@web/lib/format";
 import { Directory, File, Paths } from "expo-file-system";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
@@ -305,21 +305,15 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
         </FieldGroup.Section>
 
         {ended ? (
-          <FieldGroup.Section
-            title={
-              job.status === "released"
-                ? "You released this order"
-                : `${customer.firstName} cancelled this order`
-            }
-          >
-            {job.status === "released" && job.release ? (
+          <FieldGroup.Section title={jobEnding(job).title}>
+            {job.release?.cause === "makerReleased" ? (
               <ListItem supportingText={job.release.reason}>
                 Your reason
               </ListItem>
             ) : null}
             {job.status === "released" && job.release ? (
               <ListItem trailing={<Text>{dateTime(job.release.at)}</Text>}>
-                Released
+                {jobEnding(job).label}
               </ListItem>
             ) : null}
             {job.status === "cancelled" && job.cancelledAt ? (
@@ -341,7 +335,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
             <FieldGroup.SectionFooter>
               <Text>
                 {job.status === "released"
-                  ? `${customer.firstName} is choosing new Makers. You won't be asked for this order again.`
+                  ? `${customer.firstName} can choose new Makers. You won't be asked for this order again.`
                   : "Stop printing. The order is closed and nothing is handed over."}
               </Text>
             </FieldGroup.SectionFooter>

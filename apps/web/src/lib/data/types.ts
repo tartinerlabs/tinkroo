@@ -273,11 +273,16 @@ export type OrderTotals = {
 
 export type OrderEvent = { status: OrderStatus; at: string };
 
+/** Why an accepted order went back to the customer. */
+export type ReleaseCause = "makerReleased" | "priceDeclined" | "notPaid";
+
 export type Release = {
   ownerName: string;
+  /** The maker's own words, when they released it. */
   reason: string;
   at: string;
-  /** The customer declined the maker's price, instead of the maker releasing it. */
+  cause: ReleaseCause;
+  /** Any cause but the maker's. Only for installed app builds that don't know `cause`. */
   byCustomer?: boolean;
 };
 
@@ -501,8 +506,8 @@ export type Job = OrderTotals & {
   handedOverAt?: string;
   /** Set when the customer confirmed collection. */
   collectedAt?: string;
-  /** This owner's own release, when status is "released". */
-  release?: { reason: string; at: string };
+  /** How this owner's part ended, when status is "released". */
+  release?: Pick<Release, "reason" | "at" | "cause">;
   /** When the customer cancelled, when status is "cancelled". */
   cancelledAt?: string;
   steps: JobStep[];

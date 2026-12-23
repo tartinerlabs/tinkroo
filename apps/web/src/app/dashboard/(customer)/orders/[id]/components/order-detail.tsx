@@ -179,13 +179,15 @@ function WaitingCard({ order }: { order: Order }) {
   );
 }
 
-/** After an expiry, a release or a declined price: send it to other Makers. */
+/** After an expiry, a release, a declined price or no payment: send it to other Makers. */
 function ChooseAgainCard({ order }: { order: Order }) {
   const release = order.status === "released" ? order.release : undefined;
   const title = release
-    ? release.byCustomer
-      ? `You declined ${release.ownerName}'s price`
-      : `${release.ownerName} can't print it`
+    ? release.unpaid
+      ? "You didn't pay in 24 hours"
+      : release.byCustomer
+        ? `You declined ${release.ownerName}'s price`
+        : `${release.ownerName} can't print it`
     : "No one accepted in 24 hours";
   return (
     <Card aria-labelledby="again-h">
@@ -231,7 +233,8 @@ function PriceCard({ order, makerName }: { order: Order; makerName: string }) {
           ) : null}
           {order.payBy ? (
             <>
-              Pay by <Num>{formatDateTime(order.payBy)}</Num> to keep this date.
+              Pay by <Num>{formatDateTime(order.payBy)}</Num>, or the order
+              comes back to you.
             </>
           ) : null}
         </Card.Description>

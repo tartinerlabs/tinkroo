@@ -190,7 +190,11 @@ function ChatBanner({ job, chat }: { job: Job; chat: JobChat }) {
     const lead =
       job.status === "cancelled"
         ? `${chat.customer.firstName} cancelled this order.`
-        : "You released this order.";
+        : job.release?.unpaid
+          ? `${chat.customer.firstName} didn't pay in 24 hours.`
+          : job.release?.byCustomer
+            ? `${chat.customer.firstName} declined your price.`
+            : "You released this order.";
     return (
       <p className="flex shrink-0 items-center justify-center gap-2 border-b border-separator bg-default px-6 py-2 text-center text-sm text-default-soft-foreground">
         <Lock aria-hidden className="size-4 shrink-0" />
@@ -358,7 +362,7 @@ function ProgressCard({ job }: { job: Job }) {
   );
 }
 
-/** Released by this owner, or cancelled by the customer. */
+/** Released by this owner, or ended by the customer. */
 function EndedCard({ job, chat }: { job: Job; chat: JobChat }) {
   const cancelled = job.status === "cancelled";
   const endedAt = cancelled ? job.cancelledAt : job.release?.at;
@@ -368,16 +372,20 @@ function EndedCard({ job, chat }: { job: Job; chat: JobChat }) {
         <Card.Title id="end-heading">
           {cancelled
             ? `${job.customer.firstName} cancelled this order`
-            : "You released this order"}
+            : job.release?.unpaid
+              ? `${job.customer.firstName} didn't pay in 24 hours`
+              : job.release?.byCustomer
+                ? `${job.customer.firstName} declined your price`
+                : "You released this order"}
         </Card.Title>
         <Card.Description>
           {cancelled
             ? "Stop printing. The order is closed and nothing is handed over."
-            : `${job.customer.firstName} is choosing new Makers. You won't be asked for this order again.`}
+            : `${job.customer.firstName} can choose new Makers. You won't be asked for this order again.`}
         </Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">
-        {!cancelled && job.release && (
+        {!cancelled && job.release && !job.release.byCustomer && (
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-muted">Your reason</span>
             {job.release.reason}
@@ -393,7 +401,11 @@ function EndedCard({ job, chat }: { job: Job; chat: JobChat }) {
           {endedAt && (
             <>
               <dt className="text-muted">
-                {cancelled ? "Cancelled" : "Released"}
+                {cancelled
+                  ? "Cancelled"
+                  : job.release?.byCustomer
+                    ? "Ended"
+                    : "Released"}
               </dt>
               <dd className="text-right">
                 <Num>{formatDateTime(endedAt)}</Num>

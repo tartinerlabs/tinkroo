@@ -59,9 +59,11 @@ function steps(order: Order): Step[] {
   if (order.release) {
     list.push({
       key: "released",
-      title: order.release.byCustomer
-        ? `You declined ${order.release.ownerName}'s price`
-        : `${order.release.ownerName} accepted, then couldn't print it`,
+      title: order.release.unpaid
+        ? "You didn't pay in 24 hours"
+        : order.release.byCustomer
+          ? `You declined ${order.release.ownerName}'s price`
+          : `${order.release.ownerName} accepted, then couldn't print it`,
       state: "stopped",
       at: order.release.at,
     });

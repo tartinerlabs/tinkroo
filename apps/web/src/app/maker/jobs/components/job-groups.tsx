@@ -54,7 +54,10 @@ function when(job: Job): ReactNode {
       return job.collectedAt ? nums(formatDay(job.collectedAt)) : null;
     case "released":
       return job.release ? (
-        <>Released {nums(formatDay(job.release.at))}</>
+        <>
+          {job.release.byCustomer ? "Ended" : "Released"}{" "}
+          {nums(formatDay(job.release.at))}
+        </>
       ) : (
         "Released"
       );

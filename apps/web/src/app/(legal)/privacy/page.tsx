@@ -17,6 +17,7 @@ const sections = [
       "Your postal code and the area it's in, to find Makers near you and sort them by distance.",
       "Your orders: the models you send, their material, colour and quantity, your notes, and each order's status.",
       "Chat messages and photos between a customer and the Maker printing their order.",
+      "Problems you report about an order, which we also receive by email.",
       "If you're a Maker: your printer and its build volume, the filament you stock, your pickup postal code and area, and how you'd like to hear about new requests.",
       "Models you save in the app stay on your phone until you add them to your cart.",
     ],
@@ -39,7 +40,7 @@ const sections = [
   {
     title: "Alerts",
     body: [
-      "You can get alerts about your orders and print jobs on your phone, in your browser and by email. You can turn each one off at any time in Settings. Emails are on until you turn them off, there or from the link in each one.",
+      "You can get alerts about your orders and print jobs on your phone, in your browser and by email. You can turn each one off at any time in Settings. Alert emails are on until you turn them off, there or from the link in each one. We also email you when you report a problem or delete your account, and you can't turn those off.",
       "Resend delivers our emails, so it handles your email address and what each email says. Stripe emails your payment receipts, so we give it your email address when you pay.",
     ],
   },

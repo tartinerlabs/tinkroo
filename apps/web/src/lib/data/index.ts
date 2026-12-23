@@ -55,7 +55,8 @@ import {
   orders as orderTable,
 } from "@web/db/schema/orders";
 import { blockedUsers, userSettings } from "@web/db/schema/settings";
-import { formatSgd } from "@web/lib/format";
+import { sendEmails } from "@web/lib/email";
+import { formatDateTime, formatSgd } from "@web/lib/format";
 import { distanceKm, locatePostalCode, type Point } from "@web/lib/geocode";
 import {
   cancelOpenPayments,
@@ -76,6 +77,7 @@ import {
 import { notify, type Push } from "@web/lib/push";
 import { expireRequest } from "@web/workflows/expire-request";
 import { measureCartLine } from "@web/workflows/measure-cart-line";
+import { paymentDeadline } from "@web/workflows/payment-deadline";
 import {
   and,
   count,
@@ -86,6 +88,7 @@ import {
   isNotNull,
   isNull,
   lte,
+  ne,
   or,
   type SQL,
   sql,
@@ -175,6 +178,10 @@ const CHAT_KEEP_MS = 7 * DAY_MS;
 
 /** The customer pays within a day of acceptance to keep the maker's date. */
 const PAY_WITHIN_MS = DAY_MS;
+/** How long before that the customer is reminded. */
+const PAY_REMINDER_MS = 3 * 60 * 60 * 1000;
+/** Saved as the release's reason when the time to pay ran out. */
+const UNPAID = "Not paid in 24 hours";
 
 // ---------- loading orders from Postgres ----------
 
@@ -327,6 +334,7 @@ function orderRow(o: LoadedOrder): OrderRow {
       acceptedAt: iso(r.acceptedAt),
       printingAt: iso(r.printingAt),
       byCustomer: r.byCustomer || undefined,
+      unpaid: (r.byCustomer && r.reason === UNPAID) || undefined,
     })),
     cancelledAt: iso(o.cancelledAt),
     rating:
@@ -442,6 +450,7 @@ async function loadSnapshot(id?: string): Promise<Snapshot> {
   const loaded = await loadOrders(s.me, id);
   s.orders = loaded.map(orderRow);
   s.chats = loaded.flatMap(chatRows);
+  releaseOverdue(s.orders);
   const makerIds = new Set([s.me]);
   const peopleIds = new Set([s.me]);
   for (const o of s.orders) {
@@ -872,6 +881,7 @@ function toOrder(s: Snapshot, row: OrderRow): Order {
       reason: release.reason,
       at: release.at,
       byCustomer: release.byCustomer,
+      unpaid: release.unpaid,
     },
     round: row.round,
     candidates: row.candidates
@@ -1134,7 +1144,11 @@ export async function listMyNotifications(): Promise<OrderNotification[]> {
         add(
           "released",
           e.at,
-          `${name} released the order. Choose other Makers.`,
+          release?.unpaid
+            ? "The time to pay ended. Choose other Makers."
+            : release?.byCustomer
+              ? `You declined ${name}'s price. Choose other Makers.`
+              : `${name} released the order. Choose other Makers.`,
           e.at,
         );
       }
@@ -1360,7 +1374,12 @@ function toJob(s: Snapshot, row: OrderRow): Job {
     pickupWindow: release ? undefined : row.pickupWindow,
     handedOverAt: row.handedOverAt,
     collectedAt: row.collectedAt,
-    release: release && { reason: release.reason, at: release.at },
+    release: release && {
+      reason: release.reason,
+      at: release.at,
+      byCustomer: release.byCustomer,
+      unpaid: release.unpaid,
+    },
     cancelledAt: row.cancelledAt,
     steps: jobSteps(s, row, status),
     unread: unreadCount(s, chat),
@@ -2910,6 +2929,8 @@ export async function startPayment(id: string): Promise<
     current.quoteTotalCents === null
   )
     return notWaiting;
+  if (Date.now() >= current.acceptedAt.getTime() + PAY_WITHIN_MS)
+    return fail("invalid_state", "The time to pay for this order has ended.");
   try {
     const started = await preparePayment({
       orderId: id,
@@ -2926,6 +2947,22 @@ export async function startPayment(id: string): Promise<
         "invalid_state",
         "Your payment is still going through. Check back in a minute.",
       );
+    // The order can go back while Stripe answers: never hand out a payment
+    // form for an order that's gone
+    const [still] = await postgres
+      .select({ id: orderTable.id })
+      .from(orderTable)
+      .where(
+        and(
+          eq(orderTable.id, id),
+          eq(orderTable.status, "accepted"),
+          eq(orderTable.acceptedAt, current.acceptedAt),
+        ),
+      );
+    if (!still) {
+      await settlePayments(id);
+      return notWaiting;
+    }
     return {
       ok: true,
       data: {
@@ -3016,36 +3053,197 @@ export async function declinePrice(id: string): Promise<ActionResult> {
         "invalid_state",
         "You've paid, so the price can't be declined.",
       );
-    await setStatus(tx, id, ["accepted"], "released", at, {
-      makerUserId: null,
-      readyOn: null,
-      quoteTotalCents: null,
-      quoteNote: null,
-      collectionCode: null,
-      acceptedAt: null,
-    });
-    await tx.insert(orderReleases).values({
-      orderId: id,
-      makerUserId: ownerId,
+    await backToCustomer(tx, current, ownerId, at, {
       reason: "You declined the price",
-      at,
-      acceptedAt: current.acceptedAt,
-      byCustomer: true,
+      note: `${userRow(s, row.customerId).firstName} declined the price`,
     });
-    await closeChat(tx, id, ownerId, at);
-    await postSystem(
-      tx,
-      s,
-      id,
-      ownerId,
-      `${userRow(s, row.customerId).firstName} declined the price · ${dayLabel(at)} ${timeLabel(at)}`,
-      at,
-    );
     return ok;
   });
-  // A payment form left open can't be paid now
-  if (result.ok) await settlePayments(id);
+  if (result.ok) {
+    // A payment form left open can't be paid now
+    await settlePayments(id);
+    notify([ownerId], {
+      kind: "customerCancelled",
+      title: `${userRow(s, row.customerId).firstName} did not accept your price · ${row.title}`,
+      body: "The order stopped. Do not start the print.",
+      url: `/jobs/${id}`,
+    });
+  }
   return result;
+}
+
+/** Takes an accepted, unpaid order from its Maker, for the customer to choose again. */
+async function backToCustomer(
+  tx: Tx,
+  order: typeof orderTable.$inferSelect,
+  ownerId: string,
+  at: Date,
+  /** Why, as saved with the release, and what the chat says. */
+  { reason, note }: { reason: string; note: string },
+) {
+  await setStatus(tx, order.id, ["accepted"], "released", at, {
+    makerUserId: null,
+    readyOn: null,
+    quoteTotalCents: null,
+    quoteNote: null,
+    collectionCode: null,
+    acceptedAt: null,
+  });
+  await tx.insert(orderReleases).values({
+    orderId: order.id,
+    makerUserId: ownerId,
+    reason,
+    at,
+    acceptedAt: order.acceptedAt,
+    byCustomer: true,
+  });
+  await closeChat(tx, order.id, ownerId, at);
+  await tx.insert(orderChatMessages).values({
+    orderId: order.id,
+    makerUserId: ownerId,
+    text: `${note} · ${dayLabel(at)} ${timeLabel(at)}`,
+    createdAt: at,
+  });
+}
+
+/**
+ * An order still waiting for payment since `acceptedAt`, after asking Stripe:
+ * someone can pay and close the page before we hear of it. Throws when Stripe
+ * can't be reached, so nobody loses an order they paid for.
+ */
+async function waitingForPayment(id: string, acceptedAt: Date) {
+  const waiting = and(
+    eq(orderTable.id, id),
+    eq(orderTable.status, "accepted"),
+    eq(orderTable.acceptedAt, acceptedAt),
+  );
+  const [before] = await postgres
+    .select({ id: orderTable.id })
+    .from(orderTable)
+    .where(waiting);
+  if (!before) return null;
+  const open = await postgres
+    .select({ intentId: orderPayments.stripePaymentIntentId })
+    .from(orderPayments)
+    .where(
+      and(
+        eq(orderPayments.orderId, id),
+        inArray(orderPayments.status, [
+          "requires_payment",
+          "processing",
+          "failed",
+        ]),
+      ),
+    );
+  for (const { intentId } of open) if (intentId) await syncPayment(intentId);
+  const [[order], payments] = await Promise.all([
+    postgres.select().from(orderTable).where(waiting),
+    postgres
+      .select({ status: orderPayments.status })
+      .from(orderPayments)
+      .where(
+        and(
+          eq(orderPayments.orderId, id),
+          inArray(orderPayments.status, ["succeeded", "processing"]),
+          isNull(orderPayments.refundStatus),
+        ),
+      ),
+  ]);
+  if (!order || payments.some((p) => p.status === "succeeded")) return null;
+  return { order, isProcessing: payments.length > 0 };
+}
+
+/** Reminds a customer who hasn't paid, a few hours before the time to pay ends. */
+export async function remindToPay(id: string, acceptedAt: Date) {
+  const waiting = await waitingForPayment(id, acceptedAt);
+  if (!waiting || waiting.isProcessing) return;
+  const { order } = waiting;
+  const payBy = new Date(acceptedAt.getTime() + PAY_WITHIN_MS);
+  notify([order.customerUserId], {
+    kind: "accepted",
+    title: `Pay for your order · ${order.title}`,
+    body: `Pay before ${formatDateTime(payBy.toISOString())}. If you do not pay, the order stops.`,
+    url: `/orders/${id}`,
+  });
+}
+
+/**
+ * Sends an order back to the customer when it isn't paid in time. Safe by
+ * several at once: only one of them moves it and tells people.
+ */
+export async function releaseUnpaid(
+  id: string,
+  acceptedAt: Date,
+): Promise<"processing" | undefined> {
+  if (Date.now() < acceptedAt.getTime() + PAY_WITHIN_MS) return;
+  const waiting = await waitingForPayment(id, acceptedAt);
+  if (!waiting) return;
+  if (waiting.isProcessing) return "processing";
+  const { customerUserId, title } = waiting.order;
+  // First, while a failure can still be tried again: an order that's gone must
+  // not have a payment form someone can still pay
+  await cancelOpenPayments(id);
+  const [customer] = await loadPeople([customerUserId]);
+  const at = new Date();
+  const released = await postgres.transaction(async (tx) => {
+    // Locks the order, so a payment arriving now waits and is refunded
+    const current = await lockOrder(tx, id);
+    if (
+      current?.status !== "accepted" ||
+      !current.makerUserId ||
+      current.acceptedAt?.getTime() !== acceptedAt.getTime()
+    )
+      return;
+    const payments = await tx
+      .select({ status: orderPayments.status })
+      .from(orderPayments)
+      .where(
+        and(
+          eq(orderPayments.orderId, id),
+          ne(orderPayments.status, "canceled"),
+          isNull(orderPayments.refundStatus),
+        ),
+      );
+    if (payments.some((p) => p.status === "succeeded")) return;
+    // Couldn't be cancelled, so it might still be paid
+    if (payments.length > 0) return "processing";
+    await backToCustomer(tx, current, current.makerUserId, at, {
+      reason: UNPAID,
+      note: `${customer.firstName} did not pay in 24 hours`,
+    });
+    return { makerUserId: current.makerUserId };
+  });
+  if (!released || released === "processing") return released;
+  notify([customerUserId], {
+    kind: "requestEnded",
+    title: `You did not pay in 24 hours · ${title}`,
+    body: "The order stopped. You can select other Makers.",
+    url: `/orders/${id}`,
+  });
+  notify([released.makerUserId], {
+    kind: "customerCancelled",
+    title: `${customer.firstName} did not pay for the order · ${title}`,
+    body: "The order stopped. Do not start the print.",
+    url: `/jobs/${id}`,
+  });
+}
+
+/**
+ * Releases orders whose time to pay ended without their timer. After the
+ * response, since it asks Stripe: the next look shows it.
+ */
+function releaseOverdue(rows: OrderRow[]) {
+  const now = Date.now();
+  for (const { id, status, payment, acceptedAt } of rows) {
+    if (status !== "accepted" || payment || !acceptedAt) continue;
+    const since = new Date(acceptedAt);
+    if (now < since.getTime() + PAY_WITHIN_MS) continue;
+    after(() =>
+      releaseUnpaid(id, since).catch((error) =>
+        console.error("[orders] couldn't release", { id }, error),
+      ),
+    );
+  }
 }
 
 const REPORT_DETAILS_MAX = 1000;
@@ -3074,7 +3272,7 @@ export async function reportProblem(
       `Keep it under ${REPORT_DETAILS_MAX} characters.`,
     );
   const ownerId = row.ownerId;
-  return postgres.transaction(async (tx) => {
+  const result = await postgres.transaction(async (tx) => {
     const reported = await tx
       .update(orderTable)
       .set({
@@ -3094,6 +3292,14 @@ export async function reportProblem(
       );
     return ok;
   });
+  if (result.ok)
+    after(() =>
+      sendEmails([
+        { type: "report", to: "support", orderId: id },
+        { type: "report", to: "customer", orderId: id },
+      ]),
+    );
+  return result;
 }
 
 /** Marks every notification so far as read. */
@@ -3783,6 +3989,15 @@ export async function acceptRequest(
   if (won === "blocked")
     return fail("invalid_state", "This request is no longer open.");
   if (won) {
+    const payBy = new Date(at.getTime() + PAY_WITHIN_MS);
+    const remindAt = new Date(payBy.getTime() - PAY_REMINDER_MS);
+    after(() =>
+      start(paymentDeadline, [
+        { orderId: id, acceptedAt: at, remindAt, payBy },
+      ]).catch((error) =>
+        console.error("[orders] couldn't start the payment timer", error),
+      ),
+    );
     notify([row.customerId], {
       kind: "accepted",
       title: `${maker(s, s.me, 0).displayName} accepted your order · ${row.title}`,
@@ -4046,7 +4261,7 @@ export async function changePickupWindow(
     );
   if (next === row.pickupWindow)
     return fail("invalid_input", "That's already the pickup time.");
-  return postgres.transaction(async (tx) => {
+  const result = await postgres.transaction(async (tx) => {
     const changed = await tx
       .update(orderTable)
       .set({ pickupWindow: next })
@@ -4063,6 +4278,14 @@ export async function changePickupWindow(
     await postSystem(tx, s, id, s.me, `Pickup time changed · ${next}`);
     return ok;
   });
+  if (result.ok)
+    notify([row.customerId], {
+      kind: "ready",
+      title: `New pickup time · ${row.title}`,
+      body: `Pickup area: ${ownerSummary(s, s.me).area}. Pickup time: ${next}.`,
+      url: `/orders/${id}`,
+    });
+  return result;
 }
 
 /** The owner types the customer's 4-digit code; the server compares it. */

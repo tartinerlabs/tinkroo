@@ -113,6 +113,7 @@ async function sendToInboxes(userIds: string[], push: Push) {
   if (!isEmailAlert(kind)) return;
   await sendEmails(
     userIds.map((userId) => ({
+      type: "alert",
       userId,
       kind,
       title,

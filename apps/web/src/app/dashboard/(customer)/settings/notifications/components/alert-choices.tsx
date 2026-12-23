@@ -26,7 +26,8 @@ const ALERTS: Record<AlertKind, { title: string; description?: string }> = {
   },
   requestEnded: {
     title: "A request ends",
-    description: "It expired, or the Maker can't finish it",
+    description:
+      "It expired, you didn't pay in time, or the Maker can't finish it",
   },
   ready: { title: "Ready for pickup", description: "With the pickup time" },
   makerMessage: { title: "Messages from Makers" },

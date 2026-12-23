@@ -277,8 +277,10 @@ export type Release = {
   ownerName: string;
   reason: string;
   at: string;
-  /** The customer declined the maker's price, instead of the maker releasing it. */
+  /** The customer's doing, not the maker's: they declined the price, or didn't pay. */
   byCustomer?: boolean;
+  /** The time to pay ended. */
+  unpaid?: boolean;
 };
 
 export type PaymentMethod = "apple_pay" | "google_pay" | "card";
@@ -501,8 +503,8 @@ export type Job = OrderTotals & {
   handedOverAt?: string;
   /** Set when the customer confirmed collection. */
   collectedAt?: string;
-  /** This owner's own release, when status is "released". */
-  release?: { reason: string; at: string };
+  /** How this owner's part ended, when status is "released". */
+  release?: Omit<Release, "ownerName">;
   /** When the customer cancelled, when status is "cancelled". */
   cancelledAt?: string;
   steps: JobStep[];

@@ -1,25 +1,29 @@
 /**
- * Emails one order alert through Resend. Temporary failures are retried, and
- * an idempotency key stops a retry from sending it twice. Receipts and refunds
- * aren't here: Stripe emails those.
+ * Sends one email about an order: an alert, or a problem report. Temporary
+ * failures are retried, and an idempotency key stops a retry from sending it
+ * twice. Receipts and refunds aren't here: Stripe emails those.
  */
 
-import brand from "@tinkroo/brand";
 import { db } from "@web/db";
 import { users } from "@web/db/schema/auth";
+import { makerProfiles } from "@web/db/schema/makers";
+import { orders } from "@web/db/schema/orders";
 import { userSettings } from "@web/db/schema/settings";
 import AlertEmail from "@web/emails/alert-email";
+import NoticeEmail from "@web/emails/notice-email";
 import {
   EMAIL_ALERTS,
   type EmailAlertKind,
 } from "@web/lib/data/settings/types";
+import type { ReportReason } from "@web/lib/data/types";
 import { stopLinkFor } from "@web/lib/email-stop";
+import { type Message, SUPPORT, send, siteUrl } from "@web/lib/resend";
 import { eq } from "drizzle-orm";
-import { render } from "react-email";
-import { type ErrorResponse, Resend } from "resend";
+import type { ErrorResponse } from "resend";
 import { FatalError, getStepMetadata, RetryableError } from "workflow";
 
-export type Email = {
+type Alert = {
+  type: "alert";
   userId: string;
   kind: EmailAlertKind;
   title: string;
@@ -29,10 +33,11 @@ export type Email = {
   orderId: string;
 };
 
-/** A subdomain, so complaints about alerts never touch tinkroo.com's own reputation. */
-const FROM = `${brand.name} <orders@notifications.tinkroo.com>`;
-const REPLY_TO = "contact@tinkroo.com";
-const SEND_TIMEOUT_MS = 15_000;
+export type Email =
+  | Alert
+  /** A problem a customer reported: to us, and to them so they know we have it. */
+  | { type: "report"; to: "support" | "customer"; orderId: string };
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const ACTION_LABEL: Record<EmailAlertKind, string> = {
@@ -44,6 +49,14 @@ const ACTION_LABEL: Record<EmailAlertKind, string> = {
   customerCancelled: "See the order",
 };
 
+/** The reasons in REPORT_LABEL, in the emails' simplified English. */
+const PROBLEM: Record<ReportReason, string> = {
+  wrong_print: "The print is not the same as the order",
+  broken_or_missing: "Parts are broken or missing",
+  no_show: "The Maker did not come",
+  other: "A different problem",
+};
+
 export async function sendEmail(email: Email) {
   "use workflow";
   await deliver(email);
@@ -52,76 +65,24 @@ export async function sendEmail(email: Email) {
 async function deliver(email: Email) {
   "use step";
   const { stepId, attempt } = getStepMetadata();
-  const { userId, kind, title, body, path, orderId } = email;
-  const [user] = await db
-    .select({ address: users.email, alerts: userSettings.alerts })
-    .from(users)
-    .leftJoin(userSettings, eq(userSettings.userId, users.id))
-    .where(eq(users.id, userId));
-  // The account is gone, or they stopped these since: a retry can be hours later
-  if (!user || user.alerts?.[kind]?.email === false) return;
-
-  const site = new URL(process.env.BETTER_AUTH_URL as string).origin;
-  const content = (
-    <AlertEmail
-      site={site}
-      orderId={orderId}
-      title={title}
-      body={body}
-      action={{ label: ACTION_LABEL[kind], url: `${site}${path}` }}
-      stop={{
-        topic: EMAIL_ALERTS[kind],
-        url: `${site}${stopLinkFor("/email/stop", userId, kind)}`,
-      }}
-      settingsUrl={`${site}/dashboard/settings/notifications`}
-    />
-  );
-  // Requests from one area share a title, and Gmail would stack them as one
-  const subject = kind === "newRequest" ? `${title} · ${orderId}` : title;
-  const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send(
-    {
-      from: FROM,
-      replyTo: REPLY_TO,
-      // Anywhere else, Resend's own test address: test orders must never bounce
-      // off, or bother, real inboxes, which would hurt the domain's reputation
-      to:
-        process.env.VERCEL_ENV === "production"
-          ? user.address
-          : `delivered+${kind}@resend.dev`,
-      // A model's name can hold line breaks, which a subject can't
-      subject: subject.replace(/\s+/g, " ").trim(),
-      html: await render(content),
-      text: await render(content, { plainText: true }),
-      // The inbox's own "Unsubscribe" button, which works in one tap
-      headers: {
-        "List-Unsubscribe": `<${site}${stopLinkFor("/api/email/stop", userId, kind)}>`,
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-      },
-      // For filtering in Resend's dashboard
-      tags: [{ name: "type", value: kind }],
-    },
-    {
-      // The same alert can happen twice to one order, so the key is the step's
-      idempotencyKey: `alert-${kind}/${stepId}`,
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-    },
-  );
-  if (error) throw retryOrGiveUp(error, attempt, kind);
+  const message =
+    email.type === "alert"
+      ? await alertMessage(email, stepId)
+      : await reportMessage(email.orderId, email.to, stepId);
+  if (!message) return;
+  const error = await send(message);
+  if (error) throw retryOrGiveUp(error, attempt, message.tag);
 }
 deliver.maxRetries = 5;
 
 /** Which failures are worth another try: https://resend.com/docs/api-reference/errors */
-function retryOrGiveUp(
-  error: ErrorResponse,
-  attempt: number,
-  kind: EmailAlertKind,
-) {
+function retryOrGiveUp(error: ErrorResponse, attempt: number, tag: string) {
   const message = `Resend: ${error.name} (${error.statusCode}): ${error.message}`;
   if (error.name === "monthly_quota_exceeded") return new FatalError(message);
   // Resets at midnight UTC, 8 am in Singapore
   if (error.name === "daily_quota_exceeded") {
     // By then most of the 24 hours to reply are gone
-    if (kind === "newRequest") return new FatalError(message);
+    if (tag === "newRequest") return new FatalError(message);
     const now = Date.now();
     return new RetryableError(message, {
       retryAfter: new Date(now - (now % DAY_MS) + DAY_MS + 60_000),
@@ -135,4 +96,108 @@ function retryOrGiveUp(
   return isTemporary
     ? new RetryableError(message, { retryAfter: 2 ** attempt * 1000 })
     : new FatalError(message);
+}
+
+async function alertMessage(
+  { userId, kind, title, body, path, orderId }: Alert,
+  stepId: string,
+): Promise<Message | null> {
+  const [user] = await db
+    .select({ address: users.email, alerts: userSettings.alerts })
+    .from(users)
+    .leftJoin(userSettings, eq(userSettings.userId, users.id))
+    .where(eq(users.id, userId));
+  // The account is gone, or they stopped these since: a retry can be hours later
+  if (!user || user.alerts?.[kind]?.email === false) return null;
+  const site = siteUrl();
+  return {
+    to: user.address,
+    // Requests from one area share a title, and Gmail would stack them as one
+    subject: kind === "newRequest" ? `${title} · ${orderId}` : title,
+    content: (
+      <AlertEmail
+        site={site}
+        orderId={orderId}
+        title={title}
+        body={body}
+        action={{ label: ACTION_LABEL[kind], url: `${site}${path}` }}
+        stop={{
+          topic: EMAIL_ALERTS[kind],
+          url: `${site}${stopLinkFor("/email/stop", userId, kind)}`,
+        }}
+        settingsUrl={`${site}/dashboard/settings/notifications`}
+      />
+    ),
+    // The inbox's own "Unsubscribe" button, which works in one tap
+    headers: {
+      "List-Unsubscribe": `<${site}${stopLinkFor("/api/email/stop", userId, kind)}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+    tag: kind,
+    // The same alert can happen twice to one order, so the key is the step's
+    idempotencyKey: `alert-${kind}/${stepId}`,
+  };
+}
+
+async function reportMessage(
+  orderId: string,
+  to: "support" | "customer",
+  stepId: string,
+): Promise<Message | null> {
+  const [row] = await db
+    .select({
+      title: orders.title,
+      reason: orders.reportReason,
+      details: orders.reportDetails,
+      customer: users.name,
+      address: users.email,
+      maker: makerProfiles.displayName,
+    })
+    .from(orders)
+    .innerJoin(users, eq(users.id, orders.customerUserId))
+    .leftJoin(makerProfiles, eq(makerProfiles.userId, orders.makerUserId))
+    .where(eq(orders.id, orderId));
+  if (!row?.reason) return null;
+  const reason = PROBLEM[row.reason];
+  if (to === "customer")
+    return {
+      to: row.address,
+      subject: `We received your problem report · ${row.title}`,
+      content: (
+        <NoticeEmail
+          site={siteUrl()}
+          preview={`${orderId} · We will read your report and send you an email.`}
+          heading="We received your problem report"
+          lines={[
+            `Order: ${orderId} · ${row.title}`,
+            `Problem: ${reason}`,
+            "We will read your report and send you an email. If you have more information or photos, reply to this email.",
+          ]}
+        />
+      ),
+      tag: "reportReceived",
+      idempotencyKey: `report-customer/${stepId}`,
+    };
+  return {
+    to: SUPPORT,
+    // Replying goes straight to the customer
+    replyTo: row.address,
+    subject: `Problem report for ${orderId} · ${row.title}`,
+    content: (
+      <NoticeEmail
+        site={siteUrl()}
+        preview={`${reason}. ${row.details ?? ""}`}
+        heading={`Problem report for ${orderId}`}
+        lines={[
+          `Order: ${row.title}`,
+          `Problem: ${reason}`,
+          `Details: ${row.details ?? "None"}`,
+          `Customer: ${row.customer} (${row.address})`,
+          `Maker: ${row.maker ?? "None"}`,
+        ]}
+      />
+    ),
+    tag: "report",
+    idempotencyKey: `report-support/${stepId}`,
+  };
 }

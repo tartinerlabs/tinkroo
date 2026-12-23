@@ -162,7 +162,7 @@ async function StatusCard({ job }: { job: Job }) {
   );
 }
 
-/** Released by this owner, or cancelled by the customer: the order is closed for them. */
+/** Released by this owner, or ended by the customer: the order is closed for them. */
 function EndedCard({ job }: { job: Job }) {
   const { customer } = job;
   const isReleased = job.status === "released";
@@ -173,17 +173,21 @@ function EndedCard({ job }: { job: Job }) {
       <Card.Header>
         <Card.Title id="status-heading" tabIndex={-1}>
           {isReleased
-            ? "You released this order"
+            ? job.release?.unpaid
+              ? `${customer.firstName} didn't pay in 24 hours`
+              : job.release?.byCustomer
+                ? `${customer.firstName} declined your price`
+                : "You released this order"
             : `${customer.firstName} cancelled this order`}
         </Card.Title>
         <Card.Description>
           {isReleased
-            ? `${customer.firstName} is choosing new Makers. You won't be asked for this order again.`
+            ? `${customer.firstName} can choose new Makers. You won't be asked for this order again.`
             : "Stop printing. The order is closed and nothing is handed over."}
         </Card.Description>
       </Card.Header>
       <Card.Content className="gap-4">
-        {isReleased && job.release && (
+        {isReleased && job.release && !job.release.byCustomer && (
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-muted">Your reason</span>
             {job.release.reason}
@@ -197,7 +201,11 @@ function EndedCard({ job }: { job: Job }) {
           {endedAt && (
             <>
               <dt className="text-muted">
-                {isReleased ? "Released" : "Cancelled"}
+                {!isReleased
+                  ? "Cancelled"
+                  : job.release?.byCustomer
+                    ? "Ended"
+                    : "Released"}
               </dt>
               <dd className="text-right">{nums(formatDateTime(endedAt))}</dd>
             </>

@@ -328,6 +328,7 @@ export type OrderRow = {
     printingAt?: string;
     /** The customer declined the price. */
     byCustomer?: boolean;
+    unpaid?: boolean;
   }[];
   cancelledAt?: string;
   /** The customer's rating of the accepted owner, once collected. */

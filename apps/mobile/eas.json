@@ -38,8 +38,7 @@
         "image": "latest"
       },
       "android": {
-        "image": "latest",
-        "buildType": "apk"
+        "image": "latest"
       }
     }
   },

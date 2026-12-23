@@ -51,8 +51,8 @@ jobs:
     params:
       platform: ios
       profile: production
-  # Android ships as an APK shared by link until Google Play is set up. To submit to Play,
-  # remove "buildType": "apk" from the production profile in eas.json and uncomment this job.
+  # Upload the .aab to Google Play by hand for now. To submit it automatically, add a Google
+  # service account key to the Expo project and uncomment this job.
   # submit_android_build:
   #   name: Submit Android Build
   #   needs:

@@ -131,7 +131,9 @@ export function jobWhen(job: Job) {
     case "collected":
       return job.collectedAt ? dayLabel(job.collectedAt) : "Collected";
     case "released":
-      return job.release ? `Released ${dayLabel(job.release.at)}` : "Released";
+      return job.release
+        ? `${job.release.byCustomer ? "Ended" : "Released"} ${dayLabel(job.release.at)}`
+        : "Released";
     case "cancelled":
       return job.cancelledAt
         ? `Cancelled ${dayLabel(job.cancelledAt)}`

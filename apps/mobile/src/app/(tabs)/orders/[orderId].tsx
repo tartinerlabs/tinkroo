@@ -594,9 +594,11 @@ export default function OrderDetailScreen() {
                   Sent {order.sentAt}
                   {round > 1
                     ? order.releasedBy
-                      ? order.declinedPrice
-                        ? `, after you declined ${order.releasedBy}’s price`
-                        : `, after ${order.releasedBy} couldn’t print it`
+                      ? order.unpaid
+                        ? ", after the time to pay ended"
+                        : order.declinedPrice
+                          ? `, after you declined ${order.releasedBy}’s price`
+                          : `, after ${order.releasedBy} couldn’t print it`
                       : ", after no one accepted your first request"
                     : ""}
                   . {order.candidates.length === 1 ? "They" : "Each of them"}{" "}
@@ -717,12 +719,14 @@ export default function OrderDetailScreen() {
             <Card.Body className="gap-4">
               <View className="gap-1">
                 <Card.Title>
-                  {order.declinedPrice
-                    ? `You declined ${order.releasedBy}’s price`
-                    : `${order.releasedBy} can’t print your order`}
+                  {order.unpaid
+                    ? "You didn’t pay in 24 hours"
+                    : order.declinedPrice
+                      ? `You declined ${order.releasedBy}’s price`
+                      : `${order.releasedBy} can’t print your order`}
                 </Card.Title>
                 <Card.Description>
-                  {order.declinedPrice
+                  {order.declinedPrice || order.unpaid
                     ? `Your order came back to you on ${order.releasedAt}.`
                     : `${order.releasedBy} couldn’t finish it and handed the whole order back on ${order.releasedAt}.`}{" "}
                   Your files and options haven’t changed. Choose up to{" "}
@@ -730,7 +734,7 @@ export default function OrderDetailScreen() {
                   {plural(models, "model")}.
                 </Card.Description>
               </View>
-              {order.releaseReason && !order.declinedPrice ? (
+              {order.releaseReason && !order.declinedPrice && !order.unpaid ? (
                 <Surface variant="secondary" className="gap-1">
                   <Typography type="body-sm" color="muted">
                     {order.releasedBy}’s reason
@@ -832,7 +836,7 @@ export default function OrderDetailScreen() {
               <Typography type="body-sm" color="muted" className="flex-1">
                 Full refund if {ownerFirstName} can’t finish.
                 {order.payBy
-                  ? ` Pay by ${order.payBy} to keep this date; after that the request goes back to you.`
+                  ? ` Pay by ${order.payBy} or the order comes back to you.`
                   : ""}
               </Typography>
             </View>

@@ -202,6 +202,8 @@ export type Order = {
   report?: { reason: ReportReason; at: string };
   /** The customer declined the last maker's price (not released by them). */
   declinedPrice?: boolean;
+  /** The time to pay the last maker ended. */
+  unpaid?: boolean;
   /** The day the maker said it will be ready, e.g. "Fri 18 Dec". */
   readyBy?: string;
   /** Set once the customer rated a collected order. */

@@ -169,9 +169,11 @@ function timeline(order: ApiOrder): Order["timeline"] {
     (!expiredAt || Date.parse(releasedAt) > Date.parse(expiredAt));
   const endedStep = releasedLast
     ? {
-        label: order.release?.byCustomer
-          ? `You declined ${firstName(order.release.ownerName)}’s price`
-          : `${firstName(order.release?.ownerName ?? "")} accepted, then couldn’t print it`,
+        label: order.release?.unpaid
+          ? "You didn’t pay in 24 h"
+          : order.release?.byCustomer
+            ? `You declined ${firstName(order.release.ownerName)}’s price`
+            : `${firstName(order.release?.ownerName ?? "")} accepted, then couldn’t print it`,
         date: day(releasedAt),
       }
     : {
@@ -207,9 +209,11 @@ function summary(
     case "expired":
       return `${counts} · No one accepted, choose again`;
     case "released":
-      return order.release?.byCustomer
-        ? `${counts} · You declined the price, choose again`
-        : `${counts} · ${releasedBy} can’t print it, choose again`;
+      return order.release?.unpaid
+        ? `${counts} · Not paid in time, choose again`
+        : order.release?.byCustomer
+          ? `${counts} · You declined the price, choose again`
+          : `${counts} · ${releasedBy} can’t print it, choose again`;
     case "collected":
       return `${counts} · ${order.collectedAt ? day(order.collectedAt) : ""}`;
     default: {
@@ -365,7 +369,9 @@ export function toAppOrder(order: ApiOrder, saved: SavedModel[]): Order | null {
       reason: order.report.reason,
       at: day(order.report.at),
     },
-    declinedPrice: showRelease && !!order.release?.byCustomer,
+    declinedPrice:
+      showRelease && !!order.release?.byCustomer && !order.release.unpaid,
+    unpaid: showRelease && !!order.release?.unpaid,
     readyBy:
       order.expectedReadyOn && (status === "accepted" || status === "printing")
         ? weekdayDay(order.expectedReadyOn)

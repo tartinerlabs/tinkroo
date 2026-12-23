@@ -308,18 +308,24 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
           <FieldGroup.Section
             title={
               job.status === "released"
-                ? "You released this order"
+                ? job.release?.unpaid
+                  ? `${customer.firstName} didn't pay in 24 hours`
+                  : job.release?.byCustomer
+                    ? `${customer.firstName} declined your price`
+                    : "You released this order"
                 : `${customer.firstName} cancelled this order`
             }
           >
-            {job.status === "released" && job.release ? (
+            {job.status === "released" &&
+            job.release &&
+            !job.release.byCustomer ? (
               <ListItem supportingText={job.release.reason}>
                 Your reason
               </ListItem>
             ) : null}
             {job.status === "released" && job.release ? (
               <ListItem trailing={<Text>{dateTime(job.release.at)}</Text>}>
-                Released
+                {job.release.byCustomer ? "Ended" : "Released"}
               </ListItem>
             ) : null}
             {job.status === "cancelled" && job.cancelledAt ? (
@@ -341,7 +347,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
             <FieldGroup.SectionFooter>
               <Text>
                 {job.status === "released"
-                  ? `${customer.firstName} is choosing new Makers. You won't be asked for this order again.`
+                  ? `${customer.firstName} can choose new Makers. You won't be asked for this order again.`
                   : "Stop printing. The order is closed and nothing is handed over."}
               </Text>
             </FieldGroup.SectionFooter>

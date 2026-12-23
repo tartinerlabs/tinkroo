@@ -1138,9 +1138,11 @@ export default function ChooseOwnersScreen() {
             />
             <Typography type="body-sm" color="muted">
               {order.status === "released"
-                ? order.declinedPrice
-                  ? `You declined ${order.releasedBy ?? "the Maker"}’s price`
-                  : `${order.releasedBy ?? "Your Maker"} can’t print it`
+                ? order.unpaid
+                  ? "You didn’t pay in time"
+                  : order.declinedPrice
+                    ? `You declined ${order.releasedBy ?? "the Maker"}’s price`
+                    : `${order.releasedBy ?? "Your Maker"} can’t print it`
                 : "No Maker accepted"}
             </Typography>
             <Typography.Heading type="h4">Choose new Makers</Typography.Heading>
@@ -1178,9 +1180,11 @@ export default function ChooseOwnersScreen() {
               <Separator />
               {order.status === "released" ? (
                 <Typography type="body-sm">
-                  {order.declinedPrice
-                    ? `You declined ${order.releasedBy}’s price on ${order.releasedAt?.split(",")[0]}, so they aren’t listed.`
-                    : `${order.releasedBy} told us on ${order.releasedAt?.split(",")[0]} that they can’t print it, so they aren’t listed.`}{" "}
+                  {order.unpaid
+                    ? `You didn’t pay ${order.releasedBy} in time, so they aren’t listed.`
+                    : order.declinedPrice
+                      ? `You declined ${order.releasedBy}’s price on ${order.releasedAt?.split(",")[0]}, so they aren’t listed.`
+                      : `${order.releasedBy} told us on ${order.releasedAt?.split(",")[0]} that they can’t print it, so they aren’t listed.`}{" "}
                   Your files and options are unchanged.
                 </Typography>
               ) : (

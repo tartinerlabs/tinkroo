@@ -144,12 +144,23 @@ async function sendToPhones(userIds: string[], push: Push, isQuiet: IsQuiet) {
       data: { url: push.url },
       sound: isQuiet(userId) ? null : "default",
       // Android takes sound from the app's channel, not from the push
-      channelId: isQuiet(userId) && hasQuietChannel ? "quiet" : undefined,
+      channelId: isQuiet(userId) && hasQuietChannel ? "quiet" : "orders",
+      // Android holds normal ones back while the phone sleeps
+      priority: "high",
     }),
   );
   for (const chunk of expo.chunkPushNotifications(messages)) {
     try {
       const tickets = await expo.sendPushNotificationsAsync(chunk);
+      for (const ticket of tickets)
+        if (
+          ticket.status === "error" &&
+          ticket.details?.error !== "DeviceNotRegistered"
+        )
+          // Never the message: it can hold the phone's token
+          console.error("[push] Expo refused a push", {
+            error: ticket.details?.error,
+          });
       // The app was deleted or notifications turned off: stop sending there.
       const gone = tickets.flatMap((ticket, i) =>
         ticket.status === "error" &&

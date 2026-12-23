@@ -46,6 +46,17 @@ export async function getNotificationStatus() {
 }
 
 /**
+ * Where Android puts every alert outside quiet hours. High importance shows a
+ * banner, as on iPhone; Android keeps the first importance a channel gets.
+ * The server's push.ts sends to it by this id.
+ */
+const createOrdersChannel = () =>
+  setNotificationChannelAsync("orders", {
+    name: "Orders",
+    importance: AndroidImportance.HIGH,
+  });
+
+/**
  * Android takes a notification's sound from its channel, so quiet hours need
  * a silent one. The server's push.ts sends to it by this id.
  */
@@ -60,12 +71,7 @@ const createQuietChannel = () =>
 /** Shows the system prompt. Call it only after the customer asked for notifications. */
 export async function requestNotifications() {
   // Android 13+ shows the prompt only once a channel exists.
-  if (Platform.OS === "android") {
-    await setNotificationChannelAsync("default", {
-      name: "Orders",
-      importance: AndroidImportance.DEFAULT,
-    });
-  }
+  if (Platform.OS === "android") await createOrdersChannel();
   return toStatus(await requestPermissionsAsync());
 }
 
@@ -111,28 +117,36 @@ export function usePushNotifications() {
   const loggedIn = !!authClient.useSession().data?.user;
   const [status] = useNotificationStatus();
   const { toast } = useToast();
-  const { mutate: register } = useMutation(
+  const { mutateAsync: register } = useMutation(
     trpc.notifications.registerPushToken.mutationOptions(),
   );
 
   useEffect(() => {
     if (!loggedIn || status !== "granted") return;
-    // Tried again the next time the app comes to the front.
+    let isRegistered = false;
     const registerPhone = async () => {
       const token = await getPushToken();
       if (Platform.OS !== "android") {
-        register({ token });
+        await register({ token });
+        isRegistered = true;
         return;
       }
-      // A push to a channel the phone doesn't have is never shown, so the
-      // server only uses it once told it exists.
+      // Without it, Android shows alerts in a channel of its own.
+      await createOrdersChannel().catch(() => {});
+      // The server only sends to the quiet channel once told it exists.
       const hasQuietChannel = await createQuietChannel().then(
         () => true,
         () => false,
       );
-      register({ token, hasQuietChannel });
+      await register({ token, hasQuietChannel });
+      isRegistered = true;
     };
     registerPhone().catch(() => {});
+    // It failed, e.g. offline: tried again when the app comes to the front.
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && !isRegistered) registerPhone().catch(() => {});
+    });
+    return () => subscription.remove();
   }, [loggedIn, status, register]);
 
   useEffect(() => {

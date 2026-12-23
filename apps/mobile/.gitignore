@@ -33,6 +33,9 @@ yarn-error.*
 # local env files
 .env*.local
 
+# Firebase config (EAS provides it as GOOGLE_SERVICES_JSON)
+google-services.json
+
 # typescript
 *.tsbuildinfo
 

@@ -56,5 +56,7 @@ export default ({ config }) => ({
   android: {
     ...config.android,
     package: getUniqueIdentifier(),
+    // Not in git. EAS provides the file through this variable.
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
   },
 });

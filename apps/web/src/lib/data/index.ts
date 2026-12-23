@@ -2960,7 +2960,8 @@ export async function startPayment(id: string): Promise<
         ),
       );
     if (!still) {
-      await settlePayments(id);
+      // Only this Maker's payment: the next Maker's may be open by now
+      await settlePayments(id, current.makerUserId);
       return notWaiting;
     }
     return {
@@ -3010,9 +3011,9 @@ export async function confirmPayment(
 }
 
 /** After an order leaves "accepted": stop unpaid payments and refund paid ones. */
-async function settlePayments(id: string) {
+async function settlePayments(id: string, makerUserId?: string) {
   try {
-    await cancelOpenPayments(id);
+    await cancelOpenPayments(id, makerUserId);
     await issueRefunds(id);
   } catch (error) {
     // Refunds left "due" are tried again on the next sync or refund call
@@ -3179,10 +3180,11 @@ export async function releaseUnpaid(
   const waiting = await waitingForPayment(id, acceptedAt);
   if (!waiting) return;
   if (waiting.isProcessing) return "processing";
-  const { customerUserId, title } = waiting.order;
+  const { customerUserId, makerUserId, title } = waiting.order;
+  if (!makerUserId) return;
   // First, while a failure can still be tried again: an order that's gone must
   // not have a payment form someone can still pay
-  await cancelOpenPayments(id);
+  await cancelOpenPayments(id, makerUserId);
   const [customer] = await loadPeople([customerUserId]);
   const at = new Date();
   const released = await postgres.transaction(async (tx) => {
@@ -3190,7 +3192,7 @@ export async function releaseUnpaid(
     const current = await lockOrder(tx, id);
     if (
       current?.status !== "accepted" ||
-      !current.makerUserId ||
+      current.makerUserId !== makerUserId ||
       current.acceptedAt?.getTime() !== acceptedAt.getTime()
     )
       return;
@@ -3200,6 +3202,7 @@ export async function releaseUnpaid(
       .where(
         and(
           eq(orderPayments.orderId, id),
+          eq(orderPayments.makerUserId, makerUserId),
           ne(orderPayments.status, "canceled"),
           isNull(orderPayments.refundStatus),
         ),
@@ -3207,20 +3210,20 @@ export async function releaseUnpaid(
     if (payments.some((p) => p.status === "succeeded")) return;
     // Couldn't be cancelled, so it might still be paid
     if (payments.length > 0) return "processing";
-    await backToCustomer(tx, current, current.makerUserId, at, {
+    await backToCustomer(tx, current, makerUserId, at, {
       reason: UNPAID,
       note: `${customer.firstName} did not pay in 24 hours`,
     });
-    return { makerUserId: current.makerUserId };
+    return "released";
   });
-  if (!released || released === "processing") return released;
+  if (released !== "released") return released;
   notify([customerUserId], {
     kind: "requestEnded",
     title: `You did not pay in 24 hours · ${title}`,
     body: "The order stopped. You can select other Makers.",
     url: `/orders/${id}`,
   });
-  notify([released.makerUserId], {
+  notify([makerUserId], {
     kind: "customerCancelled",
     title: `${customer.firstName} did not pay for the order · ${title}`,
     body: "The order stopped. Do not start the print.",

@@ -51,15 +51,14 @@ jobs:
     params:
       platform: ios
       profile: production
-  # Upload the .aab to Google Play by hand for now. To submit it automatically, add a Google
-  # service account key to the Expo project and uncomment this job.
-  # submit_android_build:
-  #   name: Submit Android Build
-  #   needs:
-  #     - build_android
-  #   type: submit
-  #   params:
-  #     build_id: ${{ needs.build_android.outputs.build_id }}
+  # Goes to Google Play internal testing, the default track.
+  submit_android_build:
+    name: Submit Android Build
+    needs:
+      - build_android
+    type: submit
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
   testflight_ios:
     name: Distribute to TestFlight
     needs:

@@ -9,6 +9,7 @@ import {
   PaymentSheetError,
   presentPaymentSheet,
 } from "@stripe/stripe-react-native";
+import { isTRPCClientError } from "@trpc/client";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -187,12 +188,14 @@ export default function PayScreen() {
             : `Your payment of ${order.total} is going through`,
         });
       } catch (error) {
+        // The store throws the server's own message as a plain error; a tRPC
+        // error is a failed connection or a technical one.
         toast.show({
           label: sheetDone
             ? "We couldn’t check your payment. Open this order again in a moment before paying again."
-            : error instanceof Error && error.message
+            : error instanceof Error && !isTRPCClientError(error)
               ? error.message
-              : "Your payment didn’t go through. Try again in a moment.",
+              : "We couldn’t start your payment. Check your connection and try again.",
         });
       }
     });

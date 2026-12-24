@@ -5,6 +5,7 @@ import { Host } from "@mobile/components/host";
 import { useOrders } from "@mobile/data/store";
 import type { ReportReason } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
+import { isTRPCClientError } from "@trpc/client";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Label,
@@ -56,9 +57,11 @@ export default function ReportScreen() {
         router.back();
         toast.show({ label: "Report sent. We’ll reply within 1 working day." });
       } catch (error) {
+        // The store throws the server's own message as a plain error; a tRPC
+        // error is a failed connection or a technical one.
         toast.show({
           label:
-            error instanceof Error && error.message
+            error instanceof Error && !isTRPCClientError(error)
               ? error.message
               : "Couldn’t send your report. Try again.",
         });

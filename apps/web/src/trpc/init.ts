@@ -13,7 +13,14 @@ export async function createContext({ req }: FetchCreateContextFnOptions) {
 
 type Context = Awaited<ReturnType<typeof createContext>>;
 
-const t = initTRPC.context<Context>().create();
+const t = initTRPC.context<Context>().create({
+  // An unexpected error's text can hold database details, so it never leaves
+  // the server. The route logs it instead.
+  errorFormatter: ({ shape }) =>
+    shape.data.code === "INTERNAL_SERVER_ERROR"
+      ? { ...shape, message: "Something went wrong. Try again." }
+      : shape,
+});
 
 export const router = t.router;
 export const publicProcedure = t.procedure;

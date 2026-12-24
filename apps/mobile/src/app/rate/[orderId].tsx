@@ -11,6 +11,7 @@ import { ratingTags } from "@mobile/data/mock";
 import { useOrders } from "@mobile/data/store";
 import type { RatingTag } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
+import { isTRPCClientError } from "@trpc/client";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Label,
@@ -61,9 +62,11 @@ export default function RateScreen() {
         toast.show({ label: `Thanks for rating ${ownerFirstName}` });
       } catch (error) {
         setSent(false);
+        // The store throws the server's own message as a plain error; a tRPC
+        // error is a failed connection or a technical one.
         toast.show({
           label:
-            error instanceof Error && error.message
+            error instanceof Error && !isTRPCClientError(error)
               ? error.message
               : "Couldn’t send your rating. Try again.",
         });

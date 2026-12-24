@@ -1,7 +1,19 @@
-import type { Host as UniversalHost } from "@expo/ui";
+import { RNHostView, type Host as UniversalHost } from "@expo/ui";
 import { Host as ComposeHost } from "@expo/ui/jetpack-compose";
 import { useThemeColor } from "heroui-native";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
+
+/**
+ * A React Native view at the start or end of a ListItem, such as an icon or a
+ * value. iOS's ListItem hosts it by itself. Android's doesn't, and then the
+ * view takes the whole row's width from the title, and the taps on it.
+ *
+ * Pass a view that comes and goes, such as a tick, as undefined while it's
+ * gone: Android doesn't draw a part that is added to a ListItem later.
+ */
+export const rowView = (view?: ReactElement) => (
+  <>{view ? <RNHostView matchContents>{view}</RNHostView> : null}</>
+);
 
 /**
  * Expo UI's Host with HeroUI's colours. Compose builds a whole Material

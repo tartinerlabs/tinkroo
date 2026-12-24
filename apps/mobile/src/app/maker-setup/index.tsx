@@ -4,7 +4,7 @@ import {
   scrollContentBackground,
 } from "@expo/ui/swift-ui/modifiers";
 import { CloseToolbar } from "@mobile/components/header-actions";
-import { Host } from "@mobile/components/host";
+import { Host, rowView } from "@mobile/components/host";
 import {
   type MakerSetup,
   SETUP_STEPS,
@@ -185,6 +185,7 @@ function Overview({ setup }: { setup: MakerSetup }) {
     "muted",
   ]);
   const { state, profile } = setup;
+  const payoutsRow = usePayoutsRow(state);
   // Shown at once; put back if saving fails.
   const [on, setOn] = useState(state.acceptingJobs);
   const [isPending, startTransition] = useTransition();
@@ -288,7 +289,7 @@ function Overview({ setup }: { setup: MakerSetup }) {
                 <ListItem
                   key={step}
                   onPress={() => router.push(STEP_HREF[step])}
-                  leading={
+                  leading={rowView(
                     <SymbolView
                       name={
                         done
@@ -304,8 +305,8 @@ function Overview({ setup }: { setup: MakerSetup }) {
                       size={26}
                       tintColor={done ? success : muted}
                       accessibilityLabel={done ? "Done" : `Step ${i + 1}`}
-                    />
-                  }
+                    />,
+                  )}
                   supportingText={
                     done
                       ? summary(step, setup)
@@ -332,7 +333,7 @@ function Overview({ setup }: { setup: MakerSetup }) {
                 </ListItem>
               );
             })}
-            <PayoutsRow state={state} />
+            {payoutsRow}
             <FieldGroup.SectionFooter>
               <Text>
                 {`${state.doneCount} of 6 done. About 10 minutes. You stay a customer too: your Saved, Cart and Orders don't change.`}
@@ -402,9 +403,10 @@ function Overview({ setup }: { setup: MakerSetup }) {
 /**
  * Step 6. Opens Stripe's hosted payouts page in the app's browser: setup
  * until payouts are on, then the Express Dashboard to see payouts and bank
- * details.
+ * details. A hook, not a component: a section on Android only draws a row
+ * properly when the ListItem is its direct child.
  */
-function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
+function usePayoutsRow(state: MakerSetup["state"]) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [success, muted] = useThemeColor(["success", "muted"]);
@@ -449,7 +451,7 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
   return (
     <ListItem
       onPress={openStripe}
-      leading={
+      leading={rowView(
         <SymbolView
           name={
             state.payouts
@@ -462,8 +464,8 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
           size={26}
           tintColor={state.payouts ? success : muted}
           accessibilityLabel={state.payouts ? "Done" : "Step 6"}
-        />
-      }
+        />,
+      )}
       supportingText={
         state.payoutsActionNeeded
           ? "Stripe needs a few more details from you."
@@ -473,7 +475,7 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
               ? "Stripe is checking your details. This usually takes a few minutes."
               : "Not set up. Your bank account and ID, so we can pay you. Opens Stripe."
       }
-      trailing={
+      trailing={rowView(
         isPending ? (
           <ActivityIndicator />
         ) : (
@@ -483,8 +485,8 @@ function PayoutsRow({ state }: { state: MakerSetup["state"] }) {
             weight="semibold"
             tintColor={muted}
           />
-        )
-      }
+        ),
+      )}
     >
       <Text textStyle={{ fontWeight: "600" }}>Get paid</Text>
     </ListItem>

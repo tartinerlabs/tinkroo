@@ -1,5 +1,6 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
 import { initialsOf } from "@mobile/components/account-button";
+import { rowView } from "@mobile/components/host";
 import { notSaved, saveFailed } from "@mobile/components/maker-setup";
 import {
   Detail,
@@ -205,14 +206,14 @@ export default function AccountScreen() {
     <SettingsForm>
       <FieldGroup.Section title="Profile">
         <ListItem
-          leading={
+          leading={rowView(
             <Avatar size="lg" alt={user.name}>
               {user.image ? (
                 <Avatar.Image source={{ uri: user.image }} />
               ) : null}
               <Avatar.Fallback>{initialsOf(user.name)}</Avatar.Fallback>
-            </Avatar>
-          }
+            </Avatar>,
+          )}
           supportingText={
             <Supporting>Only you see it. Others see your initials.</Supporting>
           }
@@ -251,7 +252,7 @@ export default function AccountScreen() {
           ? devices.data.map((device) => (
               <ListItem
                 key={device.id}
-                leading={
+                leading={rowView(
                   <SymbolView
                     name={
                       device.kind === "phone"
@@ -260,8 +261,8 @@ export default function AccountScreen() {
                     }
                     size={22}
                     tintColor={muted}
-                  />
-                }
+                  />,
+                )}
                 supportingText={
                   <Supporting>
                     {device.isCurrent

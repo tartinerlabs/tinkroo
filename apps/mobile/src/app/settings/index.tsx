@@ -1,6 +1,7 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
 import { initialsOf, useMakerMode } from "@mobile/components/account-button";
 import { CloseToolbar } from "@mobile/components/header-actions";
+import { rowView } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import {
   Detail,
@@ -110,7 +111,9 @@ export default function SettingsScreen() {
   const row = ({ label, href, icon, value }: SectionRow) => (
     <ListItem
       key={label}
-      leading={<SymbolView name={icon} size={22} tintColor={foreground} />}
+      leading={rowView(
+        <SymbolView name={icon} size={22} tintColor={foreground} />,
+      )}
       trailing={<Detail value={value} />}
       onPress={() => router.push(href)}
     >
@@ -125,14 +128,14 @@ export default function SettingsScreen() {
         <FieldGroup.Section>
           {user ? (
             <ListItem
-              leading={
+              leading={rowView(
                 <Avatar size="lg" alt={user.name}>
                   {user.image ? (
                     <Avatar.Image source={{ uri: user.image }} />
                   ) : null}
                   <Avatar.Fallback>{initialsOf(user.name)}</Avatar.Fallback>
-                </Avatar>
-              }
+                </Avatar>,
+              )}
               supportingText={<Supporting>{user.email}</Supporting>}
               trailing={<Detail />}
               onPress={() => router.push("/settings/account")}
@@ -171,7 +174,7 @@ export default function SettingsScreen() {
                   Print for people near you. You stay a customer too.
                 </Supporting>
               }
-              trailing={
+              trailing={rowView(
                 <View accessible={false} className="flex-row gap-2 pl-2">
                   {models.slice(0, 3).map((model) => (
                     <ModelTile
@@ -181,8 +184,8 @@ export default function SettingsScreen() {
                       size={44}
                     />
                   ))}
-                </View>
-              }
+                </View>,
+              )}
             >
               <Text textStyle={{ fontSize: 17, fontWeight: "600" }}>
                 Have a 3D printer?
@@ -208,7 +211,7 @@ export default function SettingsScreen() {
         {isMaker ? (
           <FieldGroup.Section>
             <ListItem
-              leading={
+              leading={rowView(
                 <SymbolView
                   name={
                     mode === "maker"
@@ -217,8 +220,8 @@ export default function SettingsScreen() {
                   }
                   size={22}
                   tintColor={link}
-                />
-              }
+                />,
+              )}
               supportingText={
                 <Supporting>
                   {mode === "maker"

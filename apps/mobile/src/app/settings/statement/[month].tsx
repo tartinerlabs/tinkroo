@@ -1,4 +1,5 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
+import { rowView } from "@mobile/components/host";
 import { SetupFallback } from "@mobile/components/maker-setup";
 import { SettingsForm, Supporting } from "@mobile/components/settings";
 import { plural } from "@mobile/data/orders";
@@ -23,15 +24,16 @@ const lineText = (line: StatementLine) =>
     .filter(Boolean)
     .join("\n");
 
-const amount = (cents: number, isTotal = false) => (
-  <Typography
-    color={isTotal ? undefined : "muted"}
-    weight={isTotal ? "semibold" : undefined}
-    style={{ fontVariant: ["tabular-nums"] }}
-  >
-    {signed(cents)}
-  </Typography>
-);
+const amount = (cents: number, isTotal = false) =>
+  rowView(
+    <Typography
+      color={isTotal ? undefined : "muted"}
+      weight={isTotal ? "semibold" : undefined}
+      style={{ fontVariant: ["tabular-nums"] }}
+    >
+      {signed(cents)}
+    </Typography>,
+  );
 
 export default function StatementScreen() {
   const { month } = useLocalSearchParams<{ month: string }>();

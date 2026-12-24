@@ -9,7 +9,7 @@ import {
 } from "@expo/ui";
 import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
-import { Host } from "@mobile/components/host";
+import { Host, rowView } from "@mobile/components/host";
 import {
   type MakerSetup,
   notSaved,
@@ -141,6 +141,29 @@ function PrinterForm({
   const [addingPhotos, setAddingPhotos] = useState(0);
   const addingPhoto = (busy: boolean) =>
     setAddingPhotos((n) => n + (busy ? 1 : -1));
+  const printerPhoto = usePhotoRow({
+    label: "Photo of your printer",
+    hint: "Required. The whole printer, so we can see which one it is.",
+    value: photos.printer,
+    onChange: (uri) => setPhotos((p) => ({ ...p, printer: uri })),
+    onBusy: addingPhoto,
+  });
+  const serialPhoto = usePhotoRow({
+    label: "Serial number label",
+    hint: "If you can. Usually a sticker on the back or underneath.",
+    value: photos.serial,
+    onChange: (uri) => setPhotos((p) => ({ ...p, serial: uri })),
+    onBusy: addingPhoto,
+    canRemove: true,
+  });
+  const printPhoto = usePhotoRow({
+    label: "A print from this printer",
+    hint: "Optional. Something you made on it. It shows us whether it prints with filament or resin.",
+    value: photos.print,
+    onChange: (uri) => setPhotos((p) => ({ ...p, print: uri })),
+    onBusy: addingPhoto,
+    canRemove: true,
+  });
   const [brand, setBrand] = useState<PrinterBrand | "">(printer?.brand ?? "");
   const [pickedModel, setPickedModel] = useState("");
   const model = useNativeState(printer?.model ?? "");
@@ -193,15 +216,17 @@ function PrinterForm({
   } as const;
 
   const check = (selected: boolean, label: string) =>
-    selected ? (
-      <SymbolView
-        name={{ ios: "checkmark", android: "check" }}
-        size={16}
-        weight="semibold"
-        tintColor={accent}
-        accessibilityLabel={`${label}, selected`}
-      />
-    ) : undefined;
+    rowView(
+      selected ? (
+        <SymbolView
+          name={{ ios: "checkmark", android: "check" }}
+          size={16}
+          weight="semibold"
+          tintColor={accent}
+          accessibilityLabel={`${label}, selected`}
+        />
+      ) : undefined,
+    );
 
   const pickModel = (name: string) => {
     setPickedModel(name);
@@ -330,29 +355,9 @@ function PrinterForm({
           }
         >
           <FieldGroup.Section title="Photos for our check">
-            <PhotoRow
-              label="Photo of your printer"
-              hint="Required. The whole printer, so we can see which one it is."
-              value={photos.printer}
-              onChange={(uri) => setPhotos((p) => ({ ...p, printer: uri }))}
-              onBusy={addingPhoto}
-            />
-            <PhotoRow
-              label="Serial number label"
-              hint="If you can. Usually a sticker on the back or underneath."
-              value={photos.serial}
-              onChange={(uri) => setPhotos((p) => ({ ...p, serial: uri }))}
-              onBusy={addingPhoto}
-              canRemove
-            />
-            <PhotoRow
-              label="A print from this printer"
-              hint="Optional. Something you made on it. It shows us whether it prints with filament or resin."
-              value={photos.print}
-              onChange={(uri) => setPhotos((p) => ({ ...p, print: uri }))}
-              onBusy={addingPhoto}
-              canRemove
-            />
+            {printerPhoto}
+            {serialPhoto}
+            {printPhoto}
             <FieldGroup.SectionFooter>
               <Text>
                 Only the Tinkroo team sees these, to check your printer is real.
@@ -578,8 +583,12 @@ function PrinterForm({
   );
 }
 
-/** One photo: take it or choose it, shrunk before it's kept. */
-function PhotoRow({
+/**
+ * One photo: take it or choose it, shrunk before it's kept. A hook, not a
+ * component: a section on Android only draws a row properly when the ListItem
+ * is its direct child.
+ */
+function usePhotoRow({
   label,
   hint,
   value,
@@ -635,7 +644,7 @@ function PhotoRow({
   return (
     <ListItem
       onPress={isPending ? undefined : choose}
-      leading={
+      leading={rowView(
         isPending ? (
           <View className="size-14 items-center justify-center rounded-lg bg-default">
             <ActivityIndicator accessibilityLabel="Adding the photo" />
@@ -658,14 +667,14 @@ function PhotoRow({
               tintColor={muted}
             />
           </View>
-        )
-      }
+        ),
+      )}
       supportingText={hint}
-      trailing={
+      trailing={rowView(
         <Typography className="text-link">
           {value ? "Change" : "Add"}
-        </Typography>
-      }
+        </Typography>,
+      )}
     >
       {label}
     </ListItem>

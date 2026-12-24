@@ -1,6 +1,6 @@
 import { FieldGroup, ListItem, Switch, Text } from "@expo/ui";
 import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
-import { Host } from "@mobile/components/host";
+import { Host, rowView } from "@mobile/components/host";
 import {
   type MakerSetup,
   notSaved,
@@ -123,15 +123,15 @@ function FilamentForm({ setup }: { setup: MakerSetup }) {
                                 : [...row.colourIds, c.id],
                             })
                           }
-                          leading={
+                          leading={rowView(
                             <View
                               accessible={false}
                               className="size-5 rounded-full border border-border"
                               // The filament's own colour (data, not a theme colour).
                               style={{ backgroundColor: c.hex }}
-                            />
-                          }
-                          trailing={
+                            />,
+                          )}
+                          trailing={rowView(
                             picked ? (
                               <SymbolView
                                 name={{ ios: "checkmark", android: "check" }}
@@ -140,8 +140,8 @@ function FilamentForm({ setup }: { setup: MakerSetup }) {
                                 tintColor={accent}
                                 accessibilityLabel={`${m.name} ${c.name}, in stock`}
                               />
-                            ) : undefined
-                          }
+                            ) : undefined,
+                          )}
                         >
                           {c.name}
                         </ListItem>

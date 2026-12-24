@@ -1,6 +1,6 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
 import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
-import { Host } from "@mobile/components/host";
+import { Host, rowView } from "@mobile/components/host";
 import { notSaved, saveFailed } from "@mobile/components/maker-setup";
 import {
   type DataTag,
@@ -26,29 +26,31 @@ export function Detail({
 }) {
   const muted = useThemeColor("muted");
 
-  return (
-    <View className="flex-row items-center gap-2">
-      {value ? (
-        <Typography color="muted" style={{ fontVariant: ["tabular-nums"] }}>
-          {value}
-        </Typography>
-      ) : null}
-      {Platform.OS === "ios" ? (
-        <SymbolView
-          name={isExternal ? "arrow.up.right" : "chevron.right"}
-          size={13}
-          weight="semibold"
-          tintColor={muted}
-        />
-      ) : null}
-    </View>
+  return rowView(
+    Platform.OS === "ios" || value ? (
+      <View className="flex-row items-center gap-2">
+        {value ? (
+          <Typography color="muted" style={{ fontVariant: ["tabular-nums"] }}>
+            {value}
+          </Typography>
+        ) : null}
+        {Platform.OS === "ios" ? (
+          <SymbolView
+            name={isExternal ? "arrow.up.right" : "chevron.right"}
+            size={13}
+            weight="semibold"
+            tintColor={muted}
+          />
+        ) : null}
+      </View>
+    ) : undefined,
   );
 }
 
 /** A tick and a word at the end of a row that's in order, e.g. "Connected". */
 export function StatusMark({ children }: { children: string }) {
   const success = useThemeColor("success-soft-foreground");
-  return (
+  return rowView(
     <View className="flex-row items-center gap-1">
       <SymbolView
         name={{ ios: "checkmark", android: "check" }}
@@ -57,7 +59,7 @@ export function StatusMark({ children }: { children: string }) {
         tintColor={success}
       />
       <Typography style={{ color: success }}>{children}</Typography>
-    </View>
+    </View>,
   );
 }
 
@@ -104,10 +106,12 @@ export function RowAction({
   busy?: boolean;
 }) {
   const link = useThemeColor("link");
-  return busy ? (
-    <ActivityIndicator accessibilityLabel="Saving" />
-  ) : (
-    <Typography style={{ color: link }}>{label}</Typography>
+  return rowView(
+    busy ? (
+      <ActivityIndicator accessibilityLabel="Saving" />
+    ) : (
+      <Typography style={{ color: link }}>{label}</Typography>
+    ),
   );
 }
 
@@ -117,7 +121,9 @@ export const loadingRow = (
   color: string,
 ) =>
   query.isPending ? (
-    <ListItem>Loading…</ListItem>
+    // Plain text, not a ListItem: the loaded row then takes its place. Android
+    // doesn't draw the parts that a ListItem already on screen is given later.
+    <Text>Loading…</Text>
   ) : (
     <ListItem
       supportingText={

@@ -7,7 +7,7 @@ import {
 } from "@expo/ui";
 import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
-import { Host } from "@mobile/components/host";
+import { Host, rowView } from "@mobile/components/host";
 import {
   type MakerSetup,
   notSaved,
@@ -166,7 +166,7 @@ function ProfileForm({ setup }: { setup: MakerSetup }) {
               <ListItem
                 key={k.value}
                 onPress={() => setKind(k.value)}
-                trailing={
+                trailing={rowView(
                   kind === k.value ? (
                     <SymbolView
                       name={{ ios: "checkmark", android: "check" }}
@@ -175,8 +175,8 @@ function ProfileForm({ setup }: { setup: MakerSetup }) {
                       tintColor={accent}
                       accessibilityLabel="Selected"
                     />
-                  ) : undefined
-                }
+                  ) : undefined,
+                )}
               >
                 {k.label}
               </ListItem>

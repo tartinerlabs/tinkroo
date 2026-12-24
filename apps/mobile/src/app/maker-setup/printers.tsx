@@ -1,6 +1,6 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
 import { scrollContentBackground } from "@expo/ui/swift-ui/modifiers";
-import { Host } from "@mobile/components/host";
+import { Host, rowView } from "@mobile/components/host";
 import {
   type MakerSetup,
   SaveToolbar,
@@ -92,31 +92,33 @@ function PrintersList({ setup }: { setup: MakerSetup }) {
                   onPress={() => edit(p.id)}
                   leading={
                     // The list has only SAVED_PHOTO, not the photo itself
-                    p.photos?.printer ? (
-                      <View
-                        accessible={false}
-                        className="size-11 items-center justify-center rounded-lg bg-default"
-                      >
-                        <SymbolView
-                          name={{
-                            ios: "checkmark.circle.fill",
-                            android: "check_circle",
-                          }}
-                          size={18}
-                          tintColor={success}
-                        />
-                      </View>
-                    ) : (
-                      <View
-                        accessible={false}
-                        className="size-11 items-center justify-center rounded-lg bg-default"
-                      >
-                        <SymbolView
-                          name={{ ios: "camera", android: "photo_camera" }}
-                          size={18}
-                          tintColor={warning}
-                        />
-                      </View>
+                    rowView(
+                      p.photos?.printer ? (
+                        <View
+                          accessible={false}
+                          className="size-11 items-center justify-center rounded-lg bg-default"
+                        >
+                          <SymbolView
+                            name={{
+                              ios: "checkmark.circle.fill",
+                              android: "check_circle",
+                            }}
+                            size={18}
+                            tintColor={success}
+                          />
+                        </View>
+                      ) : (
+                        <View
+                          accessible={false}
+                          className="size-11 items-center justify-center rounded-lg bg-default"
+                        >
+                          <SymbolView
+                            name={{ ios: "camera", android: "photo_camera" }}
+                            size={18}
+                            tintColor={warning}
+                          />
+                        </View>
+                      ),
                     )
                   }
                   supportingText={details}
@@ -140,13 +142,13 @@ function PrintersList({ setup }: { setup: MakerSetup }) {
             })}
             <ListItem
               onPress={() => edit("new")}
-              leading={
+              leading={rowView(
                 <SymbolView
                   name={{ ios: "plus.circle.fill", android: "add_circle" }}
                   size={22}
                   tintColor={link}
-                />
-              }
+                />,
+              )}
             >
               <Text textStyle={{ color: link }}>Add a printer</Text>
             </ListItem>

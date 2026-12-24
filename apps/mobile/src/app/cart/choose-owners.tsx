@@ -1065,71 +1065,71 @@ export default function ChooseOwnersScreen() {
   const fee = dollars(SERVICE_FEE_CENTS);
   const sheetText = { color: ink, fontSize: 17 } as const;
   const explainer = (
-    <Host
-      seedColor={accent}
-      style={StyleSheet.absoluteFill}
-      pointerEvents="none"
-    >
-      <BottomSheet
-        isPresented={isExplaining}
-        onDismiss={() => setIsExplaining(false)}
-        contentPadding={{ top: 24, bottom: 16, left: 16, right: 16 }}
-      >
-        <Column spacing={16}>
-          <Column spacing={8}>
-            <Text textStyle={{ color: muted, fontSize: 15 }}>
-              How estimates work
-            </Text>
-            <Text textStyle={{ color: ink, fontSize: 22, fontWeight: "700" }}>
-              {pickedName && pickedEstimate
-                ? `${aboutRange(pickedEstimate)} with ${pickedName}`
-                : "An estimate from each Maker"}
-            </Text>
-          </Column>
-          {facts.length > 0 ? (
+    // Android ignores pointerEvents on a Host, so without this View the closed
+    // sheet takes every tap meant for the Makers under it.
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Host seedColor={accent} style={StyleSheet.absoluteFill}>
+        <BottomSheet
+          isPresented={isExplaining}
+          onDismiss={() => setIsExplaining(false)}
+          contentPadding={{ top: 24, bottom: 16, left: 16, right: 16 }}
+        >
+          <Column spacing={16}>
             <Column spacing={8}>
-              <Text textStyle={sheetText}>
-                We measured the models in your cart:
+              <Text textStyle={{ color: muted, fontSize: 15 }}>
+                How estimates work
               </Text>
-              {facts.map(([label, value]) => (
-                <Row key={label}>
-                  <Text textStyle={{ color: muted, fontSize: 17 }}>
-                    {label}
-                  </Text>
-                  <Spacer />
-                  <Text textStyle={{ ...sheetText, fontWeight: "600" }}>
-                    {value}
-                  </Text>
-                </Row>
-              ))}
+              <Text textStyle={{ color: ink, fontSize: 22, fontWeight: "700" }}>
+                {pickedName && pickedEstimate
+                  ? `${aboutRange(pickedEstimate)} with ${pickedName}`
+                  : "An estimate from each Maker"}
+              </Text>
             </Column>
-          ) : null}
-          <Text textStyle={sheetText}>
-            {pickedName && pickedEstimate
-              ? `${pickedName}’s prices turn that into about ${dollars(pickedEstimate.cents)}. A print can take a little more or less than we measure, so we show a range around it.`
-              : "Each Maker’s own prices turn that into an estimate. A print can take a little more or less than we measure, so we show a range around it."}
-          </Text>
-          <Text textStyle={sheetText}>
-            {pickedName
-              ? `${pickedName} confirms the exact total when accepting. You pay only after you’ve seen it, plus Tinkroo’s ${fee} service fee.`
-              : `The Maker who accepts confirms the exact total. You pay only after you’ve seen it, plus Tinkroo’s ${fee} service fee.`}
-          </Text>
-          <Button
-            variant="filled"
-            onPress={() => setIsExplaining(false)}
-            modifiers={large}
-          >
-            <Text
-              modifiers={
-                Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : []
-              }
-            >
-              Got it
+            {facts.length > 0 ? (
+              <Column spacing={8}>
+                <Text textStyle={sheetText}>
+                  We measured the models in your cart:
+                </Text>
+                {facts.map(([label, value]) => (
+                  <Row key={label}>
+                    <Text textStyle={{ color: muted, fontSize: 17 }}>
+                      {label}
+                    </Text>
+                    <Spacer />
+                    <Text textStyle={{ ...sheetText, fontWeight: "600" }}>
+                      {value}
+                    </Text>
+                  </Row>
+                ))}
+              </Column>
+            ) : null}
+            <Text textStyle={sheetText}>
+              {pickedName && pickedEstimate
+                ? `${pickedName}’s prices turn that into about ${dollars(pickedEstimate.cents)}. A print can take a little more or less than we measure, so we show a range around it.`
+                : "Each Maker’s own prices turn that into an estimate. A print can take a little more or less than we measure, so we show a range around it."}
             </Text>
-          </Button>
-        </Column>
-      </BottomSheet>
-    </Host>
+            <Text textStyle={sheetText}>
+              {pickedName
+                ? `${pickedName} confirms the exact total when accepting. You pay only after you’ve seen it, plus Tinkroo’s ${fee} service fee.`
+                : `The Maker who accepts confirms the exact total. You pay only after you’ve seen it, plus Tinkroo’s ${fee} service fee.`}
+            </Text>
+            <Button
+              variant="filled"
+              onPress={() => setIsExplaining(false)}
+              modifiers={large}
+            >
+              <Text
+                modifiers={
+                  Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : []
+                }
+              >
+                Got it
+              </Text>
+            </Button>
+          </Column>
+        </BottomSheet>
+      </Host>
+    </View>
   );
 
   return (

@@ -11,7 +11,7 @@ import {
 } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { useFieldStyle } from "@mobile/components/field-style";
-import { Host } from "@mobile/components/host";
+import { Host, rowView } from "@mobile/components/host";
 import { SetupFallback, saveFailed } from "@mobile/components/maker-setup";
 import {
   dateTime,
@@ -390,6 +390,8 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
             {job.status === "accepted" && !job.paidAt ? (
               <ListItem
                 supportingText={`You can start printing once they've paid.${job.payBy ? ` They have until ${dateTime(job.payBy)}. If they don't pay, the order goes back to them.` : ""}`}
+                // Keeps the place, so Android draws the date once they pay
+                trailing={rowView()}
               >
                 {`Waiting for ${customer.firstName} to pay`}
               </ListItem>
@@ -545,7 +547,10 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
                 <Text textStyle={{ color: danger, fontWeight: "600" }}>
                   {`${job.unread} new`}
                 </Text>
-              ) : undefined
+              ) : (
+                // Keeps the place, so Android draws a count that arrives later
+                rowView()
+              )
             }
           >
             <Text textStyle={{ color: link }}>

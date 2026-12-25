@@ -167,6 +167,9 @@ function RootLayout() {
       }),
   );
   const [trpcClient] = useState(makeTRPCClient);
+  // The redirect from "index" to a tab must not slide in. Tabs opened later on
+  // top of another screen, e.g. from Notifications, do.
+  const [isLaunched, setIsLaunched] = useState(false);
   const colorScheme = useColorScheme();
   const safeTop = useSafeAreaInsets().top;
   // Toasts sit below the header, so they never cover its buttons or title.
@@ -227,17 +230,13 @@ function RootLayout() {
                         />
                         <Stack.Screen
                           name="(tabs)"
-                          // No slide for the redirect at launch, when the
-                          // stack holds one screen: "index" or its replacement.
-                          // Opened on top of others, e.g. from Notifications,
-                          // it has the usual one.
-                          options={({ navigation }) => ({
+                          options={{
                             headerShown: false,
-                            animation:
-                              navigation.getState().routes.length > 1
-                                ? "default"
-                                : "none",
-                          })}
+                            animation: isLaunched ? "default" : "none",
+                          }}
+                          listeners={{
+                            transitionEnd: () => setIsLaunched(true),
+                          }}
                         />
                         <Stack.Screen
                           name="cart"

@@ -1,7 +1,7 @@
 import { setMode } from "@mobile/lib/mode";
 import { useToast } from "@mobile/lib/use-toast";
 import brand from "@tinkroo/brand";
-import Constants from "expo-constants";
+import { nativeApplicationVersion, nativeBuildVersion } from "expo-application";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { openBrowserAsync } from "expo-web-browser";
@@ -20,8 +20,6 @@ const legalPages = [
 export default function HelpScreen() {
   const [muted, foreground] = useThemeColor(["muted", "foreground"]);
   const { toast } = useToast();
-  const version = Constants.expoConfig?.version ?? "";
-  const build = Constants.expoConfig?.ios?.buildNumber;
 
   const email = (query = "") =>
     Linking.openURL(`mailto:${SUPPORT_EMAIL}${query}`).catch(() =>
@@ -180,8 +178,7 @@ export default function HelpScreen() {
       </View>
 
       <Typography type="body-xs" color="muted" className="px-4">
-        {brand.name} {version}
-        {build ? ` (${build})` : ""}
+        {brand.name} {nativeApplicationVersion} ({nativeBuildVersion})
       </Typography>
     </ScrollView>
   );

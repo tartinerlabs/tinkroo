@@ -8,6 +8,7 @@ import {
 import { useFieldStyle } from "@mobile/components/field-style";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
+import { SetupFallback } from "@mobile/components/maker-setup";
 import { useProfile } from "@mobile/data/store";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
@@ -36,17 +37,21 @@ type Profile = ReturnType<typeof useProfile>["profile"];
 
 export default function PostalCodeScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
-  const { profile, isLoaded, setPostalCode } = useProfile();
+  const { profile, isLoaded, isError, isFetching, refetch, setPostalCode } =
+    useProfile();
 
   const header = <CloseToolbar />;
 
   // Wait for the saved code so the form can start with it.
   if (!isLoaded) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
+      <>
         {header}
-        <ActivityIndicator accessibilityLabel="Loading your postal code" />
-      </View>
+        <SetupFallback
+          title="Couldn’t load your postal code"
+          setup={{ isPending: !isError, isFetching, refetch }}
+        />
+      </>
     );
   }
 

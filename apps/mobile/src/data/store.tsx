@@ -182,6 +182,9 @@ function useAccountItems() {
     isPending: loggedIn && query.isPending,
     /** The account's items never loaded, so there is nothing to show. */
     isError: loggedIn && query.isLoadingError,
+    /** The last fetch failed, so the items shown may be an old copy. */
+    isFetchError: loggedIn && query.isError,
+    isFetching: query.isFetching,
     refetch: () => {
       query.refetch();
     },
@@ -417,7 +420,12 @@ type Profile = { postalCode: string; area: string };
 type ProfileStore = {
   /** Unset until the customer gives a postal code. */
   profile?: Profile;
+  /** False until we know whether there is a postal code. */
   isLoaded: boolean;
+  /** Set when that couldn't be loaded: there may be a saved one. */
+  isError: boolean;
+  isFetching: boolean;
+  refetch: () => void;
   setPostalCode: (postalCode: string, area: string) => void;
   /** Forgets the postal code kept on this phone before account sync. */
   clear: () => void;
@@ -455,11 +463,19 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       .finally(settle);
   }, [userId, local, mergeAsync, setLocal, settle]);
 
+  const pickup = account.items?.pickup;
+  // The copy of the items kept on this phone leaves the postal code out, so
+  // until they are fetched again there is an area without one.
+  const isCodeKnown = !!account.items && (!pickup || !!pickup.postalCode);
+
   const store: ProfileStore = {
     profile: account.loggedIn
-      ? (account.items?.pickup ?? local ?? undefined)
+      ? ((isCodeKnown ? pickup : undefined) ?? local ?? undefined)
       : (local ?? undefined),
-    isLoaded: account.loggedIn ? !account.isPending : isLocalLoaded,
+    isLoaded: account.loggedIn ? isCodeKnown : isLocalLoaded,
+    isError: account.isFetchError && !isCodeKnown,
+    isFetching: account.isFetching,
+    refetch: account.refetch,
     setPostalCode: (postalCode, area) => {
       if (!account.loggedIn) {
         setLocal(() => ({ postalCode, area }));
@@ -776,7 +792,10 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const cart = useCart();
   const saved = useSaved();
   const list = useQuery(trpc.orders.list.queryOptions());
-  const orders = (list.data ?? []).flatMap(
+  const session = authClient.useSession();
+  const loggedIn = !!session.data?.user;
+  // Only for the person logged in: the list may be a copy from this phone.
+  const orders = (loggedIn ? (list.data ?? []) : []).flatMap(
     (o) => toAppOrder(o, saved.models) ?? [],
   );
   // The query's own refetch never changes; its result object does.
@@ -809,7 +828,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
 
   const store: OrdersStore = {
     orders,
-    isPending: list.isPending,
+    isPending: list.isPending || (!loggedIn && session.isPending),
     error: list.error
       ? { code: list.error.data?.code, message: list.error.message }
       : undefined,

@@ -16,6 +16,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { MenuToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
+import { SetupFallback } from "@mobile/components/maker-setup";
 import { ModelTile } from "@mobile/components/model-tile";
 import { colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
 import { plural, toOwner } from "@mobile/data/orders";
@@ -273,7 +274,13 @@ export default function ChooseOwnersScreen() {
   } = useOrders();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { profile } = useProfile();
+  const {
+    profile,
+    isLoaded: isProfileLoaded,
+    isError: isProfileError,
+    isFetching: isProfileFetching,
+    refetch: refetchProfile,
+  } = useProfile();
   const [notificationStatus, setNotificationStatus] = useNotificationStatus();
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
@@ -611,6 +618,20 @@ export default function ChooseOwnersScreen() {
       </ScrollView>
     );
   }
+
+  if (!profile && isProfileError) {
+    return (
+      <SetupFallback
+        title="Couldn’t load your postal code"
+        setup={{
+          isPending: false,
+          isFetching: isProfileFetching,
+          refetch: refetchProfile,
+        }}
+      />
+    );
+  }
+  if (!profile && !isProfileLoaded) return loading("Finding Makers near you");
 
   // Distance needs the pickup postal code before any Makers can be listed.
   if (!profile) {

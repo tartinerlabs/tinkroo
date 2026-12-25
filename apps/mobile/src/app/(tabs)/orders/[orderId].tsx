@@ -312,7 +312,8 @@ export default function OrderDetailScreen() {
   const allModels =
     models === 1 ? "the" : models === 2 ? "both" : `all ${models}`;
   const chatDeleted = order.chat?.state === "deleted";
-  const mapsQuery = owner ? `Singapore ${owner.postalCode}` : "";
+  // Missing for a moment after a cold start: it isn't kept on this phone.
+  const mapsQuery = owner?.postalCode ? `Singapore ${owner.postalCode}` : "";
   const openMaps = () =>
     Linking.openURL(
       Platform.OS === "android"
@@ -987,8 +988,12 @@ export default function OrderDetailScreen() {
                 <Separator className="mx-4" />
                 <ListGroup.Item
                   accessibilityRole="link"
-                  accessibilityLabel={`Open ${mapsQuery} in Maps`}
-                  onPress={openMaps}
+                  accessibilityLabel={
+                    mapsQuery
+                      ? `Open ${mapsQuery} in Maps`
+                      : "Postal code not loaded yet"
+                  }
+                  onPress={mapsQuery ? openMaps : undefined}
                 >
                   <ListGroup.ItemPrefix>
                     <SymbolView
@@ -1005,7 +1010,8 @@ export default function OrderDetailScreen() {
                       Postal code
                     </ListGroup.ItemDescription>
                     <ListGroup.ItemTitle className="tabular-nums">
-                      {mapsQuery}
+                      {mapsQuery ||
+                        (store.error ? "Connect to see it" : "Loading…")}
                     </ListGroup.ItemTitle>
                   </ListGroup.ItemContent>
                   <ListGroup.ItemSuffix>

@@ -4,6 +4,7 @@ import { savedModels } from "@mobile/data/mock";
 import { useCart, useProfile, useSaved } from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";
 import { linkedModel, parseModelLink } from "@mobile/lib/model-link";
+import { removePersistedQueries } from "@mobile/lib/query-persister";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
@@ -74,6 +75,7 @@ function DevTools() {
     cart.clear();
     profile.clear();
     queryClient.clear();
+    removePersistedQueries(queryClient).catch(() => {});
     done("Reset to first run");
   };
 

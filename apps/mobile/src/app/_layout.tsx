@@ -7,13 +7,21 @@ import {
   ProfileProvider,
   SavedProvider,
 } from "@mobile/data/store";
+import { authClient } from "@mobile/lib/auth-client";
 import { usePushNotifications } from "@mobile/lib/notifications";
+import {
+  PERSIST_MAX_AGE,
+  persistOptions,
+  removePersistedQueries,
+} from "@mobile/lib/query-persister";
 import { makeTRPCClient, TRPCProvider } from "@mobile/lib/trpc";
 import {
   focusManager,
   QueryClient,
-  QueryClientProvider,
+  useIsRestoring,
+  useQueryClient,
 } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { TRPCClientError } from "@trpc/client";
 import { registerDevMenuItems } from "expo-dev-menu";
 import { ObserveRoot, useObserve } from "expo-observe";
@@ -84,15 +92,69 @@ function PushNotifications() {
   return null;
 }
 
+/**
+ * Hides the splash screen once the saved data and login are read from this
+ * phone, so the first screen isn't the logged-out one. Never waits for the
+ * network, except up to 2 seconds when there is a login but no copy of it.
+ */
+function HideSplash() {
+  const isRestoring = useIsRestoring();
+  const session = authClient.useSession();
+  const { markInteractive } = useObserve();
+  const [isWaitOver, setIsWaitOver] = useState(false);
+  const isReady =
+    !isRestoring && (!!session.data || !session.isPending || isWaitOver);
+
+  useEffect(() => {
+    const stopWaiting = () => setIsWaitOver(true);
+    const timer = setTimeout(stopWaiting, 2000);
+    authClient
+      .getCookie()
+      .then((cookie) => {
+        if (!cookie.includes("session_token")) stopWaiting();
+      })
+      .catch(stopWaiting);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isReady) return;
+    SplashScreen.hide();
+    markInteractive();
+  }, [isReady, markInteractive]);
+
+  return null;
+}
+
+/**
+ * Deletes the data kept on this phone once nobody is logged in, however that
+ * came about: a logout that failed halfway, or a login that ended elsewhere.
+ */
+function ForgetWhenLoggedOut() {
+  const queryClient = useQueryClient();
+  const isRestoring = useIsRestoring();
+  const { data, error, isPending } = authClient.useSession();
+  // Any error but a 401 (e.g. offline) doesn't mean logged out.
+  const isLoggedOut =
+    !isPending && !data?.user && (!error || error.status === 401);
+
+  useEffect(() => {
+    if (!isRestoring && isLoggedOut)
+      removePersistedQueries(queryClient).catch(() => {});
+  }, [isRestoring, isLoggedOut, queryClient]);
+
+  return null;
+}
+
 function RootLayout() {
   // Text uses the system font; Geist Mono is only for order and pickup codes.
   const [fontsLoaded] = useFonts({ GeistMono_400Regular });
-  const { markInteractive } = useObserve();
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
           queries: {
+            gcTime: PERSIST_MAX_AGE,
             // Logging in is the fix for UNAUTHORIZED, so show it straight away.
             retry: (failureCount, error) =>
               failureCount < 3 &&
@@ -120,12 +182,6 @@ function RootLayout() {
     [safeTop],
   );
 
-  useEffect(() => {
-    if (!fontsLoaded) return;
-    SplashScreen.hideAsync();
-    markInteractive();
-  }, [fontsLoaded, markInteractive]);
-
   // Coming back to the app refetches, e.g. Saved changed on the web meanwhile.
   useEffect(() => {
     const onChange = (status: AppStateStatus) => {
@@ -139,7 +195,12 @@ function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={persistOptions}
+      >
+        <HideSplash />
+        <ForgetWhenLoggedOut />
         <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
           <HeroUINativeProvider config={heroConfig}>
             <ThemeProvider
@@ -159,9 +220,24 @@ function RootLayout() {
                           headerBackButtonDisplayMode: "minimal",
                         }}
                       >
+                        {/* Only redirects to a tab, so it must not show. */}
+                        <Stack.Screen
+                          name="index"
+                          options={{ headerShown: false, animation: "none" }}
+                        />
                         <Stack.Screen
                           name="(tabs)"
-                          options={{ headerShown: false }}
+                          // No slide for the redirect at launch, when the
+                          // stack holds one screen: "index" or its replacement.
+                          // Opened on top of others, e.g. from Notifications,
+                          // it has the usual one.
+                          options={({ navigation }) => ({
+                            headerShown: false,
+                            animation:
+                              navigation.getState().routes.length > 1
+                                ? "default"
+                                : "none",
+                          })}
                         />
                         <Stack.Screen
                           name="cart"
@@ -330,7 +406,7 @@ function RootLayout() {
             </ThemeProvider>
           </HeroUINativeProvider>
         </TRPCProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </GestureHandlerRootView>
   );
 }

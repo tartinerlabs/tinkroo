@@ -4,6 +4,15 @@ import { useThemeColor } from "heroui-native";
 import { View } from "react-native";
 
 /**
+ * Links to customers' own photos are signed again on every fetch and expire.
+ * Without the signature as part of the key, the photo is loaded only once.
+ */
+const toSource = (image: string) =>
+  image.includes("X-Amz-Signature=")
+    ? { uri: image, cacheKey: image.split("?")[0] }
+    : image;
+
+/**
  * Model preview: a mock photo for now, or a colour swatch with a link symbol
  * when there is none (models saved from a link have no photo). `kind="file"`
  * shows a document symbol instead, for models uploaded from Files.
@@ -35,7 +44,7 @@ export function ModelTile({
     >
       {image ? (
         <Image
-          source={image}
+          source={toSource(image)}
           accessible={false}
           contentFit="cover"
           transition={150}

@@ -16,6 +16,7 @@ import { useProfile } from "@mobile/data/store";
 import { authClient } from "@mobile/lib/auth-client";
 import { getPushToken, useNotificationStatus } from "@mobile/lib/notifications";
 import { pickPhoto } from "@mobile/lib/photo";
+import { removePersistedQueries } from "@mobile/lib/query-persister";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -137,6 +138,7 @@ export default function AccountScreen() {
                 // the account.
                 clearProfile();
                 queryClient.clear();
+                await removePersistedQueries(queryClient).catch(() => {});
                 router.back();
               } catch {
                 toast.show({ label: "Couldn't log out" });
@@ -184,6 +186,7 @@ export default function AccountScreen() {
                 // Leaves nothing behind for the next person on this phone.
                 clearProfile();
                 queryClient.clear();
+                await removePersistedQueries(queryClient).catch(() => {});
                 toast.show({ label: "Account deleted" });
                 router.back();
               } catch {

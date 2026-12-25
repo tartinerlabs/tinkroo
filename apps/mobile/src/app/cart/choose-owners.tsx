@@ -273,7 +273,7 @@ export default function ChooseOwnersScreen() {
   } = useOrders();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const { profile } = useProfile();
+  const { profile, isLoaded: isProfileLoaded } = useProfile();
   const [notificationStatus, setNotificationStatus] = useNotificationStatus();
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
@@ -611,6 +611,8 @@ export default function ChooseOwnersScreen() {
       </ScrollView>
     );
   }
+
+  if (!profile && !isProfileLoaded) return loading("Finding Makers near you");
 
   // Distance needs the pickup postal code before any Makers can be listed.
   if (!profile) {

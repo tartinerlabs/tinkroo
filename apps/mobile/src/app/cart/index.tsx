@@ -51,7 +51,11 @@ export default function CartScreen() {
   const { toast } = useToast();
   // The line whose file is uploading, if any.
   const [uploading, setUploading] = useState<string>();
-  const { profile, isLoaded: isProfileLoaded } = useProfile();
+  const {
+    profile,
+    isLoaded: isProfileLoaded,
+    isError: isProfileError,
+  } = useProfile();
   const { data: session, isPending: isSessionPending } =
     authClient.useSession();
   const loggedIn = !!session?.user;
@@ -68,8 +72,9 @@ export default function CartScreen() {
   const largeButton = Platform.OS === "ios" ? [controlSize("large")] : [];
 
   const chooseMakers = () =>
-    // The first time, ask where they'll collect before listing makers.
-    profile
+    // The first time, ask where they'll collect before listing makers. When
+    // their postal code couldn't load, that screen says so.
+    profile || isProfileError
       ? router.push("/cart/choose-owners")
       : router.push({ pathname: "/postal-code", params: { next: "choose" } });
 
@@ -483,7 +488,9 @@ export default function CartScreen() {
               variant="filled"
               modifiers={largeButton}
               disabled={
-                !isProfileLoaded || isSessionPending || missingFiles > 0
+                (!isProfileLoaded && !isProfileError) ||
+                isSessionPending ||
+                missingFiles > 0
               }
               onPress={onChooseMakers}
             >

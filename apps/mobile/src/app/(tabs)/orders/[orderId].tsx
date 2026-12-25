@@ -589,20 +589,27 @@ export default function OrderDetailScreen() {
                 {ownerFirstName} will be home {order.pickup.window}
               </Typography.Paragraph>
             ) : null}
-            {order.pickup?.collectionCode ? (
+            {order.pickup ? (
               <Card className="mt-2">
                 <Card.Body className="flex-row items-center justify-between gap-2">
                   <Typography type="body-sm" color="muted" className="flex-1">
                     Show this pickup code
                   </Typography>
-                  <Typography
-                    type="h3"
-                    className="font-mono font-normal tracking-widest"
-                    accessibilityLabel={pickupCodeLabel}
-                    selectable
-                  >
-                    {order.pickup.collectionCode}
-                  </Typography>
+                  {order.pickup.collectionCode ? (
+                    <Typography
+                      type="h3"
+                      className="font-mono font-normal tracking-widest"
+                      accessibilityLabel={pickupCodeLabel}
+                      selectable
+                    >
+                      {order.pickup.collectionCode}
+                    </Typography>
+                  ) : (
+                    // Like the postal code, it isn't kept on this phone.
+                    <Typography type="body-sm" color="muted">
+                      {store.error ? "Connect to see it" : "Loading…"}
+                    </Typography>
+                  )}
                 </Card.Body>
               </Card>
             ) : null}

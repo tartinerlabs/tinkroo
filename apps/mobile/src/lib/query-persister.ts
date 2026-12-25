@@ -14,8 +14,8 @@ export const PERSIST_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 /**
  * The queries kept on this phone, so a cold start shows the last data while it
  * refetches. The storage isn't encrypted: only add what may be kept that way,
- * so no chats, cards, Maker setup or customers' details. Orders do include the
- * pickup code and what was paid, which the customer needs at pickup.
+ * so no chats, cards, Maker setup or customers' details. Orders do include what
+ * was paid: without it, a paid order would ask for payment again.
  */
 const PERSISTED = new Set([
   "customer.items",
@@ -23,6 +23,13 @@ const PERSISTED = new Set([
   "notifications.list",
   "maker.counts",
 ]);
+
+/**
+ * Never in the copy: postal codes, the customer's and the Maker's, and the
+ * code that proves whose order it is at pickup. They are missing until the
+ * first refetch, so screens must allow for that.
+ */
+const LEFT_OUT = new Set(["postalCode", "collectionCode"]);
 
 /** A tRPC key starts with the path, e.g. ["orders", "list"]. */
 const isPersisted = ({ queryKey: [path] }: Query) =>
@@ -32,8 +39,6 @@ const persister = createAsyncStoragePersister({
   storage: Storage,
   key: "query-cache",
   // A failed refetch keeps the last data, so it is saved as if it hadn't failed.
-  // Postal codes, the customer's and the Maker's, never go in the copy. They
-  // are missing until the first refetch, so screens must allow for that.
   serialize: (client) =>
     JSON.stringify(
       {
@@ -52,7 +57,7 @@ const persister = createAsyncStoragePersister({
           })),
         },
       },
-      (key, value) => (key === "postalCode" ? undefined : value),
+      (key, value) => (LEFT_OUT.has(key) ? undefined : value),
     ),
 });
 

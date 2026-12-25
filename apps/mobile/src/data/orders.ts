@@ -336,7 +336,7 @@ export function toAppOrder(order: ApiOrder, saved: SavedModel[]): Order | null {
     expiresAt: order.expiresAt && weekdayDayTime(order.expiresAt),
     owner,
     pickup:
-      order.collectionCode || order.pickup?.window
+      order.collectionCode || order.pickup
         ? {
             window: order.pickup?.window,
             collectionCode: order.collectionCode,

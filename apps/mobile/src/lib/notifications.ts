@@ -166,8 +166,10 @@ export function usePushNotifications() {
               mode === "maker" ? "Switched to Maker" : "Switched to shopping",
           });
         }
-        router.push(url as Href, { withAnchor: true });
         clearLastNotificationResponse();
+        // Changing mode and starting the app each open a first tab, which
+        // would replace this screen. Let that happen before opening it.
+        setTimeout(() => router.push(url as Href, { withAnchor: true }));
       }
     };
     // Tapped while the app was closed: it opened the app.

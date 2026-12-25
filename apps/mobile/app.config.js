@@ -41,6 +41,32 @@ const getAppName = () => {
   return brand.name;
 };
 
+// tinkroo.com pages that open in the app, as in +native-intent.ts. Android can't
+// leave out pages under a prefix, so each one ends in "/" and stays narrow.
+// Development builds don't take these links: they use other data.
+const WEB_HOST = "tinkroo.com";
+const WEB_PATHS = ["/dashboard/orders/", "/maker/jobs/", "/maker/requests/"];
+
+// Undefined, not empty: even an empty list needs Apple's permission to sign.
+const getAssociatedDomains = () =>
+  IS_DEV ? undefined : [`applinks:${WEB_HOST}`];
+
+const getIntentFilters = () =>
+  IS_DEV
+    ? []
+    : [
+        {
+          action: "VIEW",
+          autoVerify: true,
+          data: WEB_PATHS.map((pathPrefix) => ({
+            scheme: "https",
+            host: WEB_HOST,
+            pathPrefix,
+          })),
+          category: ["BROWSABLE", "DEFAULT"],
+        },
+      ];
+
 export default ({ config }) => ({
   ...config,
   name: getAppName(),
@@ -48,6 +74,7 @@ export default ({ config }) => ({
   ios: {
     ...config.ios,
     bundleIdentifier: getUniqueIdentifier(),
+    associatedDomains: getAssociatedDomains(),
     infoPlist: {
       ...config.ios?.infoPlist,
       NSLocationWhenInUseUsageDescription: `${brand.name} finds makers near you from your postal code. It doesn't use your location.`,
@@ -56,6 +83,7 @@ export default ({ config }) => ({
   android: {
     ...config.android,
     package: getUniqueIdentifier(),
+    intentFilters: getIntentFilters(),
     // Not in git. EAS provides the file through this variable, and local builds
     // use your own copy.
     googleServicesFile:

@@ -11,7 +11,8 @@
 # 1. Create the app in the final Google Play account, and give its service account key to Expo.
 # 2. In the Android jobs marked TEMPORARY below, change the "preview" profile and branch to
 #    "production", and remove "environment" and "env".
-# 3. Delete the fingerprint_android job, and use the fingerprint job in get_android_build.
+# 3. Delete the fingerprint_android job, use the fingerprint job in get_android_build, and
+#    rename that job from "Fingerprint iOS" to "Fingerprint".
 # 4. In eas.json, remove "distribution" and "autoIncrement" from the preview profile's "android".
 
 name: Deploy to production
@@ -23,7 +24,7 @@ on:
 
 jobs:
   fingerprint:
-    name: Fingerprint
+    name: Fingerprint iOS
     type: fingerprint
   # TEMPORARY: preview app ID, see the TODO at the top.
   fingerprint_android:
@@ -34,7 +35,7 @@ jobs:
       APP_VARIANT: preview
   # TEMPORARY: preview app ID, see the TODO at the top.
   get_android_build:
-    name: Check for existing android build
+    name: Check for existing Android build
     needs:
       - fingerprint_android
     type: get-build
@@ -42,7 +43,7 @@ jobs:
       fingerprint_hash: ${{ needs.fingerprint_android.outputs.android_fingerprint_hash }}
       profile: preview
   get_ios_build:
-    name: Check for existing ios build
+    name: Check for existing iOS build
     needs:
       - fingerprint
     type: get-build
@@ -70,14 +71,14 @@ jobs:
       profile: production
   # Goes to Google Play internal testing, the default track.
   submit_android_build:
-    name: Submit Android Build
+    name: Submit Android build to Google Play
     needs:
       - build_android
     type: submit
     params:
       build_id: ${{ needs.build_android.outputs.build_id }}
   testflight_ios:
-    name: Distribute to TestFlight
+    name: Submit iOS build to TestFlight
     needs:
       - build_ios
     type: testflight

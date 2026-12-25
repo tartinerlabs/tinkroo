@@ -88,11 +88,15 @@ export const persistOptions: PersistQueryClientProviderProps["persistOptions"] =
 
 /**
  * Forgets the persisted queries, in memory and on this phone. The query client
- * alone would only empty the copy a second later.
+ * alone would only empty the copy a second later. Resetting also cancels a
+ * request still running, whose answer would otherwise be saved after a logout.
  */
 export async function removePersistedQueries(queryClient: QueryClient) {
   queryClient.resetQueries({
-    predicate: (query) => isPersisted(query) && query.state.data !== undefined,
+    // One that already failed stays as it is, e.g. asking to log in.
+    predicate: (query) =>
+      isPersisted(query) &&
+      (query.state.data !== undefined || query.state.fetchStatus !== "idle"),
   });
   await persister.removeClient();
 }

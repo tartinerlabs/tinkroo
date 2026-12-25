@@ -12,6 +12,7 @@ import {
 import { authClient } from "@mobile/lib/auth-client";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useOpenReceipt } from "@mobile/lib/use-open-receipt";
+import { usePaymentSheetAppearance } from "@mobile/lib/use-payment-sheet-appearance";
 import { useToast } from "@mobile/lib/use-toast";
 import {
   initPaymentSheet,
@@ -88,6 +89,7 @@ export default function PaymentsSettingsScreen() {
     trpc.settings.payments.removeCard.mutationOptions(),
   );
   const [showAll, setShowAll] = useState(false);
+  const appearance = usePaymentSheetAppearance();
   const [isPending, startTransition] = useTransition();
 
   // Stripe's own sheet takes the card: Tinkroo never sees its number.
@@ -106,6 +108,7 @@ export default function PaymentsSettingsScreen() {
         const init = await initPaymentSheet({
           setupIntentClientSecret: result.data.clientSecret,
           merchantDisplayName: "Tinkroo",
+          appearance,
           link: { display: PaymentSheet.LinkDisplay.NEVER },
           primaryButtonLabel: "Save card",
           returnURL: Linking.createURL("stripe-redirect"),

@@ -2,6 +2,7 @@ import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { Host } from "@mobile/components/host";
 import { useOrders } from "@mobile/data/store";
+import { usePaymentSheetAppearance } from "@mobile/lib/use-payment-sheet-appearance";
 import { useToast } from "@mobile/lib/use-toast";
 import {
   initPaymentSheet,
@@ -73,6 +74,7 @@ export default function PayScreen() {
   const insets = useSafeAreaInsets();
   const { toast } = useToast();
   const [accent, muted] = useThemeColor(["accent", "muted"]);
+  const appearance = usePaymentSheetAppearance();
   const [isPending, startTransition] = useTransition();
   const order = orders.find((o) => o.id === orderId);
 
@@ -164,6 +166,8 @@ export default function PayScreen() {
           paymentIntentClientSecret: clientSecret,
           ...savedCards,
           merchantDisplayName: "Tinkroo",
+          appearance,
+          primaryButtonLabel: `Pay ${order.total}`,
           // applePay: { merchantCountryCode: "SG" },
           googlePay: {
             merchantCountryCode: "SG",

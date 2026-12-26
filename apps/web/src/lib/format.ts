@@ -58,7 +58,8 @@ export function formatMonth(month: string) {
 
 /** "2.4 MB" */
 export function formatBytes(bytes: number) {
-  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  // From here up, whole kilobytes would round to "1000 KB"
+  if (bytes >= 999_500) return `${(bytes / 1_000_000).toFixed(1)} MB`;
   if (bytes >= 1000) return `${Math.round(bytes / 1000)} KB`;
   return `${bytes} B`;
 }

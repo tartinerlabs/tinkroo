@@ -50,6 +50,9 @@ test.each([
   [999, "999 B"],
   [1000, "1 KB"],
   [340_400, "340 KB"],
+  [999_499, "999 KB"],
+  [999_500, "1.0 MB"],
+  [999_999, "1.0 MB"],
   [2_400_000, "2.4 MB"],
 ])("%i bytes is %s", (bytes, text) => {
   expect(formatBytes(bytes)).toBe(text);

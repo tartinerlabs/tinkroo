@@ -2,6 +2,8 @@
  * Domain types shared by every page. When the API lands, these should be
  * replaced by (or checked against) the types inferred from it.
  *
+ * The app bundles this file, so no server imports.
+ *
  * Rules these types encode (decided 10 Dec):
  * - A customer sends a whole cart as ONE request (header + lines) to up to 3
  *   owners (5 in later rounds). The first to accept gets it; the others are cleared.

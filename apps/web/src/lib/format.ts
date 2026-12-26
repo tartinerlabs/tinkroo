@@ -2,9 +2,11 @@ import type {
   Job,
   Order,
   OrderStatus,
+  RatingTag,
   ReleaseCause,
   ReportReason,
 } from "@web/lib/data/types";
+import type { PayoutAccount } from "@web/lib/payouts";
 
 const SG = "Asia/Singapore";
 
@@ -82,12 +84,31 @@ export function formatMinutes(minutes: number) {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
+/** A Maker's balance: when it's paid out, or why it isn't. */
+export function balanceText({ nextPayout, balanceCents }: PayoutAccount) {
+  if (nextPayout)
+    return `Next payout ${formatSgd(nextPayout.cents)} on ${formatDay(nextPayout.arrivesAt)}`;
+  if (balanceCents > 0) return `${formatSgd(balanceCents)} waiting to be paid`;
+  if (balanceCents < 0)
+    return `${formatSgd(-balanceCents)} comes off your next earnings, after a refund`;
+  return "Nothing waiting to be paid";
+}
+
 export const REPORT_LABEL: Record<ReportReason, string> = {
   wrong_print: "Print doesn't match what I ordered",
   broken_or_missing: "Broken or missing pieces",
   no_show: "Maker didn't turn up",
   other: "Something else",
 };
+
+/** Quick tags on the rating form, in order. */
+export const RATING_TAG_LABELS: { id: RatingTag; label: string }[] = [
+  { id: "clean", label: "Clean prints" },
+  { id: "on-time", label: "On time" },
+  { id: "easy-pickup", label: "Easy pickup" },
+  { id: "quick-replies", label: "Quick replies" },
+  { id: "well-packed", label: "Well packed" },
+];
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   requested: "Requested",

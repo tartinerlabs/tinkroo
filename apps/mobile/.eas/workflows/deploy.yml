@@ -28,6 +28,7 @@ on:
       - 'apps/web/src/lib/model-link.ts'
       - 'apps/web/src/lib/data/catalogue.ts'
       - 'apps/web/src/lib/data/pricing.ts'
+      - 'apps/web/src/lib/data/types.ts'
       - 'apps/web/src/lib/data/settings/break-until.ts'
       - 'apps/web/src/lib/data/settings/choices.ts'
       - 'apps/web/src/lib/data/settings/statements.ts'

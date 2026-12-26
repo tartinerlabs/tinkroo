@@ -23,6 +23,11 @@ import {
 } from "@heroui/react";
 import { addPrinterAction, updatePrinterAction } from "@web/lib/actions";
 import {
+  DIMENSIONS,
+  TECHNOLOGY_HINT,
+  TECHNOLOGY_TITLE,
+} from "@web/lib/data/catalogue";
+import {
   COLOUR_SYSTEMS,
   type ColourSystem,
   NOZZLE_SIZES_MM,
@@ -54,23 +59,6 @@ type Props = {
   /** Where to go after saving. */
   next: Route;
   cancelHref: Route;
-};
-
-const DIMENSIONS = ["Width", "Depth", "Height"] as const;
-
-/** Plain words for each way of printing, with the usual name after. */
-const TECHNOLOGY_TITLE: Record<PrinterTechnology, string> = {
-  FDM: "Filament (FDM)",
-  SLA: "Resin, laser (SLA)",
-  MSLA: "Resin, screen (MSLA)",
-  SLS: "Powder (SLS)",
-};
-
-const TECHNOLOGY_HINT: Record<PrinterTechnology, string> = {
-  FDM: "Melts filament from a spool",
-  SLA: "Cures liquid resin with a laser",
-  MSLA: "Cures liquid resin with a screen",
-  SLS: "Fuses powder with a laser",
 };
 
 const LAYER_FORMAT = { minimumFractionDigits: 2, maximumFractionDigits: 2 };

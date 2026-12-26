@@ -9,22 +9,12 @@ import {
 } from "@heroui/react";
 import { isRedirect } from "@web/components/is-redirect";
 import { removePrinterAction } from "@web/lib/actions";
-import type { Printer, PrinterTechnology } from "@web/lib/data/types";
+import { printerName, TECHNOLOGY_LABEL } from "@web/lib/data/catalogue";
+import type { Printer } from "@web/lib/data/types";
 import { Camera, CircleCheck } from "lucide-react";
 import NextLink from "next/link";
 import { useState, useTransition } from "react";
 import { serializeOnboarding } from "../onboarding/search-params";
-
-const TECHNOLOGY_LABEL: Record<PrinterTechnology, string> = {
-  FDM: "Filament",
-  SLA: "Resin",
-  MSLA: "Resin",
-  SLS: "Powder",
-};
-
-/** Printer name as customers see it; "Other" isn't a brand. */
-const printerName = (p: Printer) =>
-  p.brand === "Other" ? p.model : `${p.brand} ${p.model}`;
 
 type Props = {
   printers: Printer[];

@@ -13,6 +13,7 @@ import * as makerSetup from "@web/lib/data/maker/setup";
 import * as modelFiles from "@web/lib/data/model-files";
 import * as chats from "@web/lib/data/orders/chat";
 import * as customerOrders from "@web/lib/data/orders/customer-orders";
+import * as notifications from "@web/lib/data/orders/notifications";
 import * as payment from "@web/lib/data/orders/payment";
 import * as send from "@web/lib/data/orders/send";
 
@@ -225,7 +226,7 @@ export async function markOrderChatReadAction(id: string) {
 }
 
 export async function markNotificationsReadAction() {
-  return done(data.markNotificationsRead());
+  return done(notifications.markNotificationsRead());
 }
 
 export async function confirmCollectedAction(id: string) {

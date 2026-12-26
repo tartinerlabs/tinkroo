@@ -6,7 +6,7 @@ import {
   EmptyStateMedia,
   EmptyStateTitle,
 } from "@heroui-pro/react";
-import { listMyNotifications } from "@web/lib/data";
+import { listMyNotifications } from "@web/lib/data/orders/notifications";
 import { Bell } from "lucide-react";
 import type { Metadata } from "next";
 import { io } from "next/cache";

@@ -1,5 +1,5 @@
 import { Badge, buttonVariants } from "@heroui/react";
-import { listMyNotifications } from "@web/lib/data";
+import { listMyNotifications } from "@web/lib/data/orders/notifications";
 import { Bell } from "lucide-react";
 import Link from "next/link";
 

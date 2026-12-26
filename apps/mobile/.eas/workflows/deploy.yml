@@ -20,7 +20,16 @@ name: Deploy to production
 on:
   push:
     branches: ['main']
-    paths: ['apps/mobile/**', 'packages/brand/**']
+    # The apps/web files are the ones the app bundles; keep them in step with its @web imports.
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'apps/web/src/lib/format.ts'
+      - 'apps/web/src/lib/data/mock-store.ts'
+      - 'apps/web/src/lib/data/settings/break-until.ts'
+      - 'apps/web/src/lib/data/settings/choices.ts'
+      - 'apps/web/src/lib/data/settings/statements.ts'
+      - 'apps/web/src/lib/data/settings/types.ts'
 
 jobs:
   fingerprint:

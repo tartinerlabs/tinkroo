@@ -38,6 +38,8 @@ yarn-error.*
 /apps/mobile/.claude
 /apps/mobile/.vscode
 
-# Web app: keep package.json so pnpm install still resolves the workspace
+# Web app: keep package.json so pnpm install still resolves the workspace, and
+# src because the app bundles shared code from it
 /apps/web/*
 !/apps/web/package.json
+!/apps/web/src

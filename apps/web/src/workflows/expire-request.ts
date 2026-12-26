@@ -4,6 +4,7 @@
  * the same, so a timer that never fires only makes it late.
  */
 
+// biome-ignore lint/suspicious/noImportCycles: on purpose, see rounds.ts
 import { expireRequests } from "@web/lib/data/orders/rounds";
 import { sleep } from "workflow";
 

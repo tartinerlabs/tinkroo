@@ -1,6 +1,3 @@
-// Imports its own timer on purpose: workflows/expire-request.ts calls back into
-// expireRequests, which can start a new round and so a new timer.
-
 import "server-only";
 import { db as postgres } from "@web/db";
 import { customerProfiles } from "@web/db/schema/customers";
@@ -12,6 +9,7 @@ import {
 } from "@web/db/schema/orders";
 import { userSettings } from "@web/db/schema/settings";
 import { notify, type Push } from "@web/lib/push";
+// biome-ignore lint/suspicious/noImportCycles: on purpose, the timer calls expireRequests, which can start a new round and its timer
 import { expireRequest } from "@web/workflows/expire-request";
 import { and, eq, inArray, lte, type SQL, sql } from "drizzle-orm";
 import { after } from "next/server";

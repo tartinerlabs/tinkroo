@@ -22,9 +22,27 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "recommended": true,
+      "suspicious": {
+        "noImportCycles": "error"
+      },
+      "performance": {
+        "noBarrelFile": "error"
+      }
     }
   },
+  "overrides": [
+    {
+      "includes": ["apps/mobile/src/app/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noBarrelFile": "off"
+          }
+        }
+      }
+    }
+  ],
   "javascript": {
     "formatter": {
       "quoteStyle": "double"

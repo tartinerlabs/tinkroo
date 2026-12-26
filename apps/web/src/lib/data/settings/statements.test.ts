@@ -152,3 +152,36 @@ test("a dispute that isn't lost changes nothing", () => {
     totals([{ ...payment, disputedAt: new Date("2026-12-05T04:00:00Z") }]),
   ).toMatchObject([{ month: "2026-11", jobs: 1, earnedCents: 9500 }]);
 });
+
+/** Half refunded, then the bank took the other half for a lost dispute. */
+const refundedAndDisputed: StatementPayment = {
+  ...payment,
+  refundedCents: 5025,
+  refundedAt: new Date("2026-11-12T04:00:00Z"),
+  disputedAt: new Date("2026-11-20T04:00:00Z"),
+  disputeReversedCents: 4750,
+};
+
+test("a part refund and a lost dispute both count", () => {
+  expect(totals([refundedAndDisputed])).toEqual([
+    {
+      month: "2026-11",
+      jobs: 0,
+      priceCents: 10_000,
+      feeCents: 500,
+      returnedCents: 9500,
+      earnedCents: 0,
+    },
+  ]);
+});
+
+test("a part refund and a lost dispute each count in their own month", () => {
+  expect(
+    totals([
+      { ...refundedAndDisputed, disputedAt: new Date("2026-12-05T04:00:00Z") },
+    ]),
+  ).toMatchObject([
+    { month: "2026-12", jobs: 0, returnedCents: 4750, earnedCents: -4750 },
+    { month: "2026-11", jobs: 1, returnedCents: 4750, earnedCents: 4750 },
+  ]);
+});

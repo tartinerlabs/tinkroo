@@ -146,7 +146,7 @@ const toCustomerLine = (line: CartLine) => ({
  * The signed-in account's Saved, cart and postal code, and a way to change the
  * cached copy at once while a save runs. Undefined data when logged out.
  * After the last running save, the account's copy is fetched again, so a
- * failed save is undone. `onFailure` says so in a toast.
+ * failed save is undone. `saveOptions` also says so in a toast.
  */
 function useAccountItems() {
   const trpc = useTRPC();
@@ -165,10 +165,17 @@ function useAccountItems() {
     queryClient.cancelQueries({ queryKey });
     queryClient.setQueryData(queryKey, (items) => items && change(items));
   };
+  // Counts only these saves: a chat message or an upload must not hold it up.
+  const meta = { isAccountSave: true };
   const settle = () => {
-    // This save is still counted while onSettled runs.
-    if (queryClient.isMutating() <= 1)
-      queryClient.invalidateQueries({ queryKey });
+    // Checked once this save is no longer pending. Saves answered in one batch
+    // settle together, and each would still see the others.
+    setTimeout(() => {
+      const saving = queryClient.isMutating({
+        predicate: (mutation) => !!mutation.meta?.isAccountSave,
+      });
+      if (saving === 0) queryClient.invalidateQueries({ queryKey });
+    });
   };
   // One id, so several failed saves show one toast.
   const saveFailed = (label: string) =>
@@ -189,10 +196,12 @@ function useAccountItems() {
       query.refetch();
     },
     update,
-    settle,
-    // Passed to useMutation, not mutate: mutate's callbacks run only for the
-    // latest of several saves.
-    onFailure: {
+    // Both are passed to useMutation, not mutate: mutate's callbacks run only
+    // for the latest of several saves.
+    mergeOptions: { meta, onSettled: settle },
+    saveOptions: {
+      meta,
+      onSettled: settle,
       onSuccess: (result: { ok: true } | { ok: false; error: string }) => {
         if (!result.ok) saveFailed(result.error);
       },
@@ -251,21 +260,21 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     [],
   );
   const save = useMutation(
-    trpc.customer.save.mutationOptions(account.onFailure),
+    trpc.customer.save.mutationOptions(account.saveOptions),
   );
   const unsave = useMutation(
-    trpc.customer.unsave.mutationOptions(account.onFailure),
+    trpc.customer.unsave.mutationOptions(account.saveOptions),
   );
   const rename = useMutation(
-    trpc.customer.rename.mutationOptions(account.onFailure),
+    trpc.customer.rename.mutationOptions(account.saveOptions),
   );
   const setPhoto = useMutation(
-    trpc.customer.setPhoto.mutationOptions(account.onFailure),
+    trpc.customer.setPhoto.mutationOptions(account.saveOptions),
   );
   const { mutateAsync: mergeAsync } = useMutation(
-    trpc.customer.merge.mutationOptions(),
+    trpc.customer.merge.mutationOptions(account.mergeOptions),
   );
-  const { userId, settle } = account;
+  const { userId } = account;
   // Tried once per login, so a failed merge doesn't repeat on every render.
   const mergedFor = useRef<string>(undefined);
 
@@ -285,9 +294,8 @@ export function SavedProvider({ children }: { children: ReactNode }) {
       .then((result) => {
         if (result.ok) setLocal(() => []);
       })
-      .catch(() => {})
-      .finally(settle);
-  }, [userId, isLocalLoaded, local, mergeAsync, setLocal, settle]);
+      .catch(() => {});
+  }, [userId, isLocalLoaded, local, mergeAsync, setLocal]);
 
   const synced = account.items?.saved.map(fromCustomerModel);
   // Until the merge finishes, models saved on this phone still show.
@@ -327,7 +335,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
         return true;
       }
       changeSaved((current) => [toSynced(model), ...current]);
-      save.mutate(toCustomerModel(model), { onSettled: account.settle });
+      save.mutate(toCustomerModel(model));
       return true;
     },
     remove: (modelId) => {
@@ -336,7 +344,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
         return;
       }
       changeSaved((current) => current.filter((m) => m.id !== modelId));
-      unsave.mutate({ modelId }, { onSettled: account.settle });
+      unsave.mutate({ modelId });
     },
     restore: (model, index) => {
       if (!account.loggedIn) {
@@ -356,14 +364,11 @@ export function SavedProvider({ children }: { children: ReactNode }) {
               ...current.slice(index),
             ],
       );
-      save.mutate(
-        {
-          ...toCustomerModel(model),
-          savedAt: model.savedAt,
-          photoKey: model.photoKey,
-        },
-        { onSettled: account.settle },
-      );
+      save.mutate({
+        ...toCustomerModel(model),
+        savedAt: model.savedAt,
+        photoKey: model.photoKey,
+      });
     },
     rename: (modelId, name) => {
       const next = name.trim().slice(0, MAX_NAME).trim();
@@ -377,7 +382,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
       changeSaved((current) =>
         current.map((m) => (m.id === modelId ? { ...m, name: next } : m)),
       );
-      rename.mutate({ modelId, name: next }, { onSettled: account.settle });
+      rename.mutate({ modelId, name: next });
     },
     setImage: (modelId, image) => {
       if (!account.loggedIn) {
@@ -389,13 +394,12 @@ export function SavedProvider({ children }: { children: ReactNode }) {
       changeSaved((current) =>
         current.map((m) => (m.id === modelId ? { ...m, image } : m)),
       );
-      setPhoto.mutate({ modelId, photo: image }, { onSettled: account.settle });
+      setPhoto.mutate({ modelId, photo: image });
     },
     clear: () => {
       setLocal(() => []);
       if (!account.loggedIn) return;
-      for (const m of synced ?? [])
-        unsave.mutate({ modelId: m.id }, { onSettled: account.settle });
+      for (const m of synced ?? []) unsave.mutate({ modelId: m.id });
       changeSaved(() => []);
     },
     has: (modelId) => saved.some((m) => m.id === modelId),
@@ -444,12 +448,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     SecureStore,
   );
   const setPostalCode = useMutation(
-    trpc.customer.setPostalCode.mutationOptions(account.onFailure),
+    trpc.customer.setPostalCode.mutationOptions(account.saveOptions),
   );
   const { mutateAsync: mergeAsync } = useMutation(
-    trpc.customer.merge.mutationOptions(),
+    trpc.customer.merge.mutationOptions(account.mergeOptions),
   );
-  const { userId, settle } = account;
+  const { userId } = account;
   const mergedFor = useRef<string>(undefined);
 
   useEffect(() => {
@@ -459,9 +463,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       .then((result) => {
         if (result.ok) setLocal(() => null);
       })
-      .catch(() => {})
-      .finally(settle);
-  }, [userId, local, mergeAsync, setLocal, settle]);
+      .catch(() => {});
+  }, [userId, local, mergeAsync, setLocal]);
 
   const pickup = account.items?.pickup;
   // The copy of the items kept on this phone leaves the postal code out, so
@@ -482,7 +485,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         return;
       }
       account.update((items) => ({ ...items, pickup: { postalCode, area } }));
-      setPostalCode.mutate({ postalCode }, { onSettled: account.settle });
+      setPostalCode.mutate({ postalCode });
     },
     clear: () => setLocal(() => null),
   };
@@ -520,24 +523,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const trpc = useTRPC();
   const account = useAccountItems();
   const upsertLine = useMutation(
-    trpc.customer.upsertLine.mutationOptions(account.onFailure),
+    trpc.customer.upsertLine.mutationOptions(account.saveOptions),
   );
   const setQuantity = useMutation(
-    trpc.customer.setQuantity.mutationOptions(account.onFailure),
+    trpc.customer.setQuantity.mutationOptions(account.saveOptions),
   );
   const setLineFile = useMutation(
-    trpc.customer.setLineFile.mutationOptions(account.onFailure),
+    trpc.customer.setLineFile.mutationOptions(account.saveOptions),
   );
   const removeLine = useMutation(
-    trpc.customer.removeLine.mutationOptions(account.onFailure),
+    trpc.customer.removeLine.mutationOptions(account.saveOptions),
   );
   const clearCart = useMutation(
-    trpc.customer.clearCart.mutationOptions(account.onFailure),
+    trpc.customer.clearCart.mutationOptions(account.saveOptions),
   );
   const { mutateAsync: mergeAsync } = useMutation(
-    trpc.customer.merge.mutationOptions(),
+    trpc.customer.merge.mutationOptions(account.mergeOptions),
   );
-  const { userId, settle } = account;
+  const { userId } = account;
   // Added while logged out, kept on this phone until login.
   const [local, setLocal, isLocalLoaded] = usePersisted<CartLine[]>(
     "cart-lines-v1",
@@ -558,9 +561,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         if (result.ok)
           setLocal((current) => current.filter((l) => !sent.includes(l)));
       })
-      .catch(() => {})
-      .finally(settle);
-  }, [userId, isLocalLoaded, local, mergeAsync, setLocal, settle]);
+      .catch(() => {});
+  }, [userId, isLocalLoaded, local, mergeAsync, setLocal]);
 
   const synced = account.items?.cart.map(toCartLine) ?? [];
   // Until the merge finishes, lines from this phone still show.
@@ -603,7 +605,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             )
           : [...current, next],
       );
-      upsertLine.mutate(customerLine, { onSettled: account.settle });
+      upsertLine.mutate(customerLine);
     },
     setQty: (modelId, qty) => {
       const quantity = Math.max(1, Math.min(20, qty));
@@ -618,25 +620,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
       changeCart((current) =>
         current.map((l) => (l.model.id === modelId ? { ...l, quantity } : l)),
       );
-      setQuantity.mutate({ modelId, quantity }, { onSettled: account.settle });
+      setQuantity.mutate({ modelId, quantity });
     },
     setFile: (modelId, file) => {
       changeCart((current) =>
         current.map((l) => (l.model.id === modelId ? { ...l, file } : l)),
       );
-      setLineFile.mutate({ modelId, file }, { onSettled: account.settle });
+      setLineFile.mutate({ modelId, file });
     },
     remove: (modelId) => {
       setLocal((current) => current.filter((l) => l.modelId !== modelId));
       if (!account.loggedIn) return;
       changeCart((current) => current.filter((l) => l.model.id !== modelId));
-      removeLine.mutate({ modelId }, { onSettled: account.settle });
+      removeLine.mutate({ modelId });
     },
     clear: () => {
       setLocal(() => []);
       if (!account.loggedIn) return;
       changeCart(() => []);
-      clearCart.mutate(undefined, { onSettled: account.settle });
+      clearCart.mutate();
     },
   };
 

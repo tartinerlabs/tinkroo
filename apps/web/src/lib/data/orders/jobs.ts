@@ -113,7 +113,8 @@ function toJob(s: Snapshot, row: OrderRow): Job {
           : [],
       ),
     ),
-    printedLineIds: [...row.printedLineIds],
+    // A released job doesn't show the next Maker's progress
+    printedLineIds: release ? [] : [...row.printedLineIds],
     customer: {
       id: customer.id,
       name: displayName(customer),
@@ -125,7 +126,7 @@ function toJob(s: Snapshot, row: OrderRow): Job {
     },
     acceptedAt:
       (release ? release.acceptedAt : row.acceptedAt) ?? row.createdAt,
-    readyOn: row.readyOn ?? "",
+    readyOn: (!release && row.readyOn) || "",
     quote: !release && row.quote ? { ...row.quote } : undefined,
     paidAt: release ? undefined : row.payment?.at,
     payBy:
@@ -135,14 +136,14 @@ function toJob(s: Snapshot, row: OrderRow): Job {
     printingAt: release ? release.printingAt : row.printingAt,
     readyAt: release ? undefined : row.readyAt,
     pickupWindow: release ? undefined : row.pickupWindow,
-    handedOverAt: row.handedOverAt,
-    collectedAt: row.collectedAt,
+    handedOverAt: release ? undefined : row.handedOverAt,
+    collectedAt: release ? undefined : row.collectedAt,
     release: release && {
       reason: release.reason,
       at: release.at,
       cause: release.cause,
     },
-    cancelledAt: row.cancelledAt,
+    cancelledAt: release ? undefined : row.cancelledAt,
     steps: jobSteps(s, row, status),
     unread: unreadCount(s, chat),
     chatState: chatState.state,

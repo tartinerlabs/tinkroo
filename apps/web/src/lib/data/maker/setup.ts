@@ -42,7 +42,13 @@ import {
   type PrinterPhotos,
   SAVED_PHOTO,
 } from "../types";
-import { ensureMaker, loadMaker, makerRow, printerColumns } from "./record";
+import {
+  ensureMaker,
+  loadMaker,
+  makerRow,
+  printerColumns,
+  toOwners,
+} from "./record";
 
 /** "Ru Chern C." and "RC" from the account's name. */
 function accountName(name: string) {
@@ -62,7 +68,8 @@ export async function getOwnerProfile(): Promise<OwnerProfile> {
     loadMaker(user.id),
     postgres.query.customerProfiles.findFirst({ where: { userId: user.id } }),
   ]);
-  const o = makerRow(user.id, m);
+  // Counts their collected orders, as customers see them
+  const [o] = m ? await toOwners([m]) : [makerRow(user.id, m)];
   return {
     id: user.id,
     ...accountName(user.name),

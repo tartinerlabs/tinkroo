@@ -61,6 +61,39 @@ test.each([
   expect(estimate?.cents).toBe(quantity * 500 + 200 + (cents ?? 0));
 });
 
+test("long prints on separate lines add up", () => {
+  // 11 h and 12 h at 50c an hour
+  const estimate = pricing.makerEstimate(prices, [
+    { ...line, minutesEach: 660 },
+    { ...line, minutesEach: 720 },
+  ]);
+  expect(estimate?.breakdown.at(-1)).toEqual({
+    label: "Prints over 10 hours",
+    cents: 23 * 50,
+  });
+});
+
+test("fees the Maker set to zero aren't listed", () => {
+  const estimate = pricing.makerEstimate(
+    { ...prices, setupFeeCents: 0, longPrintPerHourCents: 0 },
+    [{ ...line, minutesEach: 720 }],
+  );
+  expect(estimate?.breakdown).toEqual([
+    { label: "PLA, 100 g at S$ 0.05 a gram", cents: 500 },
+  ]);
+});
+
+test("part grams are charged to the nearest cent", () => {
+  // 100.3 g × 5c = 501.5c, and 100.25 g × 5c = 501.25c
+  const breakdown = (gramsEach: number) =>
+    pricing.makerEstimate(prices, [{ ...line, gramsEach }])?.breakdown[0];
+  expect(breakdown(100.3)).toEqual({
+    label: "PLA, 100 g at S$ 0.05 a gram",
+    cents: 502,
+  });
+  expect(breakdown(100.25)?.cents).toBe(501);
+});
+
 test("a small order is topped up to the Maker's minimum", () => {
   // 100 g × 5c + 200c setup = 700c, 300c short
   const estimate = pricing.makerEstimate({ ...prices, minOrderCents: 1000 }, [

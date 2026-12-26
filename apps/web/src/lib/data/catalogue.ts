@@ -83,7 +83,7 @@ export const PRINTER_MODELS: PrinterModel[] = (
 }));
 
 /** Printer name as customers see it; "Other" isn't a brand. */
-export const printerName = (p: Pick<Printer, "brand" | "model">) =>
+export const printerName = (p: Printer) =>
   p.brand === "Other" ? p.model : `${p.brand} ${p.model}`;
 
 /** The sides of a printer's build volume, in the order they're kept. */

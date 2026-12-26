@@ -107,17 +107,19 @@ export function SavedProvider({ children }: { children: ReactNode }) {
       return false;
     }
   };
-  const moveAtLogin = useEffectEvent(() => moveToAccount(local));
+  const moveAtLogin = useEffectEvent(() => {
+    if (local.length > 0) moveToAccount(local);
+  });
 
-  // At login, what was saved on this phone moves into the account.
+  // At login, what was saved on this phone moves into the account. Undo also
+  // keeps a model here while logged in, and sends it itself.
   useEffect(() => {
     // Forgotten at logout, so the next login merges again.
     if (!userId) mergedFor.current = undefined;
-    if (!userId || !isLocalLoaded || local.length === 0) return;
-    if (mergedFor.current === userId) return;
+    if (!userId || !isLocalLoaded || mergedFor.current === userId) return;
     mergedFor.current = userId;
     moveAtLogin();
-  }, [userId, isLocalLoaded, local.length]);
+  }, [userId, isLocalLoaded]);
 
   const synced = account.items?.saved.map(fromCustomerModel);
   // Until the merge finishes, models saved on this phone still show.

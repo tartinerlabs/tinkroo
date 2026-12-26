@@ -30,18 +30,25 @@ import { commissionOn } from "@web/lib/data/pricing";
 import type { PaymentMethod } from "@web/lib/data/types";
 import { notify } from "@web/lib/push";
 import { getStripe } from "@web/lib/stripe";
+// biome-ignore lint/suspicious/noImportCycles: on purpose, the workflow calls issueRefunds
+import { refundOrder } from "@web/workflows/refund-order";
 import {
   and,
   desc,
   eq,
+  gt,
   inArray,
   isNotNull,
   isNull,
+  lt,
   ne,
   or,
   type SQL,
 } from "drizzle-orm";
+import { after } from "next/server";
 import type Stripe from "stripe";
+import { start } from "workflow/api";
+import { HookConflictError } from "workflow/errors";
 
 type PaymentRow = typeof orderPayments.$inferSelect;
 
@@ -412,7 +419,11 @@ export async function syncPayment(paymentIntentId: string) {
         .where(eq(orderPayments.id, row.id));
     return true;
   }
-  if (row.status === "succeeded") return true;
+  if (row.status === "succeeded") {
+    // Whoever saved it as paid may have stopped before the refund
+    if (row.refundStatus === "due") await settleRefunds(row.orderId);
+    return true;
+  }
 
   const charge =
     typeof intent.latest_charge === "object" ? intent.latest_charge : null;
@@ -493,7 +504,7 @@ export async function syncPayment(paymentIntentId: string) {
       });
     return false;
   });
-  if (refund) await issueRefunds(row.orderId);
+  if (refund) await settleRefunds(row.orderId);
   if (paidTitle)
     notify([row.makerUserId], {
       kind: "customerPaid",
@@ -575,6 +586,57 @@ export const refundsDue = (orderId: string) =>
         inArray(orderPayments.refundStatus, ["due", "failed"]),
       ),
     );
+
+/**
+ * Refunds what is due on this order now, with a workflow behind it that tries
+ * again. Call it after each commit that marks a refund as due. Never throws
+ * because of Stripe or the workflow.
+ */
+export async function settleRefunds(orderId: string) {
+  if ((await refundsDue(orderId)).length === 0) return;
+  // Asked for first, but nobody waits for it
+  const started = refundLater(orderId).catch((error) =>
+    console.error("[stripe] couldn't start refunds", { orderId }, error),
+  );
+  after(() => started);
+  await issueRefunds(orderId);
+}
+
+/** Starts the order's refund workflow, unless it is running. */
+export async function refundLater(orderId: string) {
+  try {
+    await start(refundOrder, [orderId], {
+      hook: { token: `refund-order:${orderId}` },
+    });
+  } catch (error) {
+    if (!HookConflictError.is(error)) throw error;
+  }
+}
+
+const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/**
+ * Starts refund workflows for these orders where one is due and none ran.
+ * Not in the first minutes, while it is being made. Not after 25 days: by then
+ * support knows, and emailRefundStuck only remembers that for 30.
+ */
+export async function resumeRefunds(orderIds: string[]) {
+  const now = Date.now();
+  const due = await db
+    .selectDistinct({ orderId: orderPayments.orderId })
+    .from(orderPayments)
+    .where(
+      and(
+        inArray(orderPayments.orderId, orderIds),
+        eq(orderPayments.status, "succeeded"),
+        inArray(orderPayments.refundStatus, ["due", "failed"]),
+        lt(orderPayments.updatedAt, new Date(now - 10 * MINUTE_MS)),
+        gt(orderPayments.updatedAt, new Date(now - 25 * DAY_MS)),
+      ),
+    );
+  await Promise.all(due.map(({ orderId }) => refundLater(orderId)));
+}
 
 /**
  * Refunds every payment of this order marked `due`: all that is left of each,

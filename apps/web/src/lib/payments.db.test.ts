@@ -1,11 +1,24 @@
+import { POST } from "@web/app/api/stripe/webhook/route";
 import { db } from "@web/db";
 import { users } from "@web/db/schema/auth";
 import { makerProfiles } from "@web/db/schema/makers";
-import { orderPayments, orders } from "@web/db/schema/orders";
+import { orderLines, orderPayments, orders } from "@web/db/schema/orders";
+import { stripeEvents } from "@web/db/schema/stripe";
+import { refundOrder } from "@web/workflows/refund-order";
+import { sendEmail } from "@web/workflows/send-email";
 import { asc, eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
-import { issueRefunds, syncPayment, syncRefunds } from "./payments";
+import { start } from "workflow/api";
+import { HookConflictError } from "workflow/errors";
+import { cancelOrder, getMyOrder } from "./data/orders/customer-orders";
+import {
+  issueRefunds,
+  settleRefunds,
+  syncPayment,
+  syncRefunds,
+} from "./payments";
+import { send } from "./resend";
 
 const CUSTOMER = "customer-1";
 const MAKER = "maker-1";
@@ -75,9 +88,50 @@ vi.mock("@web/lib/stripe", () => ({
   getStripe: () => ({
     refunds: { create: stripe.create, list: stripe.list },
     paymentIntents: { retrieve: stripe.retrieveIntent },
+    webhooks: { constructEventAsync: async (body: string) => JSON.parse(body) },
   }),
 }));
 vi.mock("@web/lib/push", () => ({ notify: vi.fn() }));
+vi.mock("@web/lib/data/session", () => ({
+  signedInUser: async () => ({ id: CUSTOMER }),
+}));
+vi.mock("next/cache", () => ({ io: async () => {} }));
+
+/** Work left for after the response, for a test to wait for. */
+const later: Promise<unknown>[] = [];
+vi.mock("next/server", () => ({
+  after: (work: () => Promise<unknown>) => later.push(work()),
+}));
+const afterwards = () => Promise.all(later.splice(0));
+
+// One run per token, like the real one
+const tokens = new Set<string>();
+vi.mock("workflow/api", () => ({
+  start: vi.fn(async (_workflow, _args, options) => {
+    const token = options?.hook?.token;
+    if (tokens.has(token)) throw new HookConflictError(token);
+    tokens.add(token);
+  }),
+}));
+vi.mock("workflow", async (original) => ({
+  ...(await original<typeof import("workflow")>()),
+  sleep: async () => {},
+  getStepMetadata: () => ({ stepId: "step-1", attempt: 1 }),
+}));
+vi.mock("@web/lib/resend", async (original) => ({
+  ...(await original<typeof import("@web/lib/resend")>()),
+  send: vi.fn(async () => null),
+}));
+
+/** Every workflow started, with what it was given. */
+const runs = () =>
+  vi.mocked(start).mock.calls as unknown as [unknown, unknown[]][];
+
+/** The orders whose refund workflow was started. */
+const refundRuns = () =>
+  runs()
+    .filter(([workflow]) => workflow === refundOrder)
+    .map(([, [orderId]]) => orderId);
 
 const payments = () =>
   db.select().from(orderPayments).orderBy(asc(orderPayments.createdAt));
@@ -99,6 +153,7 @@ const pay = (set: Partial<typeof orderPayments.$inferInsert> = {}) =>
   });
 
 const clear = async () => {
+  await db.delete(stripeEvents);
   await db.delete(orders);
   await db.delete(makerProfiles);
   await db.delete(users);
@@ -111,6 +166,9 @@ beforeEach(async () => {
   stripe.refunds.length = 0;
   stripe.answers.clear();
   stripe.create.mockImplementation(stripe.realCreate);
+  tokens.clear();
+  later.length = 0;
+  vi.stubEnv("RESEND_API_KEY", "");
   await clear();
   await db.insert(users).values([
     { id: CUSTOMER, name: "Mei Tan", email: "mei@example.com" },
@@ -123,6 +181,14 @@ beforeEach(async () => {
     title: "Hex wall shelf",
     pickupArea: "Bedok",
     status: "cancelled",
+  });
+  await db.insert(orderLines).values({
+    orderId: ORDER,
+    position: 0,
+    name: "Hex wall shelf",
+    material: "pla",
+    colourId: "black",
+    quantity: 1,
   });
 });
 
@@ -327,4 +393,190 @@ test("paid in two tabs: one payment is kept and one is refunded", async () => {
   const statuses = (await payments()).map((p) => p.refundStatus);
   expect(statuses.sort()).toEqual([null, "succeeded"].sort());
   expect(stripe.refunds).toHaveLength(1);
+});
+
+const acceptedOrder = () =>
+  db
+    .update(orders)
+    .set({
+      status: "accepted",
+      makerUserId: MAKER,
+      acceptedAt: new Date(),
+      quoteTotalCents: 10_000,
+    })
+    .where(eq(orders.id, ORDER));
+
+test("cancelling a paid order refunds at once, with a workflow behind it", async () => {
+  await acceptedOrder();
+  await pay();
+  expect(await cancelOrder(ORDER)).toEqual({ ok: true, data: undefined });
+  expect((await payment()).refundStatus).toBe("succeeded");
+  await afterwards();
+  expect(refundRuns()).toEqual([ORDER]);
+  await refundOrder(ORDER);
+  expect(stripe.refunds).toHaveLength(1);
+});
+
+test("after a part refund, cancelling returns the rest", async () => {
+  await acceptedOrder();
+  await pay();
+  stripe.add(INTENT, 5025);
+  await syncRefunds(INTENT);
+  await cancelOrder(ORDER);
+  expect(stripe.refunds.map((r) => r.amount)).toEqual([5025, 5025]);
+  expect((await payment()).refundStatus).toBe("succeeded");
+});
+
+test("cancelling works when Stripe is down, and the workflow refunds", async () => {
+  await acceptedOrder();
+  await pay();
+  stripe.create.mockRejectedValueOnce(new Error("Stripe is down"));
+  expect((await cancelOrder(ORDER)).ok).toBe(true);
+  expect((await payment()).refundStatus).toBe("due");
+  await afterwards();
+  expect(refundRuns()).toEqual([ORDER]);
+  await refundOrder(ORDER);
+  expect((await payment()).refundStatus).toBe("succeeded");
+  expect(stripe.refunds).toHaveLength(1);
+});
+
+test("cancelling works, and refunds, when the workflow can't start", async () => {
+  await acceptedOrder();
+  await pay();
+  vi.mocked(start).mockRejectedValueOnce(new Error("Workflow is down"));
+  expect((await cancelOrder(ORDER)).ok).toBe(true);
+  await afterwards();
+  expect((await payment()).refundStatus).toBe("succeeded");
+});
+
+test("cancelling doesn't wait for the workflow to start", async () => {
+  await acceptedOrder();
+  await pay();
+  vi.mocked(start).mockReturnValueOnce(new Promise(() => {}));
+  expect((await cancelOrder(ORDER)).ok).toBe(true);
+});
+
+test("cancelling an unpaid order starts no refund", async () => {
+  await acceptedOrder();
+  await cancelOrder(ORDER);
+  await afterwards();
+  expect(refundRuns()).toEqual([]);
+});
+
+test("the workflow, a webhook and a cancel at once make one refund", async () => {
+  await pay({ refundStatus: "due" });
+  await Promise.all([
+    refundOrder(ORDER),
+    settleRefunds(ORDER),
+    settleRefunds(ORDER),
+    syncRefunds(INTENT),
+  ]);
+  await afterwards();
+  expect(stripe.refunds).toHaveLength(1);
+  // The second start was refused, and that is fine
+  expect(tokens.size).toBe(1);
+});
+
+test("opening an order resumes a refund nobody is making", async () => {
+  await pay({ refundStatus: "due", updatedAt: new Date(Date.now() - 3.6e6) });
+  await getMyOrder(ORDER);
+  await afterwards();
+  expect(refundRuns()).toEqual([ORDER]);
+});
+
+test("but not one marked just now, or one support has had for weeks", async () => {
+  const ago = (ms: number) => new Date(Date.now() - ms);
+  await pay({ refundStatus: "due", updatedAt: ago(60_000) });
+  await getMyOrder(ORDER);
+  await db
+    .update(orderPayments)
+    .set({ refundStatus: "due", updatedAt: ago(26 * 24 * 3.6e6) });
+  await getMyOrder(ORDER);
+  await afterwards();
+  expect(refundRuns()).toEqual([]);
+});
+
+test("a late payment left unrefunded is settled by the next report of it", async () => {
+  await pay({ refundStatus: "due" });
+  stripe.retrieveIntent.mockResolvedValue({ id: INTENT, status: "succeeded" });
+  await syncPayment(INTENT);
+  expect((await payment()).refundStatus).toBe("succeeded");
+});
+
+const refundEvent = (type: string) => {
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_test");
+  return POST(
+    new Request("http://localhost/api/stripe/webhook", {
+      method: "POST",
+      headers: { "stripe-signature": "test" },
+      body: JSON.stringify({
+        id: `evt_${type}`,
+        object: "event",
+        type,
+        data: { object: { id: "re_1", payment_intent: INTENT } },
+      }),
+    }),
+  );
+};
+
+test("a refund that fails later is tried again by the workflow", async () => {
+  await pay({ refundStatus: "due" });
+  await issueRefunds(ORDER);
+  expect((await refundEvent("refund.updated")).status).toBe(200);
+  expect(refundRuns()).toEqual([]);
+  stripe.refunds[0].status = "failed";
+  expect((await refundEvent("refund.failed")).status).toBe(200);
+  expect(refundRuns()).toEqual([ORDER]);
+  await refundOrder(ORDER);
+  expect(stripe.refunds.map((r) => r.status)).toEqual(["succeeded", "failed"]);
+  expect((await payment()).refundStatus).toBe("succeeded");
+});
+
+test("Stripe sends refund.failed again when the workflow can't start", async () => {
+  await pay({ refundStatus: "pending", stripeRefundId: "re_1" });
+  stripe.add(INTENT, AMOUNT, "failed");
+  vi.mocked(start).mockRejectedValueOnce(new Error("Workflow is down"));
+  expect((await refundEvent("refund.failed")).status).toBe(500);
+  expect((await refundEvent("refund.failed")).status).toBe(200);
+  expect(refundRuns()).toEqual([ORDER, ORDER]);
+});
+
+test("a failed part refund by hand starts nothing", async () => {
+  await pay();
+  stripe.add(INTENT, 5025, "failed");
+  await refundEvent("refund.failed");
+  expect(refundRuns()).toEqual([]);
+});
+
+test("out of retries, support gets one email about the payment", async () => {
+  vi.stubEnv("RESEND_API_KEY", "re_test_unused");
+  vi.stubEnv("BETTER_AUTH_URL", "https://tinkroo.test");
+  await pay({ refundStatus: "due" });
+  stripe.create.mockRejectedValue(new Error("Stripe is down"));
+  // One try each here: the retries belong to the workflow engine
+  await refundOrder(ORDER);
+  await refundOrder(ORDER);
+  const alert = { type: "refundStuck", orderId: ORDER, paymentId: INTENT };
+  expect(runs().map(([workflow, args]) => [workflow, args])).toEqual([
+    [sendEmail, [alert]],
+    [sendEmail, [alert]],
+  ]);
+  const results = await Promise.allSettled(
+    vi.mocked(start).mock.results.map((r) => r.value),
+  );
+  expect(results.map((r) => r.status)).toEqual(["fulfilled", "rejected"]);
+
+  await sendEmail({ type: "refundStuck", orderId: ORDER, paymentId: INTENT });
+  const [message] = vi.mocked(send).mock.calls[0];
+  expect(message.to).toBe("contact@tinkroo.com");
+  const { heading, lines, preview } = message.content.props as {
+    heading: string;
+    lines: string[];
+    preview: string;
+  };
+  const text = [message.subject, heading, preview, ...lines].join(" ");
+  expect(text).toContain(ORDER);
+  expect(text).toContain(INTENT);
+  for (const personal of ["Mei", "Ravi", "example.com", "Bedok"])
+    expect(text).not.toContain(personal);
 });

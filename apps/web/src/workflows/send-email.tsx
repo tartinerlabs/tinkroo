@@ -1,5 +1,6 @@
 /**
- * Sends one email about an order: an alert, or a problem report. Temporary
+ * Sends one email about an order: an alert, a problem report, or a refund that
+ * needs a person. Temporary
  * failures are retried, and an idempotency key stops a retry from sending it
  * twice. Receipts and refunds aren't here: Stripe emails those.
  */
@@ -36,7 +37,9 @@ type Alert = {
 export type Email =
   | Alert
   /** A problem a customer reported: to us, and to them so they know we have it. */
-  | { type: "report"; to: "support" | "customer"; orderId: string };
+  | { type: "report"; to: "support" | "customer"; orderId: string }
+  /** To us: a refund that a person must make. */
+  | { type: "refundStuck"; orderId: string; paymentId: string };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -65,15 +68,23 @@ export async function sendEmail(email: Email) {
 async function deliver(email: Email) {
   "use step";
   const { stepId, attempt } = getStepMetadata();
-  const message =
-    email.type === "alert"
-      ? await alertMessage(email, stepId)
-      : await reportMessage(email.orderId, email.to, stepId);
+  const message = await messageFor(email, stepId);
   if (!message) return;
   const error = await send(message);
   if (error) throw retryOrGiveUp(error, attempt, message.tag);
 }
 deliver.maxRetries = 5;
+
+async function messageFor(email: Email, stepId: string) {
+  switch (email.type) {
+    case "alert":
+      return alertMessage(email, stepId);
+    case "report":
+      return reportMessage(email.orderId, email.to, stepId);
+    case "refundStuck":
+      return refundStuckMessage(email.orderId, email.paymentId);
+  }
+}
 
 /** Which failures are worth another try: https://resend.com/docs/api-reference/errors */
 function retryOrGiveUp(error: ErrorResponse, attempt: number, tag: string) {
@@ -201,3 +212,24 @@ async function reportMessage(
     idempotencyKey: `report-support/${stepId}`,
   };
 }
+
+/** No names or addresses: the order and the payment are enough to find them. */
+const refundStuckMessage = (orderId: string, paymentId: string): Message => ({
+  to: SUPPORT,
+  subject: `Refund not complete for ${orderId}`,
+  content: (
+    <NoticeEmail
+      site={siteUrl()}
+      preview={`${orderId} · The customer does not have the money.`}
+      heading={`Refund not complete for ${orderId}`}
+      lines={[
+        `Order: ${orderId}`,
+        `Payment: ${paymentId}`,
+        "We tried to refund this payment many times, but Stripe did not complete the refund. The customer does not have the money.",
+        "Find the payment in Stripe. Read the reason, then make the refund there.",
+      ]}
+    />
+  ),
+  tag: "refundStuck",
+  idempotencyKey: `refund-stuck/${paymentId}`,
+});

@@ -10,8 +10,8 @@ import {
 } from "@web/db/schema/orders";
 import {
   cancelOpenPayments,
-  issueRefunds,
   PAID_AND_KEPT,
+  settleRefunds,
 } from "@web/lib/payments";
 import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { dayLabel, timeLabel } from "../time";
@@ -101,10 +101,11 @@ export async function refundDue(tx: Tx, orderId: string) {
 /** After an order leaves "accepted": stop unpaid payments and refund paid ones. */
 export async function settlePayments(id: string, makerUserId?: string) {
   try {
+    // First, so its workflow is started before anything else can fail
+    await settleRefunds(id);
     await cancelOpenPayments(id, makerUserId);
-    await issueRefunds(id);
   } catch (error) {
-    // Refunds left "due" are tried again on the next sync or refund call
+    // Refunds left "due" are found again by resumeRefunds
     console.error("[stripe] couldn't settle payments", { orderId: id }, error);
   }
 }

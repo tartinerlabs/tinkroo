@@ -1,5 +1,5 @@
 import { plural, sgd, weekdayDay, weekdayDayTime } from "@mobile/data/orders";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/catalogue";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
 import type { Job, MaterialId, Request } from "@web/lib/data/types";
 import { jobEnding } from "@web/lib/format";
 

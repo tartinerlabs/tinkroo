@@ -102,10 +102,8 @@ import {
   AREAS,
   COLOURS,
   MATERIALS,
-  makerEstimate,
   POSTAL_SECTOR_AREA,
   PRINTER_MODELS,
-  SERVICE_FEE_CENTS,
 } from "./catalogue";
 import type {
   ChatRow,
@@ -115,6 +113,7 @@ import type {
   PrinterRow,
   UserRow,
 } from "./orders/row-types";
+import { makerEstimate, SERVICE_FEE_CENTS } from "./pricing";
 import { fail, ok } from "./result";
 import { sessionUser, signedInSessionId, signedInUser } from "./session";
 import { hasAskedOthers, matchMaker } from "./settings/matching";

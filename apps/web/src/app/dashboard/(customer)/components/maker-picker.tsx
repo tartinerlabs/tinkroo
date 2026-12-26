@@ -25,7 +25,7 @@ import {
   nearbyMakersAction,
   sendRequestAction,
 } from "@web/lib/actions";
-import { SERVICE_FEE_CENTS } from "@web/lib/data/catalogue";
+import { SERVICE_FEE_CENTS } from "@web/lib/data/pricing";
 import type {
   Maker,
   MaterialId,

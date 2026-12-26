@@ -18,7 +18,7 @@ import { RadioButtonGroup } from "@heroui-pro/react";
 import { serializeOnboarding } from "@web/app/maker/onboarding/search-params";
 import { ModelLink } from "@web/components/model-link";
 import { acceptRequestAction } from "@web/lib/actions";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/catalogue";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
 import type {
   MakerPrices,
   MaterialId,

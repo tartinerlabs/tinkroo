@@ -1,9 +1,13 @@
 /** Stands in for Next.js after() and the Workflow SDK. */
 
+import { HookConflictError } from "workflow/errors";
+
 const ATTEMPTS = 5;
 
-type Work = { run: () => unknown; attempts: number };
+type Work = { run: () => unknown; attempts: number; token?: string };
 let waiting: Work[] = [];
+/** Held until its workflow ends: a second one with it is refused. */
+const tokens = new Set<string>();
 
 export function after(task: (() => unknown) | Promise<unknown>) {
   waiting.push({
@@ -15,8 +19,14 @@ export function after(task: (() => unknown) | Promise<unknown>) {
 export async function start<Args extends unknown[]>(
   workflow: (...args: Args) => Promise<unknown>,
   args: Args,
+  { hook }: { hook?: { token: string } } = {},
 ) {
-  waiting.push({ run: () => workflow(...args), attempts: ATTEMPTS });
+  const token = hook?.token;
+  if (token) {
+    if (tokens.has(token)) throw new HookConflictError(token);
+    tokens.add(token);
+  }
+  waiting.push({ run: () => workflow(...args), attempts: ATTEMPTS, token });
   return { runId: "test" };
 }
 
@@ -34,7 +44,7 @@ export const getStepMetadata = () => ({ stepId: "test", attempt: 1 });
  */
 export async function finishBackgroundWork() {
   while (waiting.length > 0) {
-    const [{ run, attempts }] = waiting.splice(0, 1);
+    const [{ run, attempts, token }] = waiting.splice(0, 1);
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
         await run();
@@ -43,9 +53,11 @@ export async function finishBackgroundWork() {
         if (error instanceof FatalError) break;
       }
     }
+    if (token) tokens.delete(token);
   }
 }
 
 export function forgetBackgroundWork() {
   waiting = [];
+  tokens.clear();
 }

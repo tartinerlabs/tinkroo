@@ -61,7 +61,7 @@ const release = (id: string) => () =>
   as(makerId, () => releaseJob(id, "My printer broke"));
 
 /** What Stripe sends us, as Stripe sends it. */
-const stripeSends = (type: string, objectId: string) =>
+const stripeSends = (type: string, object: { id: string }) =>
   stripeWebhook(
     new Request("https://tinkroo.test/api/stripe/webhook", {
       method: "POST",
@@ -70,7 +70,7 @@ const stripeSends = (type: string, objectId: string) =>
         id: `evt_${crypto.randomUUID()}`,
         object: "event",
         type,
-        data: { object: { id: objectId } },
+        data: { object },
       }),
     }),
   );
@@ -127,9 +127,7 @@ describe("if two payments succeed, one is kept and one is refunded", () => {
     const order = indexes.map((index) => payments[index].intentId);
     const answers = await together(
       { table: "orders", id },
-      order.map(
-        (intentId) => () => stripeSends("payment_intent.succeeded", intentId),
-      ),
+      order.map((id) => () => stripeSends("payment_intent.succeeded", { id })),
     );
     expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
     await expectOneKept(id, order[0]);
@@ -242,7 +240,7 @@ describe("a refund is issued once", () => {
     ["released", release],
   ])("and without anyone asking again, when Stripe was down as the order was %s", async (_, end) => {
     const id = await addOwnOrder("paid");
-    failNext("down", "down");
+    failNext("down");
     expect((await end(id)()).ok).toBe(true);
     await finishBackgroundWork();
     await expectRefundedOnce(id);
@@ -257,7 +255,7 @@ describe("a refund is issued once", () => {
     bankReturnsRefund(returned.id);
     // Stripe reports it twice. The second must not start another refund
     for (const type of ["refund.failed", "refund.updated"]) {
-      const answer = await stripeSends(type, returned.id);
+      const answer = await stripeSends(type, returned);
       expect(answer.status).toBe(200);
       await finishBackgroundWork();
     }

@@ -16,7 +16,6 @@ vi.mock("@vercel/functions", () => ({
 vi.mock("@web/lib/data/session", () => import("./session"));
 vi.mock("@web/lib/stripe", () => import("./stripe"));
 vi.mock("@web/lib/push", () => import("./push"));
-vi.mock("@web/lib/email", () => ({ sendEmails: async () => {} }));
 vi.mock("next/cache", () => ({ io: async () => {} }));
 vi.mock("next/server", async () => ({
   after: (await import("./background")).after,
@@ -25,6 +24,9 @@ vi.mock("workflow/api", async () => ({
   start: (await import("./background")).start,
 }));
 vi.mock("workflow", () => import("./background"));
+
+// Without a key, no email is sent
+vi.stubEnv("RESEND_API_KEY", "");
 
 // Links to files are signed on this machine, without asking the bucket
 vi.stubEnv("AWS_ACCESS_KEY_ID", "test");

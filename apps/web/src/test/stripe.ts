@@ -44,7 +44,9 @@ async function createOnce<T extends { id: string }>(
   const before = made.get(key);
   if (before && before.details !== details)
     throw new Error(`Idempotency key ${key} used again with other details`);
-  const object = (before?.object as T | undefined) ?? make();
+  // The first answer again, even if the object changed since
+  if (before) return { ...(before.object as T) };
+  const object = make();
   made.set(key, { details, object });
   store.set(object.id, object);
   if (failure === "no answer") throw new Error("Stripe's answer was lost");
@@ -107,6 +109,16 @@ const client = {
         status: "succeeded",
       })),
     retrieve: (id: string) => find(refunds, id),
+    /** Newest first, as Stripe lists them. */
+    list: async ({ payment_intent }: Stripe.RefundListParams) => {
+      await travel();
+      return {
+        data: [...refunds.values()]
+          .filter((refund) => refund.payment_intent === payment_intent)
+          .map((refund) => ({ ...refund }))
+          .reverse(),
+      };
+    },
   },
   customers: { create: async () => ({ id: `cus_${++count}` }) },
   customerSessions: { create: async () => ({ client_secret: "cuss_secret" }) },

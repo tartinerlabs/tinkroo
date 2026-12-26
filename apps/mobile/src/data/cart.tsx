@@ -62,9 +62,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     "cart-lines-v1",
     [],
   );
+  // One scope sends the cart's changes one after another. At once, a quantity
+  // could reach the server before the line it changes.
+  const saveOptions = { ...account.saveOptions, scope: { id: "cart" } };
   const upsertLine = useMutation(
     trpc.customer.upsertLine.mutationOptions({
-      ...account.saveOptions,
+      ...saveOptions,
       onSuccess: (result, line) => {
         account.saveOptions.onSuccess(result);
         // The account has the line now, so a copy left on this phone goes.
@@ -76,16 +79,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }),
   );
   const setQuantity = useMutation(
-    trpc.customer.setQuantity.mutationOptions(account.saveOptions),
+    trpc.customer.setQuantity.mutationOptions(saveOptions),
   );
   const setLineFile = useMutation(
-    trpc.customer.setLineFile.mutationOptions(account.saveOptions),
+    trpc.customer.setLineFile.mutationOptions(saveOptions),
   );
   const removeLine = useMutation(
-    trpc.customer.removeLine.mutationOptions(account.saveOptions),
+    trpc.customer.removeLine.mutationOptions(saveOptions),
   );
   const clearCart = useMutation(
-    trpc.customer.clearCart.mutationOptions(account.saveOptions),
+    trpc.customer.clearCart.mutationOptions(saveOptions),
   );
   const { mutateAsync: mergeAsync } = useMutation(
     trpc.customer.merge.mutationOptions(account.mergeOptions),

@@ -60,7 +60,7 @@ export const auth = betterAuth({
           throw new APIError("BAD_REQUEST", {
             code: "UNSETTLED_PAYMENTS",
             message:
-              "You have paid orders that aren't finished yet. Collect or cancel them, then delete your account.",
+              "You have paid orders that aren't finished yet. When they are finished, you can delete your account.",
           });
         // Customers' orders and payment records name the Maker who did them, so
         // the database refuses. Checked before anything is deleted.

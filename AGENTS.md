@@ -14,7 +14,7 @@ Use pnpm for everything. Before finishing, run:
 
 ```bash
 pnpm lint
-pnpm --filter @tinkroo/mobile lint
+pnpm lint:mobile
 pnpm check-types
 ```
 

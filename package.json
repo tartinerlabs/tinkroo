@@ -16,8 +16,7 @@
     "db:push": "turbo run db:push",
     "db:generate": "turbo run db:generate",
     "db:migrate": "turbo run db:migrate",
-    "lint": "biome check",
-    "lint:mobile": "turbo run @tinkroo/mobile#lint",
+    "lint": "biome check && turbo run lint",
     "format": "biome check --write",
     "prepare": "husky"
   },

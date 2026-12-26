@@ -37,5 +37,4 @@ jobs:
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
       - parallel:
           - run: pnpm lint
-          - run: pnpm lint:mobile
           - run: pnpm check-types

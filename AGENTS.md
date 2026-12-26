@@ -14,7 +14,6 @@ Use pnpm for everything. Before finishing, run:
 
 ```bash
 pnpm lint
-pnpm lint:mobile
 pnpm check-types
 ```
 

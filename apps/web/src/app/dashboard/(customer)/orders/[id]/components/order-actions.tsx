@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Alert,
   AlertDialog,
   Button,
   Description,
@@ -42,22 +41,7 @@ import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { useCustomerStore } from "../../../components/customer-store";
-
-/** Shows a failed action's message inside the open dialog. */
-function ErrorAlert({ error }: { error?: string }) {
-  return (
-    <div aria-live="polite" className="empty:hidden">
-      {error ? (
-        <Alert status="danger">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{error}</Alert.Title>
-          </Alert.Content>
-        </Alert>
-      ) : null}
-    </div>
-  );
-}
+import { ErrorAlert } from "../../../components/error-alert";
 
 /**
  * A Stripe error in plain words. Only says "you haven't been charged" where

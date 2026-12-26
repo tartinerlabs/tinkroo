@@ -2505,6 +2505,8 @@ export async function listNearbyMakers(
         )
       : null;
   }
+  // The cart can't hold this many, so no page or screen sends it
+  if (input.lines.length > CART_LINES_MAX) return null;
   const s = await baseSnapshot();
   const measured = await measuredLines(s.me, input.lines.map(toLineRow));
   return nearbyMakers(
@@ -2541,6 +2543,16 @@ export async function sendRequest(input: {
 }): Promise<ActionResult<{ id: string }>> {
   if (input.lines.length === 0)
     return fail("invalid_input", "Your cart is empty.");
+  if (input.lines.length > CART_LINES_MAX)
+    return fail(
+      "invalid_input",
+      `You can request up to ${CART_LINES_MAX} models at a time.`,
+    );
+  if (input.lines.some((l) => l.note && l.note.length > LINE_NOTE_MAX))
+    return fail(
+      "invalid_input",
+      `Keep each note to ${LINE_NOTE_MAX} characters.`,
+    );
   if (input.lines.some((l) => !Object.hasOwn(COLOURS, l.colourId)))
     return fail("invalid_input", "Pick one of the colours on offer.");
   const ownerIds = [...new Set(input.ownerIds)];
@@ -3364,6 +3376,8 @@ const SAVED_PHOTO_BUCKET = "saved-photos";
 /** Longest model name, as in the app and on the web. */
 const MODEL_NAME_MAX = 80;
 const CART_QTY_MAX = 20;
+/** Models in one cart, and so in one request. */
+const CART_LINES_MAX = 100;
 const LINE_NOTE_MAX = 300;
 const MODEL_LINK =
   /^https:\/\/(?:www\.printables\.com|makerworld\.com|www\.thingiverse\.com)\//;
@@ -3655,6 +3669,17 @@ export async function upsertCartLine(
     where: { userId: user.id, modelId: checked.columns.id },
     columns: { fileKey: true, material: true },
   });
+  if (
+    !before &&
+    (await postgres.$count(
+      customerCartLines,
+      eq(customerCartLines.userId, user.id),
+    )) >= CART_LINES_MAX
+  )
+    return fail(
+      "invalid_input",
+      `Your cart is full. It holds up to ${CART_LINES_MAX} models.`,
+    );
   // A line saved without a file keeps the one it has
   const fileKey = file?.key ?? before?.fileKey ?? undefined;
   const remeasure =
@@ -3846,7 +3871,7 @@ export async function mergeCustomerItems(
       };
     }),
   );
-  const cart = items.cart.slice(0, 100).flatMap((line) => {
+  const cart = items.cart.slice(0, CART_LINES_MAX).flatMap((line) => {
     const checked = modelColumns(line.model);
     if ("error" in checked || cartLineError(line)) return [];
     return [
@@ -3867,8 +3892,17 @@ export async function mergeCustomerItems(
         .insert(customerSavedModels)
         .values(savedRows)
         .onConflictDoNothing();
-    if (cart.length > 0)
-      await tx.insert(customerCartLines).values(cart).onConflictDoNothing();
+    if (cart.length > 0) {
+      const kept = await tx
+        .select({ modelId: customerCartLines.modelId })
+        .from(customerCartLines)
+        .where(eq(customerCartLines.userId, user.id));
+      const added = cart
+        .filter((line) => !kept.some((k) => k.modelId === line.modelId))
+        .slice(0, Math.max(0, CART_LINES_MAX - kept.length));
+      if (added.length > 0)
+        await tx.insert(customerCartLines).values(added).onConflictDoNothing();
+    }
     const code = items.postalCode?.trim();
     if (code && areaFor(code))
       await tx

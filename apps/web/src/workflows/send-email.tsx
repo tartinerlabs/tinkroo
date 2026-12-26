@@ -1,8 +1,8 @@
 /**
  * Sends one email about an order: an alert, a problem report, or a refund that
- * needs a person. Temporary
- * failures are retried, and an idempotency key stops a retry from sending it
- * twice. Receipts and refunds aren't here: Stripe emails those.
+ * needs a person. Temporary failures are retried, and an idempotency key stops
+ * a retry from sending it twice. Receipts and refunds aren't here: Stripe
+ * emails those.
  */
 
 import { db } from "@web/db";
@@ -104,9 +104,11 @@ function retryOrGiveUp(error: ErrorResponse, attempt: number, tag: string) {
     error.statusCode === 429 ||
     error.statusCode >= 500 ||
     error.name === "concurrent_idempotent_requests";
-  return isTemporary
-    ? new RetryableError(message, { retryAfter: 2 ** attempt * 1000 })
-    : new FatalError(message);
+  if (!isTemporary) return new FatalError(message);
+  return new RetryableError(message, {
+    // Nothing else tells us about this refund, so wait for a long outage to end
+    retryAfter: tag === "refundStuck" ? "1h" : 2 ** attempt * 1000,
+  });
 }
 
 async function alertMessage(

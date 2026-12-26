@@ -9,6 +9,7 @@ import { sendEmail } from "@web/workflows/send-email";
 import { asc, eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
+import { RetryableError } from "workflow";
 import { start } from "workflow/api";
 import { HookConflictError } from "workflow/errors";
 import { cancelOrder, getMyOrder } from "./data/orders/customer-orders";
@@ -586,4 +587,20 @@ test("out of retries, support gets one email about the payment", async () => {
   expect(text).toContain(INTENT);
   for (const personal of ["Mei", "Ravi", "example.com", "Bedok"])
     expect(text).not.toContain(personal);
+});
+
+test("the email about a stuck refund outlasts an hour without email", async () => {
+  vi.stubEnv("BETTER_AUTH_URL", "https://tinkroo.test");
+  vi.mocked(send).mockResolvedValueOnce({
+    name: "internal_server_error",
+    statusCode: 500,
+    message: "Resend is down",
+  });
+  const error: unknown = await sendEmail({
+    type: "refundStuck",
+    orderId: ORDER,
+    paymentId: INTENT,
+  }).catch((e) => e);
+  if (!RetryableError.is(error)) throw error;
+  expect(error.retryAfter.getTime()).toBeGreaterThan(Date.now() + 59 * 60_000);
 });

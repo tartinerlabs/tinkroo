@@ -148,6 +148,15 @@ export async function getMyOrder(id: string): Promise<Order | null> {
   return row ? toOrder(s, row) : null;
 }
 
+const cantCancel = (status: OrderStatus) =>
+  fail(
+    "invalid_state",
+    status === "printing"
+      ? "The Maker started to print this order, so you can't cancel it now."
+      : "This order can't be cancelled now.",
+  );
+
+/** Cancels an order that isn't being printed yet, with a full refund if it's paid. */
 export async function cancelOrder(id: string): Promise<ActionResult> {
   const s = await loadSnapshot(id);
   const row = myOrderRow(s, id);
@@ -157,17 +166,16 @@ export async function cancelOrder(id: string): Promise<ActionResult> {
     "expired",
     "released",
     "accepted",
-    "printing",
   ];
-  if (!cancellable.includes(row.status))
-    return fail("invalid_state", "This order can't be cancelled now.");
+  if (!cancellable.includes(row.status)) return cantCancel(row.status);
   const at = new Date();
-  const cancelled = await postgres.transaction(async (tx) => {
+  const result = await postgres.transaction(async (tx) => {
     const current = await lockOrder(tx, id);
     const moved = await setStatus(tx, id, cancellable, "cancelled", at, {
       cancelledAt: at,
     });
-    if (!moved) return false;
+    // The Maker may have started to print meanwhile
+    if (!moved) return cantCancel(current.status);
     await tx
       .update(orderCandidates)
       .set({ state: "cleared" })
@@ -190,14 +198,13 @@ export async function cancelOrder(id: string): Promise<ActionResult> {
         at,
       );
     }
-    return true;
+    return ok;
   });
-  if (!cancelled)
-    return fail("invalid_state", "This order can't be cancelled now.");
+  if (!result.ok) return result;
   notify([row.ownerId], {
     kind: "customerCancelled",
     title: `${userRow(s, row.customerId).firstName} cancelled the order · ${row.title}`,
-    body: "If you started the print, you can stop it.",
+    body: "Do not start the print.",
     url: `/jobs/${id}`,
   });
   await settlePayments(id);

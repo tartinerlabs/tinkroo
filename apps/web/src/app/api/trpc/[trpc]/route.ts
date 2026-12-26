@@ -26,7 +26,8 @@ const handler = (req: Request) =>
           { path, query: cause.query },
           cause.cause?.stack,
         );
-      else console.error("[trpc] a call failed", { path }, cause);
+      // The stack alone here too: Stripe's errors carry the payment.
+      else console.error("[trpc] a call failed", { path }, cause.stack);
     },
   });
 

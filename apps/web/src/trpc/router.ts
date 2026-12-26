@@ -19,9 +19,8 @@ import { protectedProcedure, publicProcedure, router } from "./init";
 import { settingsRouter } from "./settings/router";
 
 /*
- * Customer procedures for the Expo app. They call the same data layer as the
- * web's server actions. That layer is still the in-memory mock and always acts
- * as the mock customer, not the signed-in user.
+ * Procedures for the Expo app. They call the same data layer as the web's
+ * server actions, which reads the signed-in account from the request.
  */
 
 const material = z.enum(MATERIAL_IDS);
@@ -40,7 +39,7 @@ const uploadedFile = z.object({
 
 const requestLine = z
   .object({
-    name: z.string().trim().min(1),
+    name: z.string().trim().min(1).max(200),
     material,
     colourId: z.string().min(1),
     quantity: z.number().int().positive().max(20),
@@ -62,11 +61,13 @@ const requestLine = z
           /^(?:www\.printables\.com|makerworld\.com|www\.thingiverse\.com)$/,
       })
       .optional(),
-    note: z.string().optional(),
+    note: z.string().max(1000).optional(),
   })
   .refine((l) => l.sizeMm !== undefined || l.sourceUrl !== undefined, {
     message: "Send the size or the model link.",
   }) satisfies z.ZodType<NewRequestLine>;
+
+const requestLines = z.array(requestLine).min(1).max(100);
 
 const ownerIds = z.array(z.string().min(1)).min(1);
 
@@ -254,7 +255,7 @@ export const appRouter = router({
       .input(
         z.union([
           z.object({ orderId: z.string().min(1), postalCode }),
-          z.object({ lines: z.array(requestLine).min(1), postalCode }),
+          z.object({ lines: requestLines, postalCode }),
         ]),
       )
       .query(({ input }) => data.listNearbyMakers(input)),
@@ -545,9 +546,7 @@ export const appRouter = router({
 
     /** Sends the cart as one request to the chosen owners. */
     send: protectedProcedure
-      .input(
-        z.object({ lines: z.array(requestLine).min(1), ownerIds, postalCode }),
-      )
+      .input(z.object({ lines: requestLines, ownerIds, postalCode }))
       .mutation(({ input }) => data.sendRequest(input)),
 
     /** Sends an expired or released order to new owners. */

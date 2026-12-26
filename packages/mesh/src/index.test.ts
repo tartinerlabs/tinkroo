@@ -131,6 +131,19 @@ test("a text STL cut off inside a triangle keeps the whole ones", () => {
   expect(check.ok && check.mesh.triangles).toHaveLength(3);
 });
 
+test("a large text STL is read", () => {
+  // Just over 40,000 triangles: a row of separate cubes
+  const triangles = Array.from({ length: 3334 }, (_, i) =>
+    box([10, 10, 10], i * 20),
+  ).flat();
+  const check = checkModel("large.stl", textStl(triangles));
+  if (!check.ok) throw new Error(check.reason);
+  expect(check.mesh.triangles.length).toBe(triangles.length * 3);
+  expect(check.sizeMm).toEqual([10, 10, 10]);
+  expect(check.parts).toBe(3334);
+  expect(check.issues).toEqual([]);
+});
+
 test("a single triangle is one part", () => {
   const triangle: Triangle = [
     [0, 0, 0],

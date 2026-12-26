@@ -534,8 +534,8 @@ test("an old report of a failed try doesn't undo a payment made since", async ()
     late = syncPayment(INTENT);
     // It has read the unpaid row once it waits for this one
     await vi.waitFor(async () => {
-      const { rows } = await tx.execute(
-        sql`select 1 from pg_locks where not granted`,
+      const { rows } = await tx.execute<{ n: number }>(
+        sql`select 1 as n from pg_locks where not granted`,
       );
       expect(rows).toHaveLength(1);
     });

@@ -10,23 +10,11 @@ import {
   STEP_HREF,
   useMakerSetup,
 } from "@mobile/components/maker-setup";
+import { printerName, TECHNOLOGY_LABEL } from "@web/lib/data/catalogue";
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useThemeColor } from "heroui-native";
 import { Platform, View } from "react-native";
-
-type Printer = MakerSetup["profile"]["printers"][number];
-
-const TECHNOLOGY_LABEL: Record<Printer["technology"], string> = {
-  FDM: "Filament",
-  SLA: "Resin",
-  MSLA: "Resin",
-  SLS: "Powder",
-};
-
-/** Printer name as customers see it; "Other" isn't a brand. */
-const printerName = (p: Printer) =>
-  p.brand === "Other" ? p.model : `${p.brand} ${p.model}`;
 
 export default function PrintersStepScreen() {
   const setup = useMakerSetup();

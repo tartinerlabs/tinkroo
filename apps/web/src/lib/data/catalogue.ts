@@ -1,6 +1,12 @@
-// Materials, colours, printer models and areas. The app bundles this file, so no server imports.
+// Materials, colours, printers and areas. The app bundles this file, so no server imports.
 
-import type { Colour, Material, PrinterModel } from "./types";
+import type {
+  Colour,
+  Material,
+  Printer,
+  PrinterModel,
+  PrinterTechnology,
+} from "./types";
 
 export const MATERIALS: Material[] = [
   {
@@ -75,6 +81,36 @@ export const PRINTER_MODELS: PrinterModel[] = (
   model,
   buildVolumeMm: [w, d, h],
 }));
+
+/** Printer name as customers see it; "Other" isn't a brand. */
+export const printerName = (p: Pick<Printer, "brand" | "model">) =>
+  p.brand === "Other" ? p.model : `${p.brand} ${p.model}`;
+
+/** The sides of a printer's build volume, in the order they're kept. */
+export const DIMENSIONS = ["Width", "Depth", "Height"] as const;
+
+/** Plain words for each way of printing, with the usual name after. */
+export const TECHNOLOGY_TITLE: Record<PrinterTechnology, string> = {
+  FDM: "Filament (FDM)",
+  SLA: "Resin, laser (SLA)",
+  MSLA: "Resin, screen (MSLA)",
+  SLS: "Powder (SLS)",
+};
+
+export const TECHNOLOGY_HINT: Record<PrinterTechnology, string> = {
+  FDM: "Melts filament from a spool",
+  SLA: "Cures liquid resin with a laser",
+  MSLA: "Cures liquid resin with a screen",
+  SLS: "Fuses powder with a laser",
+};
+
+/** A shorter name, for lists of printers. */
+export const TECHNOLOGY_LABEL: Record<PrinterTechnology, string> = {
+  FDM: "Filament",
+  SLA: "Resin",
+  MSLA: "Resin",
+  SLS: "Powder",
+};
 
 export const AREAS = [
   "Raffles Place",

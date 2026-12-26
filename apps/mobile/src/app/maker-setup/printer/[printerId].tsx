@@ -22,11 +22,20 @@ import {
 import { pickPhoto } from "@mobile/lib/photo";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type {
-  ColourSystem,
-  PrinterBrand,
-  PrinterPhotos,
-  PrinterTechnology,
+import {
+  DIMENSIONS,
+  TECHNOLOGY_HINT,
+  TECHNOLOGY_TITLE,
+} from "@web/lib/data/catalogue";
+import {
+  COLOUR_SYSTEMS,
+  type ColourSystem,
+  NOZZLE_SIZES_MM,
+  PRINTER_BRANDS,
+  PRINTER_TECHNOLOGIES,
+  type PrinterBrand,
+  type PrinterPhotos,
+  type PrinterTechnology,
 } from "@web/lib/data/types";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -34,47 +43,6 @@ import { SymbolView } from "expo-symbols";
 import { Typography, useThemeColor } from "heroui-native";
 import { useState, useTransition } from "react";
 import { ActivityIndicator, Alert, Platform, View } from "react-native";
-
-// The same lists as the web form (apps/web/src/lib/data/types.ts).
-const PRINTER_BRANDS = [
-  "Prusa",
-  "Bambu Lab",
-  "Creality",
-  "Elegoo",
-  "Anycubic",
-  "Other",
-] as const satisfies readonly PrinterBrand[];
-const PRINTER_TECHNOLOGIES = [
-  "FDM",
-  "SLA",
-  "MSLA",
-  "SLS",
-] as const satisfies readonly PrinterTechnology[];
-const NOZZLE_SIZES_MM = [0.2, 0.4, 0.6, 0.8] as const;
-const COLOUR_SYSTEMS = [
-  "AMS",
-  "MMU",
-  "INDX",
-  "Toolchanger",
-  "Other",
-] as const satisfies readonly ColourSystem[];
-
-/** Plain words for each way of printing, with the usual name after. */
-const TECHNOLOGY_TITLE: Record<PrinterTechnology, string> = {
-  FDM: "Filament (FDM)",
-  SLA: "Resin, laser (SLA)",
-  MSLA: "Resin, screen (MSLA)",
-  SLS: "Powder (SLS)",
-};
-
-const TECHNOLOGY_HINT: Record<PrinterTechnology, string> = {
-  FDM: "Melts filament from a spool",
-  SLA: "Cures liquid resin with a laser",
-  MSLA: "Cures liquid resin with a screen",
-  SLS: "Fuses powder with a laser",
-};
-
-const DIMENSIONS = ["Width", "Depth", "Height"] as const;
 
 /**
  * Stands in for a saved photo, as the server's SAVED_PHOTO does

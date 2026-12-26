@@ -1,5 +1,4 @@
 import type { MaterialId, Request } from "@web/lib/data/types";
-import { formatDimensions } from "@web/lib/format";
 
 export const MATERIAL_NAME: Record<MaterialId, string> = {
   pla: "PLA",
@@ -26,20 +25,6 @@ export function requestSpec(r: Pick<Request, "lines" | "models" | "pieces">) {
       ? `${materials.slice(0, -1).join(", ")} and ${materials.at(-1)}`
       : materials[0];
   return `${plural(r.models, "model")} · ${plural(r.pieces, "piece")} · ${list}`;
-}
-
-/**
- * The one model's size, or the largest side across several. Models sent as a
- * link have no size: the maker checks it on the link.
- */
-export function requestSize(
-  r: Pick<Request, "lines" | "models" | "largestMm">,
-) {
-  const linked = r.lines.filter((l) => !l.sizeMm).length;
-  if (linked > 0) return linked === 1 ? "Check the link" : "Check the links";
-  return r.models === 1 && r.lines[0].sizeMm
-    ? formatDimensions(r.lines[0].sizeMm)
-    : `Largest ${r.largestMm} mm`;
 }
 
 /** "Sent to you and 2 others" */

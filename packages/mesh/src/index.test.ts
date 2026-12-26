@@ -103,6 +103,34 @@ test("a missing triangle is a gap", () => {
   ).toMatchObject({ ok: true, sizeMm: [20, 20, 20], issues: ["gaps"] });
 });
 
+test("two closed boxes that meet along an edge have no gap", () => {
+  const cube = box([10, 10, 10]);
+  const diagonal = cube.map(
+    (triangle) => triangle.map(([x, y, z]) => [x + 10, y + 10, z]) as Triangle,
+  );
+  expect(
+    checkModel("two.stl", binaryStl([...cube, ...diagonal])),
+  ).toMatchObject({ ok: true, sizeMm: [20, 20, 10], issues: [] });
+});
+
+test("a thin wall keeps its thickness", () => {
+  expect(checkModel("wall.stl", binaryStl(box([20, 20, 0.25])))).toMatchObject({
+    ok: true,
+    sizeMm: [20, 20, 0.25],
+    parts: 1,
+    issues: [],
+  });
+});
+
+test("a text STL cut off inside a triangle keeps the whole ones", () => {
+  const cut = strToU8(
+    "vertex 0 0 0\nvertex 40 0 0\nvertex 0 30 0\nvertex 9 9 9",
+  );
+  const check = checkModel("cut.stl", cut);
+  expect(check).toMatchObject({ ok: true, sizeMm: [40, 30, 0], parts: 1 });
+  expect(check.ok && check.mesh.triangles).toHaveLength(3);
+});
+
 test("a single triangle is one part", () => {
   const triangle: Triangle = [
     [0, 0, 0],
@@ -214,6 +242,19 @@ test("a 3MF project with its objects in separate files is put together", () => {
       }),
     ),
   ).toMatchObject({ ok: true, sizeMm: [30, 10, 10], parts: 1, issues: [] });
+});
+
+test("moves in a 3MF file are in its own unit too", () => {
+  // The part moves 20 cm in its object, and the object 5 cm on the plate
+  const file = model(
+    `${CUBE_OBJECT}<object id="5"><components><component objectid="1" transform="1 0 0 0 1 0 0 0 1 20 0 0"/></components></object>`,
+    '<item objectid="5" transform="1 0 0 0 1 0 0 0 1 5 0 0"/>',
+    "centimeter",
+  );
+  const check = checkModel("moved.3mf", zipSync({ "3D/3dmodel.model": file }));
+  if (!check.ok) throw new Error(check.reason);
+  const xs = check.mesh.positions.filter((_, i) => i % 3 === 0);
+  expect([Math.min(...xs), Math.max(...xs)]).toEqual([250, 350]);
 });
 
 test.each([

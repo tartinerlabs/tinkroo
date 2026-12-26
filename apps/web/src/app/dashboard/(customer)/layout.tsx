@@ -1,11 +1,8 @@
 import { AppShell } from "@web/components/app-shell";
 import { DeviceTheme } from "@web/components/device-theme";
 import { NotificationsBell } from "@web/components/notifications-bell";
-import {
-  getCustomerItems,
-  getOnboarding,
-  getOwnerNavCounts,
-} from "@web/lib/data";
+import { getOnboarding, getOwnerNavCounts } from "@web/lib/data";
+import { getCustomerItems } from "@web/lib/data/customer/items";
 import { getCurrentUser } from "@web/lib/data/session";
 import { getOrderingSettings } from "@web/lib/data/settings/ordering";
 import { Suspense } from "react";

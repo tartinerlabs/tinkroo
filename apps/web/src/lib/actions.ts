@@ -8,6 +8,7 @@
 
 import { serializeOrder } from "@web/app/dashboard/(customer)/orders/[id]/search-params";
 import * as data from "@web/lib/data";
+import * as customerItems from "@web/lib/data/customer/items";
 
 import * as modelFiles from "@web/lib/data/model-files";
 
@@ -67,21 +68,21 @@ function sitePath(path: string, fallback: Route): Route {
 export async function saveModelAction(
   model: CustomerModel & { savedAt?: string; photoKey?: string },
 ) {
-  return done(data.saveModel(model));
+  return done(customerItems.saveModel(model));
 }
 
 export async function unsaveModelAction(modelId: string) {
-  return done(data.unsaveModel(modelId));
+  return done(customerItems.unsaveModel(modelId));
 }
 
 export async function renameSavedModelAction(modelId: string, name: string) {
-  return done(data.renameSavedModel(modelId, name));
+  return done(customerItems.renameSavedModel(modelId, name));
 }
 
 export async function upsertCartLineAction(
   line: Omit<CustomerCartLine, "model"> & { model: CustomerModel },
 ) {
-  return done(data.upsertCartLine(line));
+  return done(customerItems.upsertCartLine(line));
 }
 
 /** A short-lived link to upload a model file straight to storage. */
@@ -109,7 +110,7 @@ export async function setCartLineFileAction(
   modelId: string,
   file: UploadedFile,
 ) {
-  return done(data.setCartLineFile(modelId, file));
+  return done(customerItems.setCartLineFile(modelId, file));
 }
 
 /** A short-lived link to download one of the job's model files. */
@@ -118,15 +119,15 @@ export async function jobFileLinkAction(id: string, fileId: string) {
 }
 
 export async function setCartQuantityAction(modelId: string, quantity: number) {
-  return done(data.setCartQuantity(modelId, quantity));
+  return done(customerItems.setCartQuantity(modelId, quantity));
 }
 
 export async function removeCartLineAction(modelId: string) {
-  return done(data.removeCartLine(modelId));
+  return done(customerItems.removeCartLine(modelId));
 }
 
 export async function clearCartAction() {
-  return done(data.clearCart());
+  return done(customerItems.clearCart());
 }
 
 export async function setPickupPostalCodeAction(postalCode: string) {
@@ -135,7 +136,7 @@ export async function setPickupPostalCodeAction(postalCode: string) {
 
 /** What this browser kept before Saved and the cart moved to the account. */
 export async function mergeCustomerItemsAction(items: LocalCustomerItems) {
-  return done(data.mergeCustomerItems(items));
+  return done(customerItems.mergeCustomerItems(items));
 }
 
 /** Pickup area for a postal code, or null if it isn't one we cover. Read only. */

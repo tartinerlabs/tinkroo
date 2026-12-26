@@ -1,4 +1,5 @@
 import * as data from "@web/lib/data";
+import * as customerItems from "@web/lib/data/customer/items";
 
 import * as modelFiles from "@web/lib/data/model-files";
 import * as orderOptions from "@web/lib/data/order-options";
@@ -168,7 +169,7 @@ export const appRouter = router({
    * and the web show the same. Reads and writes only the signed-in account's.
    */
   customer: router({
-    items: protectedProcedure.query(() => data.getCustomerItems()),
+    items: protectedProcedure.query(() => customerItems.getCustomerItems()),
 
     /** Undo passes back savedAt and photoKey, so the model returns as it was. */
     save: protectedProcedure
@@ -178,27 +179,27 @@ export const appRouter = router({
           photoKey: z.string().max(500).optional(),
         }),
       )
-      .mutation(({ input }) => data.saveModel(input)),
+      .mutation(({ input }) => customerItems.saveModel(input)),
 
     unsave: protectedProcedure
       .input(modelId)
-      .mutation(({ input }) => data.unsaveModel(input.modelId)),
+      .mutation(({ input }) => customerItems.unsaveModel(input.modelId)),
 
     rename: protectedProcedure
       .input(modelId.extend({ name: z.string().max(200) }))
       .mutation(({ input }) =>
-        data.renameSavedModel(input.modelId, input.name),
+        customerItems.renameSavedModel(input.modelId, input.name),
       ),
 
     setPhoto: protectedProcedure
       .input(modelId.extend({ photo: modelPhoto }))
       .mutation(({ input }) =>
-        data.setSavedModelPhoto(input.modelId, input.photo),
+        customerItems.setSavedModelPhoto(input.modelId, input.photo),
       ),
 
     upsertLine: protectedProcedure
       .input(cartLine)
-      .mutation(({ input }) => data.upsertCartLine(input)),
+      .mutation(({ input }) => customerItems.upsertCartLine(input)),
 
     /** A short-lived link to upload a model file straight to storage. */
     prepareUpload: protectedProcedure
@@ -219,19 +220,21 @@ export const appRouter = router({
     /** Adds an uploaded model file to a cart line. */
     setLineFile: protectedProcedure
       .input(modelId.extend({ file: uploadedFile }))
-      .mutation(({ input }) => data.setCartLineFile(input.modelId, input.file)),
+      .mutation(({ input }) =>
+        customerItems.setCartLineFile(input.modelId, input.file),
+      ),
 
     setQuantity: protectedProcedure
       .input(modelId.extend({ quantity: z.number().int() }))
       .mutation(({ input }) =>
-        data.setCartQuantity(input.modelId, input.quantity),
+        customerItems.setCartQuantity(input.modelId, input.quantity),
       ),
 
     removeLine: protectedProcedure
       .input(modelId)
-      .mutation(({ input }) => data.removeCartLine(input.modelId)),
+      .mutation(({ input }) => customerItems.removeCartLine(input.modelId)),
 
-    clearCart: protectedProcedure.mutation(() => data.clearCart()),
+    clearCart: protectedProcedure.mutation(() => customerItems.clearCart()),
 
     setPostalCode: protectedProcedure
       .input(z.object({ postalCode }))
@@ -253,7 +256,7 @@ export const appRouter = router({
           postalCode: z.string().optional(),
         }),
       )
-      .mutation(({ input }) => data.mergeCustomerItems(input)),
+      .mutation(({ input }) => customerItems.mergeCustomerItems(input)),
   }),
 
   makers: router({

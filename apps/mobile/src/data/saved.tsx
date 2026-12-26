@@ -9,7 +9,7 @@ import { photoFromFile } from "@mobile/lib/photo";
 import { useTRPC, useTRPCClient } from "@mobile/lib/trpc";
 import { usePersisted } from "@mobile/lib/use-persisted";
 import {
-  type MutationState,
+  type Mutation,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -51,7 +51,10 @@ const SavedContext = createContext<SavedStore | null>(null);
 
 const MOVE_KEY = ["saved", "move"];
 type SaveResult = { ok: true } | { ok: false; error: string };
-type MoveState = MutationState<SaveResult, unknown, SavedModel[]>;
+type Move = Mutation<SaveResult, unknown, SavedModel[]>;
+
+const isFailed = (move?: Move) =>
+  move?.state.status === "error" || move?.state.data?.ok === false;
 
 /** Longest model name, as when pasting a link. */
 const MAX_NAME = 80;
@@ -86,21 +89,21 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     queryClient
       .getMutationCache()
       .findAll({ mutationKey: MOVE_KEY })
-      .map(({ state }) => state as MoveState)
-      .findLast(({ variables }) => variables?.some((m) => m.id === modelId));
-  // A model that couldn't move is still on this phone, with its changes, so
-  // the account not having it is no news.
-  const isMoveFailed = (modelId: string) => {
-    const move = lastMove(modelId);
-    return move?.status === "error" || move?.data?.ok === false;
-  };
+      .map((mutation) => mutation as Move)
+      .findLast(({ state }) => state.variables?.some((m) => m.id === modelId));
+  const isMoving = (modelId: string) =>
+    lastMove(modelId)?.state.status === "pending";
+  // A change made during a move waits for it. If the model couldn't move, it
+  // is still on this phone with the change, so that one's failure is no news.
   const changeOptions = {
     ...saveOptions,
-    onSuccess: (result: SaveResult, { modelId }: { modelId: string }) => {
-      if (!isMoveFailed(modelId)) saveOptions.onSuccess(result);
+    onMutate: ({ modelId }: { modelId: string }) =>
+      isMoving(modelId) ? lastMove(modelId) : undefined,
+    onSuccess: (result: SaveResult, _change: unknown, move?: Move) => {
+      if (!isFailed(move)) saveOptions.onSuccess(result);
     },
-    onError: (_error: unknown, { modelId }: { modelId: string }) => {
-      if (!isMoveFailed(modelId)) saveOptions.onError();
+    onError: (_error: unknown, _change: unknown, move?: Move) => {
+      if (!isFailed(move)) saveOptions.onError();
     },
   };
   const rename = useMutation(
@@ -133,7 +136,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
       // Removed and put back meanwhile: a later move still needs that copy
       const done = moved.filter(({ id }) => {
         const last = lastMove(id);
-        return !last || last.variables === moved;
+        return !last || last.state.variables === moved;
       });
       setLocal((current) =>
         current.filter((m) => !done.some((d) => d.id === m.id)),
@@ -187,7 +190,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     // Left on this phone by a failed merge: the account doesn't have it, so
     // the whole model moves there first.
     const leftover = onlyLocal.find((m) => m.id === modelId);
-    if (leftover && lastMove(modelId)?.status !== "pending") {
+    if (leftover && !isMoving(modelId)) {
       const changed = { ...leftover, ...changes };
       changeSaved((current) => [
         toSynced(changed),

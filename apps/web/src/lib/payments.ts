@@ -46,6 +46,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { Data, Effect } from "effect";
 import { after } from "next/server";
 import type Stripe from "stripe";
 import { start } from "workflow/api";
@@ -560,26 +561,48 @@ export async function cancelOpenPayments(
       ),
     );
   const stripe = getStripe();
-  for (const row of open) {
-    if (!row.stripePaymentIntentId) continue;
-    try {
-      await stripe.paymentIntents.cancel(row.stripePaymentIntentId, {
-        cancellation_reason: "abandoned",
-      });
-      await db
-        .update(orderPayments)
-        .set({ status: "canceled" })
-        .where(eq(orderPayments.id, row.id));
-    } catch (error) {
-      // Paid or processing in the meantime: the sync refunds it if needed
-      console.warn(
-        `[stripe] couldn't cancel ${row.stripePaymentIntentId}`,
-        error,
+  const cancelPayment = (row: PaymentRow, intentId: string) =>
+    Effect.gen(function* () {
+      yield* cancelStep(() =>
+        stripe.paymentIntents.cancel(intentId, {
+          cancellation_reason: "abandoned",
+        }),
       );
-      await syncPayment(row.stripePaymentIntentId).catch(() => undefined);
-    }
-  }
+      yield* cancelStep(() =>
+        db
+          .update(orderPayments)
+          .set({ status: "canceled" })
+          .where(eq(orderPayments.id, row.id)),
+      );
+    }).pipe(
+      // Paid or processing in the meantime: the sync refunds it if needed
+      Effect.catchTag("CancelFailed", ({ cause }) => {
+        console.warn(`[stripe] couldn't cancel ${intentId}`, cause);
+        return Effect.ignore(cancelStep(() => syncPayment(intentId)));
+      }),
+    );
+  // One at a time. `never`: a failure nobody handles is a type error
+  const cancelAll: Effect.Effect<void, never> = Effect.forEach(
+    open,
+    (row) =>
+      row.stripePaymentIntentId
+        ? cancelPayment(row, row.stripePaymentIntentId)
+        : Effect.void,
+    { discard: true },
+  );
+  await Effect.runPromise(cancelAll);
 }
+
+/** Stripe refused, or our own row wasn't saved. `cause` is the first error. */
+class CancelFailed extends Data.TaggedError("CancelFailed")<{
+  cause: unknown;
+}> {}
+
+const cancelStep = <A>(run: () => PromiseLike<A>) =>
+  Effect.tryPromise({
+    try: run,
+    catch: (cause) => new CancelFailed({ cause }),
+  });
 
 /** Payments of this order whose money still has to go back to the customer. */
 export const refundsDue = (orderId: string) =>

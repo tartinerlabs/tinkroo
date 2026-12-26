@@ -8,6 +8,7 @@
 
 import { serializeOrder } from "@web/app/dashboard/(customer)/orders/[id]/search-params";
 import * as data from "@web/lib/data";
+import * as postal from "@web/lib/data/postal";
 
 import type {
   ActionResult,
@@ -126,7 +127,7 @@ export async function clearCartAction() {
 }
 
 export async function setPickupPostalCodeAction(postalCode: string) {
-  return done(data.setPickupPostalCode(postalCode));
+  return done(postal.setPickupPostalCode(postalCode));
 }
 
 /** What this browser kept before Saved and the cart moved to the account. */
@@ -136,7 +137,7 @@ export async function mergeCustomerItemsAction(items: LocalCustomerItems) {
 
 /** Pickup area for a postal code, or null if it isn't one we cover. Read only. */
 export async function areaForPostalCodeAction(postalCode: string) {
-  return data.getAreaForPostalCode(postalCode);
+  return postal.getAreaForPostalCode(postalCode);
 }
 
 /** Makers who can print a cart, or an expired or released order. Read only. */

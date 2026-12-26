@@ -57,7 +57,7 @@ import {
 import { blockedUsers, userSettings } from "@web/db/schema/settings";
 import { sendEmails } from "@web/lib/email";
 import { formatDateTime, formatSgd } from "@web/lib/format";
-import { distanceKm, locatePostalCode, type Point } from "@web/lib/geocode";
+import { locatePostalCode } from "@web/lib/geocode";
 import {
   cancelOpenPayments,
   issueRefunds,
@@ -98,13 +98,7 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import { cache } from "react";
 import { start } from "workflow/api";
-import {
-  AREAS,
-  COLOURS,
-  MATERIALS,
-  POSTAL_SECTOR_AREA,
-  PRINTER_MODELS,
-} from "./catalogue";
+import { AREAS, COLOURS, MATERIALS, PRINTER_MODELS } from "./catalogue";
 import {
   CART_LINES_MAX,
   CART_QTY_MAX,
@@ -121,6 +115,7 @@ import type {
   PrinterRow,
   UserRow,
 } from "./orders/row-types";
+import { areaFor, makerDistance } from "./postal";
 import { makerEstimate, SERVICE_FEE_CENTS } from "./pricing";
 import { fail, ok } from "./result";
 import { sessionUser, signedInSessionId, signedInUser } from "./session";
@@ -1209,12 +1204,6 @@ export async function getMaker(
   );
 }
 
-/** How far a Maker's pickup postal code is from a point, or null if unknown. */
-export async function makerDistance(postalCode: string | null, from: Point) {
-  const to = postalCode ? await locatePostalCode(postalCode) : null;
-  return to ? distanceKm(from, to) : null;
-}
-
 // ---------- owner view ----------
 
 export const myCandidate = (s: Snapshot, row: OrderRow) =>
@@ -2073,23 +2062,6 @@ export async function getOwnerNavCounts(): Promise<OwnerNavCounts> {
       ["accepted", "printing", "ready"].includes(jobStatus(s, o)),
     ).length,
   };
-}
-
-/**
- * Area shown to customers for a postal code, or null if it isn't one we cover
- * or Google can't find it.
- */
-export async function getAreaForPostalCode(
-  postalCode: string,
-): Promise<string | null> {
-  await signedInUser();
-  const area = areaFor(postalCode);
-  return area && (await locatePostalCode(postalCode)) ? area : null;
-}
-
-export function areaFor(postalCode: string) {
-  if (!/^\d{6}$/.test(postalCode)) return null;
-  return POSTAL_SECTOR_AREA[postalCode.slice(0, 2)] ?? null;
 }
 
 /** Evening pickup windows an owner can offer, starting tomorrow. */
@@ -3824,25 +3796,6 @@ export async function clearCart(): Promise<ActionResult> {
     .delete(customerCartLines)
     .where(eq(customerCartLines.userId, user.id));
   return ok;
-}
-
-/** Keeps the pickup postal code in the account. Returns its area. */
-export async function setPickupPostalCode(
-  postalCode: string,
-): Promise<ActionResult<{ area: string }>> {
-  const user = await signedInUser();
-  const code = postalCode.trim();
-  const area = areaFor(code);
-  if (!area || !(await locatePostalCode(code)))
-    return fail("invalid_input", "Enter your 6-digit postal code.");
-  await postgres
-    .insert(customerProfiles)
-    .values({ userId: user.id, postalCode: code })
-    .onConflictDoUpdate({
-      target: customerProfiles.userId,
-      set: { postalCode: code },
-    });
-  return { ok: true, data: { area } };
 }
 
 /**

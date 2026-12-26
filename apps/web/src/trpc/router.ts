@@ -1,4 +1,5 @@
 import * as data from "@web/lib/data";
+import * as postal from "@web/lib/data/postal";
 
 import {
   COLOUR_SYSTEMS,
@@ -156,7 +157,7 @@ export const appRouter = router({
 
   areaForPostalCode: protectedProcedure
     .input(z.object({ postalCode: z.string() }))
-    .query(({ input }) => data.getAreaForPostalCode(input.postalCode)),
+    .query(({ input }) => postal.getAreaForPostalCode(input.postalCode)),
 
   /**
    * Saved, the cart and the pickup postal code, kept in the account so the app
@@ -230,7 +231,7 @@ export const appRouter = router({
 
     setPostalCode: protectedProcedure
       .input(z.object({ postalCode }))
-      .mutation(({ input }) => data.setPickupPostalCode(input.postalCode)),
+      .mutation(({ input }) => postal.setPickupPostalCode(input.postalCode)),
 
     /** What the phone kept before logging in, merged into the account once. */
     merge: protectedProcedure

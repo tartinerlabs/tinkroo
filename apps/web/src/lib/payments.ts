@@ -417,7 +417,13 @@ export async function syncPayment(paymentIntentId: string) {
       await db
         .update(orderPayments)
         .set({ status })
-        .where(eq(orderPayments.id, row.id));
+        // Someone may have saved it as paid since we read it
+        .where(
+          and(
+            eq(orderPayments.id, row.id),
+            ne(orderPayments.status, "succeeded"),
+          ),
+        );
     return true;
   }
   if (row.status === "succeeded") {

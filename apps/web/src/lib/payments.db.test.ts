@@ -6,7 +6,7 @@ import { orderLines, orderPayments, orders } from "@web/db/schema/orders";
 import { stripeEvents } from "@web/db/schema/stripe";
 import { refundOrder } from "@web/workflows/refund-order";
 import { sendEmail } from "@web/workflows/send-email";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
 import { RetryableError } from "workflow";
@@ -513,6 +513,30 @@ test("a late payment left unrefunded is settled by the next report of it", async
   stripe.retrieveIntent.mockResolvedValue({ id: INTENT, status: "succeeded" });
   await syncPayment(INTENT);
   expect((await payment()).refundStatus).toBe("succeeded");
+});
+
+test("an old report of a failed try doesn't undo a payment made since", async () => {
+  await acceptedOrder();
+  await pay({ status: "requires_payment", paidAt: null });
+  stripe.retrieveIntent.mockResolvedValue({
+    id: INTENT,
+    status: "requires_payment_method",
+    last_payment_error: { code: "card_declined" },
+  });
+  let late: Promise<boolean> | undefined;
+  await db.transaction(async (tx) => {
+    await tx.update(orderPayments).set({ status: "succeeded" });
+    late = syncPayment(INTENT);
+    // It has read the unpaid row once it waits for this one
+    await vi.waitFor(async () => {
+      const { rows } = await tx.execute(
+        sql`select 1 from pg_locks where not granted`,
+      );
+      expect(rows).toHaveLength(1);
+    });
+  });
+  await late;
+  expect((await payment()).status).toBe("succeeded");
 });
 
 const refundEvent = (type: string) => {

@@ -6,6 +6,7 @@ import * as modelFiles from "@web/lib/data/model-files";
 import * as orderOptions from "@web/lib/data/order-options";
 import * as chats from "@web/lib/data/orders/chat";
 import * as customerOrders from "@web/lib/data/orders/customer-orders";
+import * as payment from "@web/lib/data/orders/payment";
 import * as postal from "@web/lib/data/postal";
 import * as pushTokens from "@web/lib/data/push-tokens";
 
@@ -589,17 +590,17 @@ export const appRouter = router({
      */
     startPayment: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.startPayment(input.id)),
+      .mutation(({ input }) => payment.startPayment(input.id)),
 
     /** Re-reads the payment from Stripe straight after PaymentSheet closes. */
     confirmPayment: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.confirmPayment(input.id)),
+      .mutation(({ input }) => payment.confirmPayment(input.id)),
 
     /** Turns down the maker's price; the order goes back to choosing makers. */
     declinePrice: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.declinePrice(input.id)),
+      .mutation(({ input }) => payment.declinePrice(input.id)),
 
     /** Reports a problem with a paid order. */
     report: protectedProcedure

@@ -13,6 +13,7 @@ import * as makerSetup from "@web/lib/data/maker/setup";
 import * as modelFiles from "@web/lib/data/model-files";
 import * as chats from "@web/lib/data/orders/chat";
 import * as customerOrders from "@web/lib/data/orders/customer-orders";
+import * as payment from "@web/lib/data/orders/payment";
 
 import * as postal from "@web/lib/data/postal";
 
@@ -183,15 +184,15 @@ export async function cancelOrderAction(id: string) {
 }
 
 export async function startPaymentAction(id: string) {
-  return done(data.startPayment(id));
+  return done(payment.startPayment(id));
 }
 
 export async function confirmPaymentAction(id: string) {
-  return done(data.confirmPayment(id));
+  return done(payment.confirmPayment(id));
 }
 
 export async function declinePriceAction(id: string) {
-  return done(data.declinePrice(id));
+  return done(payment.declinePrice(id));
 }
 
 export async function rateOrderAction(id: string, input: RatingInput) {

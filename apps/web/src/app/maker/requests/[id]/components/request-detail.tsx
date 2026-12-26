@@ -17,6 +17,7 @@ import {
   plural,
 } from "@web/app/maker/requests/components/request-format";
 import { serializeRequests } from "@web/app/maker/requests/search-params";
+import { isRedirect } from "@web/components/is-redirect";
 import { ModelLink } from "@web/components/model-link";
 import {
   declineRequestAction,
@@ -56,18 +57,28 @@ export function RequestDetail({
 
   const decline = () =>
     startTransition(async () => {
-      const result = await declineRequestAction(
-        r.id,
-        undefined,
-        serializeRequests("/maker/requests", { declined: r.id }),
-      );
-      if (!result.ok) toast.danger(result.error);
+      try {
+        const result = await declineRequestAction(
+          r.id,
+          undefined,
+          serializeRequests("/maker/requests", { declined: r.id }),
+        );
+        if (!result.ok) toast.danger(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        toast.danger("Couldn't decline. Check your connection and try again.");
+      }
     });
 
   const undo = () =>
     startTransition(async () => {
-      const result = await undoDeclineRequestAction(r.id);
-      if (!result.ok) toast.danger(result.error);
+      try {
+        const result = await undoDeclineRequestAction(r.id);
+        if (!result.ok) toast.danger(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        toast.danger("Couldn't undo. Check your connection and try again.");
+      }
     });
 
   return (

@@ -8,11 +8,10 @@
 
 import { serializeOrder } from "@web/app/dashboard/(customer)/orders/[id]/search-params";
 import * as data from "@web/lib/data";
-
 import * as customerItems from "@web/lib/data/customer/items";
 import * as makerSetup from "@web/lib/data/maker/setup";
-
 import * as modelFiles from "@web/lib/data/model-files";
+import * as chats from "@web/lib/data/orders/chat";
 
 import * as postal from "@web/lib/data/postal";
 
@@ -211,7 +210,7 @@ export async function sendOrderMessageAction(
   text: string,
   photo?: string,
 ) {
-  return done(data.sendOrderMessage(id, text, photo));
+  return done(chats.sendOrderMessage(id, text, photo));
 }
 
 /**
@@ -219,7 +218,7 @@ export async function sendOrderMessageAction(
  * refresh: the open chat keeps its "new" divider until the next one.
  */
 export async function markOrderChatReadAction(id: string) {
-  return data.markOrderChatRead(id);
+  return chats.markOrderChatRead(id);
 }
 
 export async function markNotificationsReadAction() {
@@ -295,7 +294,7 @@ export async function sendChatMessageAction(
   text: string,
   photo?: string,
 ) {
-  return done(data.sendChatMessage(id, text, photo));
+  return done(chats.sendChatMessage(id, text, photo));
 }
 
 /**
@@ -303,7 +302,7 @@ export async function sendChatMessageAction(
  * refresh: the open chat keeps its "new" divider until the next one.
  */
 export async function markJobChatReadAction(id: string) {
-  return data.markJobChatRead(id);
+  return chats.markJobChatRead(id);
 }
 
 // ---------- owner: profile and onboarding ----------

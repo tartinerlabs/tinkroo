@@ -3,7 +3,8 @@ import { BlockButton } from "@web/components/block-button";
 import { ChatThread } from "@web/components/chat-thread";
 import { StatusChip } from "@web/components/status-chip";
 import { markJobChatReadAction, sendChatMessageAction } from "@web/lib/actions";
-import { getJob, getJobChat } from "@web/lib/data";
+import { getJob } from "@web/lib/data";
+import { getJobChat } from "@web/lib/data/orders/chat";
 import { getOrderBlock } from "@web/lib/data/settings/privacy";
 import type { Job, JobChat } from "@web/lib/data/types";
 import {

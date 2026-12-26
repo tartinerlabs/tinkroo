@@ -1,11 +1,10 @@
 import * as data from "@web/lib/data";
-
 import * as customerItems from "@web/lib/data/customer/items";
 import * as payoutsLink from "@web/lib/data/maker/payouts-link";
 import * as makerSetup from "@web/lib/data/maker/setup";
-
 import * as modelFiles from "@web/lib/data/model-files";
 import * as orderOptions from "@web/lib/data/order-options";
+import * as chats from "@web/lib/data/orders/chat";
 import * as postal from "@web/lib/data/postal";
 import * as pushTokens from "@web/lib/data/push-tokens";
 
@@ -376,9 +375,9 @@ export const appRouter = router({
 
     /** The chat with the job's customer. Opening it marks their messages read. */
     jobChat: protectedProcedure.input(orderId).query(async ({ input }) => {
-      const chat = await data.getJobChat(input.id);
+      const chat = await chats.getJobChat(input.id);
       // A request, not a render: the app relies on this to mark them read
-      if (chat) await data.markJobChatRead(input.id);
+      if (chat) await chats.markJobChatRead(input.id);
       return chat;
     }),
 
@@ -395,7 +394,7 @@ export const appRouter = router({
           }),
       )
       .mutation(({ input }) =>
-        data.sendChatMessage(input.id, input.text ?? "", input.photo),
+        chats.sendChatMessage(input.id, input.text ?? "", input.photo),
       ),
 
     /** Everything the setup steps show, as the web's /maker/onboarding reads it. Saved photos come as SAVED_PHOTO. */
@@ -519,9 +518,9 @@ export const appRouter = router({
 
     /** The chat with the order's maker. Opening it marks their messages read. */
     chat: protectedProcedure.input(orderId).query(async ({ input }) => {
-      const chat = await data.getMyOrderChat(input.id);
+      const chat = await chats.getMyOrderChat(input.id);
       // A request, not a render: the app relies on this to mark them read
-      if (chat) await data.markOrderChatRead(input.id);
+      if (chat) await chats.markOrderChatRead(input.id);
       return chat;
     }),
 
@@ -532,7 +531,7 @@ export const appRouter = router({
      */
     chatSignal: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.sealChatSignal(input.id)),
+      .mutation(({ input }) => chats.sealChatSignal(input.id)),
 
     /** Text, a photo (an image data URL), or both. */
     sendMessage: protectedProcedure
@@ -547,7 +546,7 @@ export const appRouter = router({
           }),
       )
       .mutation(({ input }) =>
-        data.sendOrderMessage(input.id, input.text, input.photo),
+        chats.sendOrderMessage(input.id, input.text, input.photo),
       ),
 
     /** Rate the maker of a collected order, once. */

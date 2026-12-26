@@ -5,7 +5,8 @@ import {
   markOrderChatReadAction,
   sendOrderMessageAction,
 } from "@web/lib/actions";
-import { getMyOrder, getMyOrderChat } from "@web/lib/data";
+import { getMyOrder } from "@web/lib/data";
+import { getMyOrderChat } from "@web/lib/data/orders/chat";
 import { getOrderBlock } from "@web/lib/data/settings/privacy";
 import { formatDay } from "@web/lib/format";
 import type { Metadata } from "next";

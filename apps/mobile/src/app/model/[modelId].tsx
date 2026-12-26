@@ -99,7 +99,7 @@ export default function ModelDetailScreen() {
 
   // Ideas open here unsaved; saving is the customer's choice.
   const save = () => {
-    saved.add({ ...model, isNew: true });
+    saved.add(model);
     toast.show({ label: `Saved ${model.name}` });
   };
 

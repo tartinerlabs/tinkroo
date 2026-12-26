@@ -28,7 +28,6 @@ export type SavedModel = {
   hex: string;
   /** Preview photo. Only sample models have one for now. */
   image?: string;
-  isNew?: boolean;
   /** Known only for uploaded files (sample models for now). */
   parts?: number;
   size?: string;

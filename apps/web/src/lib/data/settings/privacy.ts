@@ -5,7 +5,7 @@ import { orderCandidates, orderReleases, orders } from "@web/db/schema/orders";
 import { blockedUsers, userSettings } from "@web/db/schema/settings";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { getAreaForPostalCode } from "..";
-import { COLOURS } from "../mock-store";
+import { COLOURS } from "../catalogue";
 import { fail, ok } from "../result";
 import { signedInUser } from "../session";
 import type { ActionResult } from "../types";

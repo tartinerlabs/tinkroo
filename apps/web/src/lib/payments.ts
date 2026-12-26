@@ -26,7 +26,7 @@ import {
   orders,
 } from "@web/db/schema/orders";
 import { userSettings } from "@web/db/schema/settings";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/catalogue";
 import type { PaymentMethod } from "@web/lib/data/types";
 import { notify } from "@web/lib/push";
 import { getStripe } from "@web/lib/stripe";

@@ -112,7 +112,7 @@ import {
   type PrinterRow,
   SERVICE_FEE_CENTS,
   type UserRow,
-} from "./mock-store";
+} from "./catalogue";
 import { fail, ok } from "./result";
 import { sessionUser, signedInSessionId, signedInUser } from "./session";
 import { hasAskedOthers, matchMaker } from "./settings/matching";

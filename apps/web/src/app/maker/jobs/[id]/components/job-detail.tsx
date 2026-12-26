@@ -1,7 +1,7 @@
 import { Alert, Breadcrumbs, Card } from "@heroui/react";
 import { StatusChip } from "@web/components/status-chip";
 import { getJob, getOwnerProfile, getPickupWindowOptions } from "@web/lib/data";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/catalogue";
 import type { Job } from "@web/lib/data/types";
 import {
   formatDateTime,

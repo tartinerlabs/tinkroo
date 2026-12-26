@@ -30,7 +30,7 @@ import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTRPCClientError } from "@trpc/client";
-import { SERVICE_FEE_CENTS } from "@web/lib/data/mock-store";
+import { SERVICE_FEE_CENTS } from "@web/lib/data/catalogue";
 import type { PriceEstimate, ReleaseCause } from "@web/lib/data/types";
 import { AppleMaps } from "expo-maps";
 import { router, Stack, useLocalSearchParams } from "expo-router";

@@ -25,7 +25,7 @@ on:
       - 'apps/mobile/**'
       - 'packages/**'
       - 'apps/web/src/lib/format.ts'
-      - 'apps/web/src/lib/data/mock-store.ts'
+      - 'apps/web/src/lib/data/catalogue.ts'
       - 'apps/web/src/lib/data/settings/break-until.ts'
       - 'apps/web/src/lib/data/settings/choices.ts'
       - 'apps/web/src/lib/data/settings/statements.ts'

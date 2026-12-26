@@ -210,6 +210,100 @@ test("an OBJ face can count back from the last point", () => {
   ).toMatchObject({ ok: true, sizeMm: [10, 10, 10], parts: 1, issues: [] });
 });
 
+/** An OBJ file that lists every corner again for each triangle. */
+const looseObj = (triangles: Triangle[]) =>
+  strToU8(
+    [
+      ...triangles.flat().map((p) => `v ${p.join(" ")}`),
+      ...triangles.map((_, t) => `f ${t * 3 + 1} ${t * 3 + 2} ${t * 3 + 3}`),
+    ].join("\n"),
+  );
+
+/** The same box in an OBJ file, with 8 shared corners for each one. */
+const sharedObj = (boxes: { at: number; triangles?: number }[]) =>
+  strToU8(
+    [
+      ...boxes.flatMap(({ at }) =>
+        CORNERS.map(([x, y, z]) => `v ${at + x * 10} ${y * 10} ${z * 10}`),
+      ),
+      ...boxes.flatMap(({ triangles }, b) =>
+        FACES.slice(0, triangles).map(
+          (face) => `f ${face.map((i) => b * 8 + i + 1).join(" ")}`,
+        ),
+      ),
+    ].join("\n"),
+  );
+
+test("an OBJ file that repeats its corners is one closed part", () => {
+  expect(checkModel("cube.obj", looseObj(box([10, 10, 10])))).toMatchObject({
+    ok: true,
+    sizeMm: [10, 10, 10],
+    parts: 1,
+    issues: [],
+  });
+});
+
+test("a missing triangle is still a gap when corners repeat", () => {
+  expect(
+    checkModel("cube.obj", looseObj(box([10, 10, 10]).slice(1))),
+  ).toMatchObject({
+    ok: true,
+    sizeMm: [10, 10, 10],
+    parts: 1,
+    issues: ["gaps"],
+  });
+});
+
+test("closed parts that touch stay separate, also beside one with a gap", () => {
+  const touching = [{ at: 0 }, { at: 10 }];
+  expect(checkModel("two.obj", sharedObj(touching))).toMatchObject({
+    ok: true,
+    sizeMm: [10, 10, 10],
+    parts: 2,
+    issues: [],
+  });
+  expect(
+    checkModel(
+      "three.obj",
+      sharedObj([...touching, { at: 20, triangles: 11 }]),
+    ),
+  ).toMatchObject({
+    ok: true,
+    sizeMm: [10, 10, 10],
+    parts: 3,
+    issues: ["gaps"],
+  });
+});
+
+test("a 3MF object that repeats its corners is one closed part", () => {
+  const triangles = box([10, 10, 10]);
+  const object = `<object id="1"><mesh><vertices>${triangles
+    .flat()
+    .map(([x, y, z]) => `<vertex x="${x}" y="${y}" z="${z}"/>`)
+    .join("")}</vertices><triangles>${triangles
+    .map(
+      (_, t) => `<triangle v1="${t * 3}" v2="${t * 3 + 1}" v3="${t * 3 + 2}"/>`,
+    )
+    .join("")}</triangles></mesh></object>`;
+  // Turned 30 degrees, so the corners aren't at round numbers
+  const turned =
+    '<item objectid="1" transform="0.866 0.5 0 -0.5 0.866 0 0 0 1 7 0 0"/>';
+  expect(
+    checkModel(
+      "cube.3mf",
+      zipSync({ "3D/3dmodel.model": model(object, turned) }),
+    ),
+  ).toMatchObject({ ok: true, parts: 1, issues: [] });
+  expect(
+    checkModel(
+      "cube.3mf",
+      zipSync({
+        "3D/3dmodel.model": model(object, '<item objectid="1"/>'),
+      }),
+    ),
+  ).toMatchObject({ ok: true, sizeMm: [10, 10, 10], parts: 1, issues: [] });
+});
+
 test.each([
   ["millimeter", 10],
   ["centimeter", 100],

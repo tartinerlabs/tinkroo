@@ -204,6 +204,7 @@ function PricesForm({ setup }: { setup: MakerSetup }) {
           )}
 
           {materials.length > 0 ? (
+            // eslint-disable-next-line react-hooks/refs -- each field keeps its own text; this only fills it in
             materials.map((m) => (
               <FieldGroup.Section key={m.id} title={`${m.name} (S$ per gram)`}>
                 <TextInput

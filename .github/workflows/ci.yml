@@ -28,10 +28,6 @@ jobs:
         env:
           # The HeroUI Pro packages download their code during install
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
-      # Both linters and the type check run even if one fails, to report everything at once
       - run: pnpm lint
-        if: ${{ !cancelled() }}
       - run: pnpm --filter @tinkroo/mobile lint
-        if: ${{ !cancelled() }}
       - run: pnpm check-types
-        if: ${{ !cancelled() }}

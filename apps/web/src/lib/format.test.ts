@@ -1,3 +1,4 @@
+import type { ReleaseCause } from "@web/lib/data/types";
 import { expect, test } from "vitest";
 import {
   formatBytes,
@@ -76,7 +77,7 @@ test("a Maker reads who ended a job, and why", () => {
     distanceKm: 2,
     ordersCount: 1,
   };
-  const title = (cause?: "makerReleased" | "priceDeclined" | "notPaid") =>
+  const title = (cause?: ReleaseCause) =>
     jobEnding({
       customer,
       release: cause && { reason: "", at: "2026-12-26T04:00:00Z", cause },
@@ -85,4 +86,5 @@ test("a Maker reads who ended a job, and why", () => {
   expect(title("makerReleased")).toBe("You released this order");
   expect(title("priceDeclined")).toBe("Mei declined your price");
   expect(title("notPaid")).toBe("Mei didn't pay in 24 hours");
+  expect(title("fromANewerServer" as ReleaseCause)).toBe("This order ended");
 });

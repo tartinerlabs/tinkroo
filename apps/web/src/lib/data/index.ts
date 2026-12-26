@@ -47,36 +47,22 @@ import {
 } from "@web/lib/payments";
 import { notify } from "@web/lib/push";
 import { paymentDeadline } from "@web/workflows/payment-deadline";
-import {
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { io } from "next/cache";
 import { after } from "next/server";
-import { cache } from "react";
 import { start } from "workflow/api";
 import { COLOURS, MATERIALS } from "./catalogue";
 import { measuredLines, measuredOrderLines } from "./customer/measures";
 import { LINE_NOTE_MAX, MAX_TOTAL_CENTS, REQUEST_LINES_MAX } from "./limits";
-import { MAKER_WITH, toOwners } from "./maker/record";
+import { MAKER_WITH } from "./maker/record";
 import {
   MODEL_FILE_BUCKET,
   MODEL_FILE_LINK_SECONDS,
   uploadedFile,
 } from "./model-files";
 import { estimateFor, nearbyMakers } from "./orders/matching";
-import { releaseOverdue } from "./orders/payment-deadline";
 import {
   expireLater,
-  expireRequests,
   MAX_MAKERS_FIRST,
   newRequestPush,
   sendRound,
@@ -86,19 +72,15 @@ import {
   alreadyAsked,
   baseSnapshot,
   byUpdated,
-  chatRows,
   displayName,
   isFromOther,
   jobRows,
   jobStatus,
   lineCheck,
-  loadOrders,
-  loadPeople,
   maker,
   myCandidate,
   myJobRow,
   myOrderRow,
-  orderRow,
   ownerRow,
   ownerSummary,
   requestRows,
@@ -110,6 +92,7 @@ import {
   userRow,
   withMakers,
 } from "./orders/rows";
+import { loadSnapshot, readSnapshot } from "./orders/snapshot";
 import {
   backToCustomer,
   closeChat,
@@ -171,62 +154,6 @@ import {
 } from "./types";
 
 // ---------- loading orders from Postgres ----------
-
-/**
- * The signed-in person's orders (or just order `id`), everyone on them, and
- * their chats. Expired requests are swept first.
- */
-export async function loadSnapshot(id?: string): Promise<Snapshot> {
-  const s = await baseSnapshot();
-  // The sweep reads the clock
-  await io();
-  await expireRequests();
-  const loaded = await loadOrders(s.me, id);
-  s.orders = loaded.map(orderRow);
-  s.chats = loaded.flatMap(chatRows);
-  releaseOverdue(s.orders);
-  const makerIds = new Set([s.me]);
-  const peopleIds = new Set([s.me]);
-  for (const o of s.orders) {
-    peopleIds.add(o.customerId);
-    for (const makerId of [
-      o.ownerId,
-      ...o.candidates.map((c) => c.ownerId),
-      ...o.askedBefore,
-      ...o.releases.map((r) => r.ownerId),
-    ])
-      if (makerId) {
-        makerIds.add(makerId);
-        peopleIds.add(makerId);
-      }
-  }
-  const customerIds = [...new Set(s.orders.map((o) => o.customerId))];
-  const [people, records, counts] = await Promise.all([
-    loadPeople([...peopleIds]),
-    postgres.query.makerProfiles.findMany({
-      where: { userId: { in: [...makerIds] } },
-      with: MAKER_WITH,
-    }),
-    customerIds.length
-      ? postgres
-          .select({ id: orderTable.customerUserId, n: count() })
-          .from(orderTable)
-          .where(inArray(orderTable.customerUserId, customerIds))
-          .groupBy(orderTable.customerUserId)
-      : [],
-  ]);
-  s.users = people;
-  s.owners = await toOwners(records);
-  s.orderCounts = Object.fromEntries(counts.map((c) => [c.id, c.n]));
-  return s;
-}
-
-/**
- * loadSnapshot once per request, for reads. Writes call loadSnapshot itself:
- * they read again after writing, and this would hand back what they read
- * before.
- */
-export const readSnapshot = cache(loadSnapshot);
 
 // ---------- shaping rows for each viewer ----------
 

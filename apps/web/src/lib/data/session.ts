@@ -1,3 +1,9 @@
+/**
+ * Who is signed in. The data layer reads it from the request headers, so reads
+ * of an account's data are per request: pages wrap them in <Suspense>. Fixed
+ * lists are static, and getOrderOptions is cached for everyone.
+ */
+
 import "server-only";
 import { serializeLogin } from "@web/app/(auth)/login/search-params";
 import { auth } from "@web/lib/auth";

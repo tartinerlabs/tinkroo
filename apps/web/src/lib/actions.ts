@@ -2,8 +2,7 @@
 
 /**
  * Server Actions for every mutation. They call the data layer, then refresh the
- * current route. When the API lands, only `@/lib/data` changes; auth checks
- * (Better Auth session, owner capability) also belong here.
+ * current route.
  */
 
 import { serializeOrder } from "@web/app/dashboard/(customer)/orders/[id]/search-params";

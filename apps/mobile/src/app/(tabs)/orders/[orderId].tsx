@@ -4,12 +4,14 @@ import { MenuToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { StatusChip } from "@mobile/components/status-chip";
-import { formatMinutes, MAX_OWNERS_AGAIN } from "@mobile/data/mock";
+import { MAX_OWNERS_AGAIN } from "@mobile/data/mock";
+import { firstName } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/orders-store";
 import type { OrderStatus } from "@mobile/data/types";
 import { useOpenReceipt } from "@mobile/lib/use-open-receipt";
 import { useToast } from "@mobile/lib/use-toast";
 import type { ReleaseCause } from "@web/lib/data/types";
+import { formatMinutes } from "@web/lib/format";
 import {
   Stack,
   useFocusEffect,
@@ -297,7 +299,7 @@ export default function OrderDetailScreen() {
         Math.max(0, order.timeline.length - 6)
       : order.timeline.findLastIndex((item) => item.date);
   const owner = order.owner;
-  const ownerFirstName = owner?.name.replace(/\s+\S\.$/, "");
+  const ownerFirstName = owner && firstName(owner.name);
   // The postal code is only shown once a maker has accepted.
   const hasPickup =
     owner &&
@@ -311,7 +313,7 @@ export default function OrderDetailScreen() {
       ? (RELEASED[order.releaseCause]?.(order.releasedBy) ?? RELEASED_OTHER)
       : undefined;
   const askedNames = (order.askedBefore ?? []).map((asked) =>
-    asked.name.replace(/\s+\S\.$/, ""),
+    firstName(asked.name),
   );
   const askedList =
     askedNames.length > 1

@@ -186,11 +186,3 @@ const STATUS_LABEL: Record<Order["status"], string> = {
 /** A newer server may send a status this version doesn't know. */
 export const statusLabel = (status: Order["status"]) =>
   STATUS_LABEL[status] ?? "Updated";
-
-/** "3 h 20 min", "7 h", "45 min" */
-export function formatMinutes(minutes: number) {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
-}

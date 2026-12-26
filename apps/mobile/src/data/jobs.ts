@@ -5,8 +5,6 @@ import { jobEnding } from "@web/lib/format";
 
 // The text the Maker screens show for requests and jobs, as the web words it.
 
-export { plural, sgd };
-
 /** "PLA", "PA-CF" */
 export const materialName = (id: MaterialId) => id.toUpperCase();
 

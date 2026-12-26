@@ -22,10 +22,9 @@ import {
   jobStatusLabel,
   km,
   materialName,
-  plural,
-  sgd,
   youGet,
 } from "@mobile/data/jobs";
+import { plural, sgd } from "@mobile/data/orders";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

@@ -7,7 +7,8 @@ import {
   SettingsForm,
   useSave,
 } from "@mobile/components/settings";
-import { dayLabel, plural } from "@mobile/data/jobs";
+import { dayLabel } from "@mobile/data/jobs";
+import { plural } from "@mobile/data/orders";
 import { authClient } from "@mobile/lib/auth-client";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

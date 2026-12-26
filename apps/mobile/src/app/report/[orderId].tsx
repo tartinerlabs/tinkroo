@@ -2,6 +2,7 @@ import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
+import { firstName } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/orders-store";
 import type { ReportReason } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
@@ -45,7 +46,7 @@ export default function ReportScreen() {
   const [details, setDetails] = useState("");
   const [isPending, startTransition] = useTransition();
   const order = orders.find((o) => o.id === orderId);
-  const ownerFirstName = order?.owner?.name.replace(/\s+\S\.$/, "") ?? "";
+  const ownerFirstName = order?.owner ? firstName(order.owner.name) : "";
   // "Something else" needs a few words to act on.
   const canSend = !!reason && (reason !== "other" || details.trim().length > 0);
 

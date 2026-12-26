@@ -20,7 +20,7 @@ import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { useCart } from "@mobile/data/cart";
-import { colourOf, colours, formatMinutes, materials } from "@mobile/data/mock";
+import { colourOf, colours, materials } from "@mobile/data/mock";
 import { useSaved } from "@mobile/data/saved";
 import type { Material } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
@@ -29,7 +29,7 @@ import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import type { UploadedFile } from "@web/lib/data/types";
-import { formatBytes } from "@web/lib/format";
+import { formatBytes, formatMinutes } from "@web/lib/format";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {

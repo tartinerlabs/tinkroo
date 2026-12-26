@@ -12,7 +12,7 @@ import { BlockMenu } from "@mobile/components/block-menu";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { statusLabel } from "@mobile/data/mock";
-import { toChatMessages } from "@mobile/data/orders";
+import { firstName, toChatMessages } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/orders-store";
 import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
@@ -215,7 +215,7 @@ export default function OrderChatScreen() {
     );
   }
 
-  const ownerFirstName = owner.name.replace(/\s+\S\.$/, "");
+  const ownerFirstName = firstName(owner.name);
   const status = statusLabel(order.status);
 
   const header = (

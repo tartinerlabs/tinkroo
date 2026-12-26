@@ -9,8 +9,8 @@ import {
   expiresIn,
   km,
   materialName,
-  plural,
 } from "@mobile/data/jobs";
+import { plural } from "@mobile/data/orders";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

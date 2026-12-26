@@ -95,7 +95,7 @@ export const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** "Jun Hao T." -> "Jun Hao" */
-const firstName = (name: string) => name.replace(/\s+\S\.$/, "");
+export const firstName = (name: string) => name.replace(/\s+\S\.$/, "");
 
 /** "S$ 12.50", from whole cents. */
 export const sgd = (cents: number) =>

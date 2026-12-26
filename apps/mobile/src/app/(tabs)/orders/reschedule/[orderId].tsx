@@ -1,6 +1,7 @@
 import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { Host } from "@mobile/components/host";
+import { firstName } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/orders-store";
 import { useToast } from "@mobile/lib/use-toast";
 import { router, useLocalSearchParams } from "expo-router";
@@ -148,7 +149,7 @@ export default function RescheduleScreen() {
     );
   }
 
-  const firstName = owner.name.replace(/\s+\S\.$/, "");
+  const ownerFirstName = firstName(owner.name);
   const current = order.pickup?.window;
 
   const ask = () => {
@@ -263,7 +264,7 @@ export default function RescheduleScreen() {
         style={{ paddingBottom: insets.bottom + 16 }}
       >
         <Typography type="body-sm" color="muted" align="center">
-          Nothing changes until {firstName} says yes in chat.
+          Nothing changes until {ownerFirstName} says yes in chat.
         </Typography>
         <Host
           matchContents={{ vertical: true }}
@@ -282,7 +283,7 @@ export default function RescheduleScreen() {
                 Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : []
               }
             >
-              {`Ask ${firstName}`}
+              {`Ask ${ownerFirstName}`}
             </Text>
           </Button>
         </Host>

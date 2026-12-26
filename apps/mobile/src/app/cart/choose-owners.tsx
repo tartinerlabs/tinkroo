@@ -255,6 +255,13 @@ const RELEASED: Record<
   },
 };
 
+/** For a cause from a newer server that this version doesn't know. */
+const RELEASED_OTHER: (typeof RELEASED)[ReleaseCause] = {
+  title: () => "Your order came back to you",
+  detail: (maker, day) =>
+    `Your order came back from ${maker} on ${day}, so they aren’t listed.`,
+};
+
 export default function ChooseOwnersScreen() {
   const { orderId, pick, picked, pickedAt } = useLocalSearchParams<{
     orderId?: string;
@@ -294,6 +301,8 @@ export default function ChooseOwnersScreen() {
     "foreground",
   ]);
   const order = orderId ? orders.find((o) => o.id === orderId) : undefined;
+  const released =
+    RELEASED[order?.releaseCause ?? "makerReleased"] ?? RELEASED_OTHER;
   // The cart as the API takes it: one line per model. Size and estimates go
   // only when known; a linked model sends its link for the maker to check.
   const requestLines = lines.map(({ model, ...line }) => ({
@@ -1186,9 +1195,7 @@ export default function ChooseOwnersScreen() {
             />
             <Typography type="body-sm" color="muted">
               {order.status === "released"
-                ? RELEASED[order.releaseCause ?? "makerReleased"].title(
-                    order.releasedBy ?? "Your Maker",
-                  )
+                ? released.title(order.releasedBy ?? "Your Maker")
                 : "No Maker accepted"}
             </Typography>
             <Typography.Heading type="h4">Choose new Makers</Typography.Heading>
@@ -1226,7 +1233,7 @@ export default function ChooseOwnersScreen() {
               <Separator />
               {order.status === "released" ? (
                 <Typography type="body-sm">
-                  {RELEASED[order.releaseCause ?? "makerReleased"].detail(
+                  {released.detail(
                     order.releasedBy ?? "Your Maker",
                     order.releasedAt?.split(",")[0] ?? "",
                   )}{" "}

@@ -86,6 +86,13 @@ const RELEASED: Record<
   }),
 };
 
+/** For a cause from a newer server that this version doesn't know. */
+const RELEASED_OTHER = {
+  title: "Your order came back to you",
+  detail: "Your order came back to you",
+  sentAfter: "your order came back to you",
+};
+
 export default function OrderDetailScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const openReceipt = useOpenReceipt();
@@ -282,10 +289,13 @@ export default function OrderDetailScreen() {
   // Timelines after an expiry or release have two extra steps before "Accepted".
   // A paid order that isn't printing yet has "Paid" done and is at "Printing",
   // as on the web.
+  // A status this version doesn't know is at the last step that has a date.
   const step =
-    currentStep[order.status] +
-    (order.status === "accepted" && order.payment ? 2 : 0) +
-    Math.max(0, order.timeline.length - 6);
+    order.status in currentStep
+      ? currentStep[order.status] +
+        (order.status === "accepted" && order.payment ? 2 : 0) +
+        Math.max(0, order.timeline.length - 6)
+      : order.timeline.findLastIndex((item) => item.date);
   const owner = order.owner;
   const ownerFirstName = owner?.name.replace(/\s+\S\.$/, "");
   // The postal code is only shown once a maker has accepted.
@@ -298,7 +308,7 @@ export default function OrderDetailScreen() {
   const round = order.round ?? 1;
   const released =
     order.releaseCause && order.releasedBy
-      ? RELEASED[order.releaseCause](order.releasedBy)
+      ? (RELEASED[order.releaseCause]?.(order.releasedBy) ?? RELEASED_OTHER)
       : undefined;
   const askedNames = (order.askedBefore ?? []).map((asked) =>
     asked.name.replace(/\s+\S\.$/, ""),

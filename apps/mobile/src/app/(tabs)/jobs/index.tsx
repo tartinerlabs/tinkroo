@@ -92,7 +92,7 @@ function JobList({ jobs, label }: { jobs: Job[]; label: string }) {
                   color={
                     job.status === "accepted" && !job.paidAt
                       ? "default"
-                      : statusColor[job.status]
+                      : (statusColor[job.status] ?? "default")
                   }
                 >
                   <Chip.Label>{jobStatusLabel(job)}</Chip.Label>

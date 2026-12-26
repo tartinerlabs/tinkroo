@@ -80,7 +80,7 @@ const orderItem = (order: Order): NeedsYouItem => {
   if (order.status === "ready") {
     return {
       ...base,
-      status: statusLabel.ready,
+      status: statusLabel("ready"),
       tone: "text-success",
       details: order.pickup?.window ? [order.pickup.window] : [],
       action: "See pickup details",
@@ -89,7 +89,7 @@ const orderItem = (order: Order): NeedsYouItem => {
   // Expired or released: the customer chooses makers again.
   return {
     ...base,
-    status: statusLabel[order.status],
+    status: statusLabel(order.status),
     tone: "text-warning",
     details: [order.summary],
     action: "Choose Makers again",

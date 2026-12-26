@@ -76,6 +76,9 @@ const relativeDayClock = (iso: string) => {
   return `${label}, ${clock(iso).replace(":00 ", " ")}`;
 };
 
+// A newer server may send values this version doesn't know, so every lookup by
+// one of its lists has a neutral answer for the rest.
+
 export const PAYMENT_METHOD = {
   apple_pay: "Apple Pay",
   google_pay: "Google Pay",
@@ -176,9 +179,10 @@ function timeline(order: ApiOrder): Order["timeline"] {
     (!expiredAt || Date.parse(releasedAt) > Date.parse(expiredAt));
   const endedStep = releasedLast
     ? {
-        label: RELEASED_STEP[order.release?.cause ?? "makerReleased"](
-          firstName(order.release?.ownerName ?? ""),
-        ),
+        label:
+          RELEASED_STEP[order.release?.cause ?? "makerReleased"]?.(
+            firstName(order.release?.ownerName ?? ""),
+          ) ?? "Your order came back to you",
         date: day(releasedAt),
       }
     : {
@@ -220,7 +224,7 @@ function summary(
     case "expired":
       return `${counts} · No one accepted, choose again`;
     case "released":
-      return `${counts} · ${RELEASED_SUMMARY[order.release?.cause ?? "makerReleased"](releasedBy ?? "Your Maker")}, choose again`;
+      return `${counts} · ${RELEASED_SUMMARY[order.release?.cause ?? "makerReleased"]?.(releasedBy ?? "Your Maker") ?? "It came back to you"}, choose again`;
     case "collected":
       return `${counts} · ${order.collectedAt ? day(order.collectedAt) : ""}`;
     default: {
@@ -229,16 +233,17 @@ function summary(
         order.status !== "ready" && order.expectedReadyOn
           ? weekdayDay(order.expectedReadyOn)
           : undefined;
-      const owner = !order.owner
-        ? ""
-        : readyBy
-          ? `${firstName(order.owner.name)}, ready ${readyBy}`
-          : `${order.owner.name}, ${order.owner.area}`;
-      if (lines.length === 1) {
-        const [line] = lines;
-        return `${line.material} · ${line.colour} · ×${line.qty} · ${owner}`;
-      }
-      return `${counts} · ${owner}`;
+      const [line] = lines;
+      const what =
+        lines.length === 1
+          ? `${line.material} · ${line.colour} · ×${line.qty}`
+          : counts;
+      // Only a status this version doesn't know can be without a Maker here.
+      if (!order.owner) return what;
+      const owner = readyBy
+        ? `${firstName(order.owner.name)}, ready ${readyBy}`
+        : `${order.owner.name}, ${order.owner.area}`;
+      return `${what} · ${owner}`;
     }
   }
 }
@@ -366,7 +371,7 @@ export function toAppOrder(order: ApiOrder, saved: SavedModel[]): Order | null {
     awaitingPayment: status === "accepted" && !!order.quote && !order.payment,
     payBy: order.payBy && relativeDayClock(order.payBy).toLowerCase(),
     payment: order.payment && {
-      method: PAYMENT_METHOD[order.payment.method],
+      method: PAYMENT_METHOD[order.payment.method] ?? "your chosen method",
       at: fullDayClock(order.payment.at),
       when: relativeDayClock(order.payment.at),
       total: sgd(order.payment.totalCents),
@@ -422,11 +427,13 @@ export function toChatMessages(
       ? 0
       : chat.messages.slice(start).filter((m) => m.kind === "theirs").length;
   return chat.messages.flatMap((m) => {
+    // Any kind this version doesn't know shows as a note, not as someone's words.
+    const isPerson = m.kind === "mine" || m.kind === "theirs";
     const message: ChatMessage = {
       id: m.id,
-      kind: m.kind,
+      kind: isPerson ? m.kind : "system",
       text: m.text,
-      time: m.kind === "system" ? undefined : messageTime(m.at),
+      time: isPerson ? messageTime(m.at) : undefined,
       photo: m.photo,
     };
     return m.id === chat.firstUnreadId

@@ -164,7 +164,7 @@ export const ratingTags: { id: RatingTag; label: string }[] = [
   { id: "well-packed", label: "Well packed" },
 ];
 
-export const statusLabel: Record<Order["status"], string> = {
+const STATUS_LABEL: Record<Order["status"], string> = {
   requested: "Requested",
   expired: "Not accepted",
   released: "Choose again",
@@ -173,6 +173,10 @@ export const statusLabel: Record<Order["status"], string> = {
   ready: "Ready to collect",
   collected: "Collected",
 };
+
+/** A newer server may send a status this version doesn't know. */
+export const statusLabel = (status: Order["status"]) =>
+  STATUS_LABEL[status] ?? "Updated";
 
 /** "3 h 20 min", "7 h", "45 min" */
 export function formatMinutes(minutes: number) {

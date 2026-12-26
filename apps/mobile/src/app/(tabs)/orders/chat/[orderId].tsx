@@ -216,7 +216,7 @@ export default function OrderChatScreen() {
   }
 
   const ownerFirstName = owner.name.replace(/\s+\S\.$/, "");
-  const status = statusLabel[order.status];
+  const status = statusLabel(order.status);
 
   const header = (
     <>

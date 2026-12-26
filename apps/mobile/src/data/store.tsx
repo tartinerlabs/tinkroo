@@ -280,6 +280,8 @@ export function SavedProvider({ children }: { children: ReactNode }) {
 
   // At login, what was saved on this phone moves into the account.
   useEffect(() => {
+    // Forgotten at logout, so the next login merges again.
+    if (!userId) mergedFor.current = undefined;
     if (!userId || !isLocalLoaded || local.length === 0) return;
     if (mergedFor.current === userId) return;
     mergedFor.current = userId;
@@ -457,6 +459,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const mergedFor = useRef<string>(undefined);
 
   useEffect(() => {
+    // Forgotten at logout, so the next login merges again.
+    if (!userId) mergedFor.current = undefined;
     if (!userId || !local || mergedFor.current === userId) return;
     mergedFor.current = userId;
     mergeAsync({ saved: [], cart: [], postalCode: local.postalCode })
@@ -522,8 +526,23 @@ const CartContext = createContext<CartStore | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const trpc = useTRPC();
   const account = useAccountItems();
+  // Added while logged out, kept on this phone until login.
+  const [local, setLocal, isLocalLoaded] = usePersisted<CartLine[]>(
+    "cart-lines-v1",
+    [],
+  );
   const upsertLine = useMutation(
-    trpc.customer.upsertLine.mutationOptions(account.saveOptions),
+    trpc.customer.upsertLine.mutationOptions({
+      ...account.saveOptions,
+      onSuccess: (result, line) => {
+        account.saveOptions.onSuccess(result);
+        // The account has the line now, so a copy left on this phone goes.
+        if (result.ok)
+          setLocal((current) =>
+            current.filter((l) => l.modelId !== line.model.id),
+          );
+      },
+    }),
   );
   const setQuantity = useMutation(
     trpc.customer.setQuantity.mutationOptions(account.saveOptions),
@@ -541,23 +560,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     trpc.customer.merge.mutationOptions(account.mergeOptions),
   );
   const { userId } = account;
-  // Added while logged out, kept on this phone until login.
-  const [local, setLocal, isLocalLoaded] = usePersisted<CartLine[]>(
-    "cart-lines-v1",
-    [],
-  );
   // Tried once per login, so a failed merge doesn't repeat on every render.
   const mergedFor = useRef<string>(undefined);
 
   // At login, the cart on this phone moves into the account.
   useEffect(() => {
+    // Forgotten at logout, so the next login merges again.
+    if (!userId) mergedFor.current = undefined;
     if (!userId || !isLocalLoaded || local.length === 0) return;
     if (mergedFor.current === userId) return;
     mergedFor.current = userId;
     const sent = local;
     mergeAsync({ saved: [], cart: sent.map(toCustomerLine) })
       .then((result) => {
-        // Kept on a failure, to try again at the next launch.
+        // Kept on a failure, to try again at the next login or launch.
         if (result.ok)
           setLocal((current) => current.filter((l) => !sent.includes(l)));
       })
@@ -570,6 +586,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     ...synced,
     ...local.filter((p) => !synced.some((l) => l.modelId === p.modelId)),
   ];
+
+  // A line the merge at login left on this phone. The account doesn't have it,
+  // so changing it saves the whole line.
+  const leftover = (modelId: string) =>
+    account.items && !synced.some((l) => l.modelId === modelId)
+      ? local.find((l) => l.modelId === modelId)
+      : undefined;
 
   const changeCart = (
     change: (cart: CustomerCartLine[]) => CustomerCartLine[],
@@ -617,12 +640,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
         );
         return;
       }
+      const line = leftover(modelId);
+      if (line) {
+        store.upsert({ ...line, qty: quantity });
+        return;
+      }
       changeCart((current) =>
         current.map((l) => (l.model.id === modelId ? { ...l, quantity } : l)),
       );
       setQuantity.mutate({ modelId, quantity });
     },
     setFile: (modelId, file) => {
+      const line = leftover(modelId);
+      if (line) {
+        store.upsert({ ...line, file });
+        return;
+      }
       changeCart((current) =>
         current.map((l) => (l.model.id === modelId ? { ...l, file } : l)),
       );

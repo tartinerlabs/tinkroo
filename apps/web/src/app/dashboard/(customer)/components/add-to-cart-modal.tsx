@@ -14,6 +14,7 @@ import {
   toast,
 } from "@heroui/react";
 import { RadioButtonGroup } from "@heroui-pro/react";
+import { isRedirect } from "@web/components/is-redirect";
 import type {
   Colour,
   Material,
@@ -108,9 +109,16 @@ export function AddToCartModal({
   const pick = (picked: File) => {
     setFileError(undefined);
     startTransition(async () => {
-      const result = await uploadModelFile(picked);
-      if ("error" in result) setFileError(result.error);
-      else setFile(result.file);
+      try {
+        const result = await uploadModelFile(picked);
+        if ("error" in result) setFileError(result.error);
+        else setFile(result.file);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setFileError(
+          "Your file didn't upload. Check your connection and try again.",
+        );
+      }
     });
   };
 

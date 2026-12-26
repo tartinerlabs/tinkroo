@@ -647,6 +647,8 @@ test("a cancel after a failed refund by hand still refunds it", async () => {
 });
 
 test("a refund by hand that fails on a cancelled order is made again", async () => {
+  // A cancelled order keeps its Maker
+  await setOrder({ makerUserId: MAKER });
   await pay({ refundStatus: "pending", stripeRefundId: "re_1" });
   stripe.add(INTENT, AMOUNT, "failed");
   await refundEvent("refund.failed");

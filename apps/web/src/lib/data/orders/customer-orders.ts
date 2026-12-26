@@ -2,6 +2,7 @@ import "server-only";
 import { db as postgres } from "@web/db";
 import {
   orderCandidates,
+  orderChatMessages,
   orderChats,
   orders as orderTable,
 } from "@web/db/schema/orders";
@@ -169,6 +170,9 @@ export async function cancelOrder(id: string): Promise<ActionResult> {
   ];
   if (!cancellable.includes(row.status)) return cantCancel(row.status);
   const at = new Date();
+  const firstName = userRow(s, row.customerId).firstName;
+  // A Maker may have accepted since the snapshot: only `current` has them
+  let makerId: string | null = null;
   const result = await postgres.transaction(async (tx) => {
     const current = await lockOrder(tx, id);
     const moved = await setStatus(tx, id, cancellable, "cancelled", at, {
@@ -189,21 +193,30 @@ export async function cancelOrder(id: string): Promise<ActionResult> {
     if (current.makerUserId) {
       await closeChat(tx, id, current.makerUserId, at);
       await refundDue(tx, id);
-      await postSystem(
-        tx,
-        s,
-        id,
-        current.makerUserId,
-        `${userRow(s, row.customerId).firstName} cancelled the order · ${dayLabel(at)} ${timeLabel(at)}`,
-        at,
-      );
+      const [chat] = await tx
+        .select({ orderId: orderChats.orderId })
+        .from(orderChats)
+        .where(
+          and(
+            eq(orderChats.orderId, id),
+            eq(orderChats.makerUserId, current.makerUserId),
+          ),
+        );
+      if (chat)
+        await tx.insert(orderChatMessages).values({
+          orderId: id,
+          makerUserId: current.makerUserId,
+          text: `${firstName} cancelled the order · ${dayLabel(at)} ${timeLabel(at)}`,
+          createdAt: at,
+        });
     }
+    makerId = current.makerUserId;
     return ok;
   });
   if (!result.ok) return result;
-  notify([row.ownerId], {
+  notify([makerId], {
     kind: "customerCancelled",
-    title: `${userRow(s, row.customerId).firstName} cancelled the order · ${row.title}`,
+    title: `${firstName} cancelled the order · ${row.title}`,
     body: "Do not start the print.",
     url: `/jobs/${id}`,
   });

@@ -1,6 +1,10 @@
 import "@web/test/edges";
 import { db } from "@web/db";
-import { orderCandidates, orderChats } from "@web/db/schema/orders";
+import {
+  orderCandidates,
+  orderChatMessages,
+  orderChats,
+} from "@web/db/schema/orders";
 import { finishBackgroundWork } from "@web/test/background";
 import {
   addCustomer,
@@ -12,6 +16,7 @@ import {
   startAgain,
   timesReached,
 } from "@web/test/fixtures";
+import { alerts } from "@web/test/push";
 import { as } from "@web/test/session";
 import { allRefunds } from "@web/test/stripe";
 import { together } from "@web/test/together";
@@ -139,6 +144,17 @@ describe("a cancelled order cannot be accepted", () => {
     >({ table: "orders", id }, [accept(id, makerIds[0]), cancel(id)]);
     expect(results.map((result) => result.ok)).toEqual([true, true]);
     expect((await getOrder(id)).status).toBe("cancelled");
+    // The Maker thought they had the job
+    expect(
+      alerts.filter(({ push }) => push.kind === "customerCancelled"),
+    ).toMatchObject([{ to: makerIds[0] }]);
+    const messages = await db
+      .select({ text: orderChatMessages.text })
+      .from(orderChatMessages)
+      .where(eq(orderChatMessages.orderId, id));
+    expect(
+      messages.filter(({ text }) => text?.includes("cancelled the order")),
+    ).toHaveLength(1);
   });
 
   test("when both happen at once, many times", async () => {

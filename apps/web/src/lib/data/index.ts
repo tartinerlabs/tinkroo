@@ -2506,7 +2506,7 @@ export async function listNearbyMakers(
       : null;
   }
   // The cart can't hold this many, so no page or screen sends it
-  if (input.lines.length > CART_LINES_MAX) return null;
+  if (input.lines.length > REQUEST_LINES_MAX) return null;
   const s = await baseSnapshot();
   const measured = await measuredLines(s.me, input.lines.map(toLineRow));
   return nearbyMakers(
@@ -2543,10 +2543,10 @@ export async function sendRequest(input: {
 }): Promise<ActionResult<{ id: string }>> {
   if (input.lines.length === 0)
     return fail("invalid_input", "Your cart is empty.");
-  if (input.lines.length > CART_LINES_MAX)
+  if (input.lines.length > REQUEST_LINES_MAX)
     return fail(
       "invalid_input",
-      `You can request up to ${CART_LINES_MAX} models at a time.`,
+      `You can request up to ${REQUEST_LINES_MAX} models at a time.`,
     );
   if (input.lines.some((l) => l.note && l.note.length > LINE_NOTE_MAX))
     return fail(
@@ -3376,8 +3376,13 @@ const SAVED_PHOTO_BUCKET = "saved-photos";
 /** Longest model name, as in the app and on the web. */
 const MODEL_NAME_MAX = 80;
 const CART_QTY_MAX = 20;
-/** Models in one cart, and so in one request. */
+/** Models a customer can add to their cart. */
 const CART_LINES_MAX = 100;
+/**
+ * Models in one request. Logging in can add a full cart from the phone or
+ * browser to a full one in the account, and that must still check out.
+ */
+const REQUEST_LINES_MAX = 2 * CART_LINES_MAX;
 const LINE_NOTE_MAX = 300;
 const MODEL_LINK =
   /^https:\/\/(?:www\.printables\.com|makerworld\.com|www\.thingiverse\.com)\//;
@@ -3850,41 +3855,12 @@ export async function setPickupPostalCode(
 /**
  * Merges what a device kept before logging in into the account, once. Models
  * and lines already in the account win, and so does its postal code. Items
- * that don't pass the checks are skipped rather than failing the merge. A cart
- * that doesn't fit with the account's fails it, and nothing is saved.
+ * that don't pass the checks are skipped rather than failing the merge.
  */
 export async function mergeCustomerItems(
   items: LocalCustomerItems,
 ): Promise<ActionResult> {
   const user = await signedInUser();
-  const cart = items.cart.flatMap((line) => {
-    const checked = modelColumns(line.model);
-    if ("error" in checked || cartLineError(line)) return [];
-    return [
-      {
-        userId: user.id,
-        ...toModelRow(checked.columns),
-        material: line.material,
-        colourId: line.colourId,
-        quantity: line.quantity,
-        note: line.note?.trim() || null,
-      },
-    ];
-  });
-  // Checked before anything is saved: on a failure the phone or browser keeps
-  // its copy, still shows it and tries again later, so no model is lost
-  if (cart.length > 0) {
-    const kept = await postgres
-      .select({ modelId: customerCartLines.modelId })
-      .from(customerCartLines)
-      .where(eq(customerCartLines.userId, user.id));
-    const models = new Set([...kept, ...cart].map((line) => line.modelId));
-    if (models.size > CART_LINES_MAX)
-      return fail(
-        "invalid_input",
-        `Your cart is full. It holds up to ${CART_LINES_MAX} models.`,
-      );
-  }
   const now = Date.now();
   const saved = await Promise.all(
     items.saved.slice(0, 500).map(async (m) => {
@@ -3900,6 +3876,20 @@ export async function mergeCustomerItems(
       };
     }),
   );
+  const cart = items.cart.slice(0, 100).flatMap((line) => {
+    const checked = modelColumns(line.model);
+    if ("error" in checked || cartLineError(line)) return [];
+    return [
+      {
+        userId: user.id,
+        ...toModelRow(checked.columns),
+        material: line.material,
+        colourId: line.colourId,
+        quantity: line.quantity,
+        note: line.note?.trim() || null,
+      },
+    ];
+  });
   const savedRows = saved.filter((row) => row !== null);
   await postgres.transaction(async (tx) => {
     if (savedRows.length > 0)

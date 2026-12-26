@@ -67,7 +67,8 @@ const requestLine = z
     message: "Send the size or the model link.",
   }) satisfies z.ZodType<NewRequestLine>;
 
-const requestLines = z.array(requestLine).min(1).max(100);
+/** Twice the cart's limit, as in the data layer. */
+const requestLines = z.array(requestLine).min(1).max(200);
 
 const ownerIds = z.array(z.string().min(1)).min(1);
 

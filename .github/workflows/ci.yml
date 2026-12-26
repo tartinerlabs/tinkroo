@@ -28,6 +28,7 @@ jobs:
         env:
           # The HeroUI Pro packages download their code during install
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
-      - run: pnpm lint
-      - run: pnpm --filter @tinkroo/mobile lint
-      - run: pnpm check-types
+      - parallel:
+          - run: pnpm lint
+          - run: pnpm --filter @tinkroo/mobile lint
+          - run: pnpm check-types

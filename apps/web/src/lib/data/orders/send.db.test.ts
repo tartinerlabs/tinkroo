@@ -102,3 +102,11 @@ test("only a 6-digit postal code is looked up", async () => {
   expect((await nearby("460001"))?.eligible.map((m) => m.id)).toContain(MAKER);
   expect(await nearby("anything else")).toBeNull();
 });
+
+test("a Maker has no map position while it isn't known", async () => {
+  const nearby = await listNearbyMakers({
+    lines: [line],
+    postalCode: "460001",
+  });
+  expect(nearby?.eligible[0].areaCenter).toBeUndefined();
+});

@@ -1,4 +1,5 @@
 import * as data from "@web/lib/data";
+import * as modelFiles from "@web/lib/data/model-files";
 
 import * as postal from "@web/lib/data/postal";
 
@@ -200,7 +201,7 @@ export const appRouter = router({
     /** A short-lived link to upload a model file straight to storage. */
     prepareUpload: protectedProcedure
       .input(z.object({ name: z.string().max(500), sizeBytes: z.number() }))
-      .mutation(({ input }) => data.prepareModelUpload(input)),
+      .mutation(({ input }) => modelFiles.prepareModelUpload(input)),
 
     /** Logs a model file upload that failed, with storage's error code. */
     logUploadFailure: protectedProcedure
@@ -211,7 +212,7 @@ export const appRouter = router({
           sizeBytes: z.number().int(),
         }),
       )
-      .mutation(({ input }) => data.logModelUploadFailure(input)),
+      .mutation(({ input }) => modelFiles.logModelUploadFailure(input)),
 
     /** Adds an uploaded model file to a cart line. */
     setLineFile: protectedProcedure

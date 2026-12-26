@@ -8,6 +8,7 @@
 
 import { serializeOrder } from "@web/app/dashboard/(customer)/orders/[id]/search-params";
 import * as data from "@web/lib/data";
+import * as modelFiles from "@web/lib/data/model-files";
 
 import * as postal from "@web/lib/data/postal";
 
@@ -87,7 +88,7 @@ export async function prepareModelUploadAction(file: {
   name: string;
   sizeBytes: number;
 }) {
-  return data.prepareModelUpload(file);
+  return modelFiles.prepareModelUpload(file);
 }
 
 /** Logs a model file upload that failed, with storage's error code. */
@@ -96,7 +97,7 @@ export async function logModelUploadFailureAction(failure: {
   code?: string;
   sizeBytes: number;
 }) {
-  await data.logModelUploadFailure({
+  await modelFiles.logModelUploadFailure({
     status: Math.trunc(Number(failure.status)) || 0,
     code: failure.code?.slice(0, 100),
     sizeBytes: Math.trunc(Number(failure.sizeBytes)) || 0,

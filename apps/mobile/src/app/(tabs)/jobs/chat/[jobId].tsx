@@ -12,10 +12,11 @@ import { BlockMenu } from "@mobile/components/block-menu";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { SetupFallback } from "@mobile/components/maker-setup";
-import { dayLabel, JOB_STATUS_LABEL } from "@mobile/data/jobs";
+import { dayLabel, jobStatusName } from "@mobile/data/jobs";
 import { toChatMessages } from "@mobile/data/orders";
 import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
+import { restoreDraft } from "@mobile/lib/restore-draft";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,7 +31,7 @@ import {
   useThemeColor,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -73,6 +74,7 @@ export default function JobChatScreen() {
   const [hasDraft, setHasDraft] = useState(false);
   /** The picked photo, shrunk to a JPEG data URL. */
   const [photo, setPhoto] = useState<string>();
+  const [isPending, startTransition] = useTransition();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const rootRef = useRef<ViewInstance>(null);
   const [topOffset, setTopOffset] = useState(0);
@@ -198,7 +200,7 @@ export default function JobChatScreen() {
 
   const { customer } = job;
   const ownerFirstName = customer.firstName;
-  const status = JOB_STATUS_LABEL[job.status];
+  const status = jobStatusName(job.status);
   const deletesOn = job.chatDeletesOn ? dayLabel(job.chatDeletesOn) : undefined;
   const daysLeft = job.chatDeletesOn ? daysUntil(job.chatDeletesOn) : undefined;
 
@@ -279,24 +281,31 @@ export default function JobChatScreen() {
   }
 
   const send = () => {
+    // One at a time, so a message that fails can go back in the box
+    if (isPending) return;
     const text = draft.get().trim();
     const sentPhoto = photo;
     if (!text && !sentPhoto) return;
     draft.set("");
     setHasDraft(false);
     setPhoto(undefined);
-    postMessage
-      .mutateAsync({ id: job.id, text: text || undefined, photo: sentPhoto })
-      .then((result) => {
+    startTransition(async () => {
+      try {
+        const result = await postMessage.mutateAsync({
+          id: job.id,
+          text: text || undefined,
+          photo: sentPhoto,
+        });
         if (!result.ok) throw new Error(result.error);
-        return refreshJob();
-      })
-      .catch(() => {
-        draft.set(text);
-        setHasDraft(!!text);
-        setPhoto(sentPhoto);
+        await refreshJob();
+      } catch {
+        const restored = restoreDraft(text, draft.get());
+        draft.set(restored);
+        setHasDraft(!!restored);
+        setPhoto((picked) => picked ?? sentPhoto);
         toast.show({ label: "Couldn’t send your message. Try again." });
-      });
+      }
+    });
   };
 
   const addPhoto = (source: "camera" | "library") =>
@@ -313,7 +322,7 @@ export default function JobChatScreen() {
       { text: "Cancel", style: "cancel" },
     ]);
 
-  const canSend = hasDraft || !!photo;
+  const canSend = !isPending && (hasDraft || !!photo);
   const tapTarget =
     Platform.OS === "ios"
       ? [frame({ minHeight: 44 }), contentShape(shapes.rectangle())]

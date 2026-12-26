@@ -1,11 +1,10 @@
 "use client";
 
 import { toast } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import {
   clearCartAction,
-  logModelUploadFailureAction,
   mergeCustomerItemsAction,
-  prepareModelUploadAction,
   removeCartLineAction,
   renameSavedModelAction,
   saveModelAction,
@@ -22,12 +21,12 @@ import type {
   CustomerModel,
   LineMeasure,
   MaterialId,
-  NewRequestLine,
   SavedModel,
   UploadedFile,
 } from "@web/lib/data/types";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { withIdea } from "./ideas";
+import { MAX_NAME, MAX_QTY } from "./limits";
 
 export type CartLine = {
   modelId: string;
@@ -47,10 +46,6 @@ export type Pickup = { postalCode: string; area: string };
 
 /** The material and colour a new cart line starts with, from Settings. */
 type Usual = Pick<OrderingSettings, "usualMaterial" | "usualColourId">;
-
-/** Longest model name, as in the app. */
-export const MAX_NAME = 80;
-export const MAX_QTY = 20;
 
 /** Only what the account keeps of a model. */
 const toCustomerModel = (m: SavedModel): CustomerModel => ({
@@ -109,12 +104,6 @@ async function mergeLocalItems() {
     for (const key of Object.values(LOCAL_KEYS)) localStorage.removeItem(key);
   return result.ok;
 }
-
-/** An action that went to another page, such as login, rejects with this. */
-export const isRedirect = (error: unknown) =>
-  error instanceof Error &&
-  "digest" in error &&
-  String(error.digest).startsWith("NEXT_REDIRECT");
 
 let failedToast: string | undefined;
 
@@ -241,6 +230,18 @@ export function CustomerStoreProvider({
     if (pickup) localStorage.setItem(LOCAL_KEYS.pickup, JSON.stringify(pickup));
   }, [isLoaded, loggedIn, saved, cart, pickup]);
 
+  /**
+   * Until the merge at login has worked, a line can still be in this browser.
+   * Changes go to that copy too, so it shows them and the next merge keeps them.
+   */
+  const changeLocalCart = (change: (lines: CartLine[]) => CartLine[]) => {
+    const lines = readLocal<CartLine[]>(LOCAL_KEYS.cart);
+    if (!loggedIn || !lines) return;
+    const next = change(lines);
+    localStorage.setItem(LOCAL_KEYS.cart, JSON.stringify(next));
+    setLocalCart(next);
+  };
+
   const store: CustomerStore = {
     isLoaded,
     loggedIn,
@@ -291,27 +292,43 @@ export function CustomerStoreProvider({
           ? current.map((l) => (l.modelId === line.modelId ? line : l))
           : [...current, line],
       );
+      changeLocalCart((lines) =>
+        lines.map((l) => (l.modelId === line.modelId ? line : l)),
+      );
       if (loggedIn) reportFailure(upsertCartLineAction(toCustomerLine(line)));
     },
     setQty: (modelId, qty) => {
       const next = Math.max(1, Math.min(MAX_QTY, qty));
-      setCart((current) =>
-        current.map((l) => (l.modelId === modelId ? { ...l, qty: next } : l)),
-      );
+      const change = (lines: CartLine[]) =>
+        lines.map((l) => (l.modelId === modelId ? { ...l, qty: next } : l));
+      setCart(change);
+      changeLocalCart(change);
       if (loggedIn) reportFailure(setCartQuantityAction(modelId, next));
     },
     setLineFile: (modelId, file) => {
+      // The account may not have this line yet, and the merge leaves files out
+      const local = readLocal<CartLine[]>(LOCAL_KEYS.cart)?.find(
+        (l) => l.modelId === modelId,
+      );
+      if (local && !cart.some((l) => l.modelId === modelId)) {
+        store.upsertLine({ ...local, file });
+        return;
+      }
       setCart((current) =>
         current.map((l) => (l.modelId === modelId ? { ...l, file } : l)),
       );
       reportFailure(setCartLineFileAction(modelId, file));
     },
     removeLine: (modelId) => {
-      setCart((current) => current.filter((l) => l.modelId !== modelId));
+      const change = (lines: CartLine[]) =>
+        lines.filter((l) => l.modelId !== modelId);
+      setCart(change);
+      changeLocalCart(change);
       if (loggedIn) reportFailure(removeCartLineAction(modelId));
     },
     clearCart: () => {
       setCart([]);
+      changeLocalCart(() => []);
       if (loggedIn) reportFailure(clearCartAction());
     },
     pickup,
@@ -332,58 +349,6 @@ export function useCustomerStore() {
       "useCustomerStore must be used inside CustomerStoreProvider",
     );
   return store;
-}
-
-/** The cart as the API takes it: size and estimates only when known. */
-export const toRequestLines = (lines: CartLine[]): NewRequestLine[] =>
-  lines.map(({ model, ...line }) => ({
-    name: model.name,
-    material: line.material,
-    colourId: line.colourId,
-    quantity: line.qty,
-    sizeMm: model.sizeMm,
-    gramsEach: model.gramsEach,
-    minutesEach: model.minutesEach,
-    file: line.file,
-    sourceUrl: model.url,
-    note: line.note,
-  }));
-
-/** Model files customers can upload, for the file picker. */
-export const MODEL_FILE_TYPES = ".stl,.3mf,.obj";
-
-/**
- * Uploads a model file straight to storage. Returns the uploaded file, or a
- * message to show.
- */
-export async function uploadModelFile(
-  file: File,
-): Promise<{ file: UploadedFile } | { error: string }> {
-  const prepared = await prepareModelUploadAction({
-    name: file.name,
-    sizeBytes: file.size,
-  });
-  if (!prepared.ok) return { error: prepared.error };
-  const response = await fetch(prepared.data.url, {
-    method: "PUT",
-    body: file,
-    headers: prepared.data.headers,
-  }).catch(() => null);
-  if (!response?.ok) {
-    // Storage explains a refusal in XML, e.g. <Code>SignatureDoesNotMatch</Code>
-    const body = (await response?.text().catch(() => "")) ?? "";
-    void logModelUploadFailureAction({
-      status: response?.status ?? 0,
-      code: /<Code>([^<]{1,100})<\/Code>/.exec(body)?.[1],
-      sizeBytes: file.size,
-    }).catch(() => {});
-    return {
-      error: "Your file didn't upload. Check your connection and try again.",
-    };
-  }
-  return {
-    file: { key: prepared.data.key, name: file.name, sizeBytes: file.size },
-  };
 }
 
 /** The cart's count in the navigation. Nothing when empty. */

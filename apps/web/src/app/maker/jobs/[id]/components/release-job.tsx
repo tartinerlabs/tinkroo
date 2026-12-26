@@ -15,6 +15,7 @@ import {
   toast,
   useOverlayState,
 } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { releaseJobAction } from "@web/lib/actions";
 import { useState, useTransition } from "react";
 
@@ -50,12 +51,17 @@ export function ReleaseJob({ jobId, models, firstName, isPaid }: Props) {
     if (!message || needsDetails) return;
     setError(undefined);
     startTransition(async () => {
-      const result = await releaseJobAction(jobId, message);
-      if (result.ok) {
-        modal.close();
-        toast.success(`Released. ${firstName} is choosing another Maker.`);
-      } else {
-        setError(result.error);
+      try {
+        const result = await releaseJobAction(jobId, message);
+        if (result.ok) {
+          modal.close();
+          toast.success(`Released. ${firstName} is choosing another Maker.`);
+        } else {
+          setError(result.error);
+        }
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Check your connection and try again.");
       }
     });
   };

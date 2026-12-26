@@ -1,5 +1,5 @@
 import { ActionToolbar, CloseToolbar } from "@mobile/components/header-actions";
-import { useSaved } from "@mobile/data/store";
+import { useSaved } from "@mobile/data/saved";
 import { useToast } from "@mobile/lib/use-toast";
 import {
   checkModel,
@@ -82,7 +82,6 @@ export default function UploadModelScreen() {
       name: name.trim().slice(0, MAX_NAME),
       source: file,
       hex: "#e7e5e4",
-      isNew: true,
       ...(check?.ok
         ? {
             size: formatSize(check.sizeMm),

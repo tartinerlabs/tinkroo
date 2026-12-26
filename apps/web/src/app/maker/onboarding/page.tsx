@@ -3,11 +3,11 @@ import { BrowserAlerts } from "@web/components/settings/browser-alerts";
 import { SettingsGroup } from "@web/components/settings/settings-group";
 import {
   getOnboarding,
-  getOrderOptions,
   getOwnerProfile,
   getPrinterModels,
   getPrinterPhotos,
-} from "@web/lib/data";
+} from "@web/lib/data/maker/setup";
+import { getOrderOptions } from "@web/lib/data/order-options";
 import type {
   Material,
   OwnerOnboarding,

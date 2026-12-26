@@ -19,13 +19,14 @@ import {
   toast,
 } from "@heroui/react";
 import { Segment } from "@heroui-pro/react";
+import { isRedirect } from "@web/components/is-redirect";
 import {
   areaForPostalCodeAction,
   chooseMakersAgainAction,
   nearbyMakersAction,
   sendRequestAction,
 } from "@web/lib/actions";
-import { SERVICE_FEE_CENTS } from "@web/lib/data/mock-store";
+import { SERVICE_FEE_CENTS } from "@web/lib/data/pricing";
 import type {
   Maker,
   MaterialId,
@@ -48,12 +49,8 @@ import {
   useTransition,
 } from "react";
 import { serializeOrder } from "../orders/[id]/search-params";
-import {
-  type CartLine,
-  isRedirect,
-  toRequestLines,
-  useCustomerStore,
-} from "./customer-store";
+import { type CartLine, useCustomerStore } from "./customer-store";
+import { toRequestLines } from "./request-lines";
 
 const MATERIAL_NAME: Record<MaterialId, string> = {
   pla: "PLA",
@@ -205,15 +202,22 @@ function PostalCodeCard({ onDone }: { onDone: () => void }) {
       return;
     }
     startTransition(async () => {
-      const area = await areaForPostalCodeAction(code);
-      if (!area) {
+      try {
+        const area = await areaForPostalCodeAction(code);
+        if (!area) {
+          setError(
+            "We don't have Makers around this postal code yet. Try another one nearby.",
+          );
+          return;
+        }
+        setPickup({ postalCode: code, area });
+        onDone();
+      } catch (e) {
+        if (isRedirect(e)) throw e;
         setError(
-          "We don't have Makers around this postal code yet. Try another one nearby.",
+          "Couldn't check this postal code. Check your connection and try again.",
         );
-        return;
       }
-      setPickup({ postalCode: code, area });
-      onDone();
     });
   };
 

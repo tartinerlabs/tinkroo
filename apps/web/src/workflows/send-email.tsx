@@ -1,7 +1,8 @@
 /**
- * Sends one email about an order: an alert, or a problem report. Temporary
- * failures are retried, and an idempotency key stops a retry from sending it
- * twice. Receipts and refunds aren't here: Stripe emails those.
+ * Sends one email about an order: an alert, a problem report, or a refund that
+ * needs a person. Temporary failures are retried, and an idempotency key stops
+ * a retry from sending it twice. Receipts and refunds aren't here: Stripe
+ * emails those.
  */
 
 import { db } from "@web/db";
@@ -20,7 +21,12 @@ import { stopLinkFor } from "@web/lib/email-stop";
 import { type Message, SUPPORT, send, siteUrl } from "@web/lib/resend";
 import { eq } from "drizzle-orm";
 import type { ErrorResponse } from "resend";
-import { FatalError, getStepMetadata, RetryableError } from "workflow";
+import {
+  createHook,
+  FatalError,
+  getStepMetadata,
+  RetryableError,
+} from "workflow";
 
 type Alert = {
   type: "alert";
@@ -36,7 +42,13 @@ type Alert = {
 export type Email =
   | Alert
   /** A problem a customer reported: to us, and to them so they know we have it. */
-  | { type: "report"; to: "support" | "customer"; orderId: string };
+  | { type: "report"; to: "support" | "customer"; orderId: string }
+  /** To us: a refund that a person must make. */
+  | { type: "refundStuck"; orderId: string; paymentId: string };
+
+/** Held for 30 days by the run that tells us about a stuck refund. */
+export const refundStuckToken = (paymentId: string) =>
+  `refund-stuck:${paymentId}`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -59,21 +71,36 @@ const PROBLEM: Record<ReportReason, string> = {
 
 export async function sendEmail(email: Email) {
   "use workflow";
-  await deliver(email);
+  try {
+    await deliver(email);
+  } catch (error) {
+    // Not sent, so its token must not stop the next try for 30 days
+    if (email.type === "refundStuck")
+      createHook({ token: refundStuckToken(email.paymentId) }).dispose();
+    throw error;
+  }
 }
 
 async function deliver(email: Email) {
   "use step";
   const { stepId, attempt } = getStepMetadata();
-  const message =
-    email.type === "alert"
-      ? await alertMessage(email, stepId)
-      : await reportMessage(email.orderId, email.to, stepId);
+  const message = await messageFor(email, stepId);
   if (!message) return;
   const error = await send(message);
   if (error) throw retryOrGiveUp(error, attempt, message.tag);
 }
 deliver.maxRetries = 5;
+
+async function messageFor(email: Email, stepId: string) {
+  switch (email.type) {
+    case "alert":
+      return alertMessage(email, stepId);
+    case "report":
+      return reportMessage(email.orderId, email.to, stepId);
+    case "refundStuck":
+      return refundStuckMessage(email.orderId, email.paymentId);
+  }
+}
 
 /** Which failures are worth another try: https://resend.com/docs/api-reference/errors */
 function retryOrGiveUp(error: ErrorResponse, attempt: number, tag: string) {
@@ -93,9 +120,11 @@ function retryOrGiveUp(error: ErrorResponse, attempt: number, tag: string) {
     error.statusCode === 429 ||
     error.statusCode >= 500 ||
     error.name === "concurrent_idempotent_requests";
-  return isTemporary
-    ? new RetryableError(message, { retryAfter: 2 ** attempt * 1000 })
-    : new FatalError(message);
+  if (!isTemporary) return new FatalError(message);
+  return new RetryableError(message, {
+    // Nothing else tells us about this refund, so wait for a long outage to end
+    retryAfter: tag === "refundStuck" ? "1h" : 2 ** attempt * 1000,
+  });
 }
 
 async function alertMessage(
@@ -201,3 +230,24 @@ async function reportMessage(
     idempotencyKey: `report-support/${stepId}`,
   };
 }
+
+/** No names or addresses: the order and the payment are enough to find them. */
+const refundStuckMessage = (orderId: string, paymentId: string): Message => ({
+  to: SUPPORT,
+  subject: `Refund not complete for ${orderId}`,
+  content: (
+    <NoticeEmail
+      site={siteUrl()}
+      preview={`${orderId} · The customer does not have the money.`}
+      heading={`Refund not complete for ${orderId}`}
+      lines={[
+        `Order: ${orderId}`,
+        `Payment: ${paymentId}`,
+        "We tried to refund this payment many times, but Stripe did not complete the refund. The customer does not have the money.",
+        "Find the payment in Stripe. Read the reason, then make the refund there.",
+      ]}
+    />
+  ),
+  tag: "refundStuck",
+  idempotencyKey: `refund-stuck/${paymentId}`,
+});

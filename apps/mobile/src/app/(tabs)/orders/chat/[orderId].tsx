@@ -12,10 +12,11 @@ import { BlockMenu } from "@mobile/components/block-menu";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { statusLabel } from "@mobile/data/mock";
-import { toChatMessages } from "@mobile/data/orders";
-import { useOrders } from "@mobile/data/store";
+import { firstName, toChatMessages } from "@mobile/data/orders";
+import { useOrders } from "@mobile/data/orders-store";
 import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
+import { restoreDraft } from "@mobile/lib/restore-draft";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
@@ -30,7 +31,7 @@ import {
   useThemeColor,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -57,8 +58,14 @@ const SEND_ICON = Icon.select({
 export default function OrderChatScreen() {
   const fieldStyle = useFieldStyle();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
-  const { orders, isPending, error, refetch, markRead, sendMessage } =
-    useOrders();
+  const {
+    orders,
+    isPending: isLoading,
+    error,
+    refetch,
+    markRead,
+    sendMessage,
+  } = useOrders();
   const { toast } = useToast();
   const insets = useSafeAreaInsets();
   const accent = useThemeColor("accent");
@@ -69,6 +76,7 @@ export default function OrderChatScreen() {
   const [hasDraft, setHasDraft] = useState(false);
   /** The picked photo, shrunk to a JPEG data URL. */
   const [photo, setPhoto] = useState<string>();
+  const [isPending, startTransition] = useTransition();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const rootRef = useRef<ViewInstance>(null);
   const [topOffset, setTopOffset] = useState(0);
@@ -130,7 +138,7 @@ export default function OrderChatScreen() {
     };
   }, []);
 
-  if (!order && isPending) {
+  if (!order && isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
         <Stack.Screen options={{ title: "Chat" }} />
@@ -215,8 +223,8 @@ export default function OrderChatScreen() {
     );
   }
 
-  const ownerFirstName = owner.name.replace(/\s+\S\.$/, "");
-  const status = statusLabel[order.status];
+  const ownerFirstName = firstName(owner.name);
+  const status = statusLabel(order.status);
 
   const header = (
     <>
@@ -304,17 +312,24 @@ export default function OrderChatScreen() {
   }
 
   const send = () => {
+    // One at a time, so a message that fails can go back in the box
+    if (isPending) return;
     const text = draft.get().trim();
     const sentPhoto = photo;
     if (!text && !sentPhoto) return;
     draft.set("");
     setHasDraft(false);
     setPhoto(undefined);
-    sendMessage(order.id, text, sentPhoto).catch(() => {
-      draft.set(text);
-      setHasDraft(!!text);
-      setPhoto(sentPhoto);
-      toast.show({ label: "Couldn’t send your message. Try again." });
+    startTransition(async () => {
+      try {
+        await sendMessage(order.id, text, sentPhoto);
+      } catch {
+        const restored = restoreDraft(text, draft.get());
+        draft.set(restored);
+        setHasDraft(!!restored);
+        setPhoto((picked) => picked ?? sentPhoto);
+        toast.show({ label: "Couldn’t send your message. Try again." });
+      }
     });
   };
 
@@ -332,7 +347,7 @@ export default function OrderChatScreen() {
       { text: "Cancel", style: "cancel" },
     ]);
 
-  const canSend = hasDraft || !!photo;
+  const canSend = !isPending && (hasDraft || !!photo);
   const tapTarget =
     Platform.OS === "ios"
       ? [frame({ minHeight: 44 }), contentShape(shapes.rectangle())]

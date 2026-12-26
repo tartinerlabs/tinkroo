@@ -1,12 +1,10 @@
 import "@mobile/global.css";
 
 import { GeistMono_400Regular, useFonts } from "@expo-google-fonts/geist-mono";
-import {
-  CartProvider,
-  OrdersProvider,
-  ProfileProvider,
-  SavedProvider,
-} from "@mobile/data/store";
+import { CartProvider } from "@mobile/data/cart";
+import { OrdersProvider } from "@mobile/data/orders-store";
+import { ProfileProvider } from "@mobile/data/profile";
+import { SavedProvider } from "@mobile/data/saved";
 import { authClient } from "@mobile/lib/auth-client";
 import { usePushNotifications } from "@mobile/lib/notifications";
 import {
@@ -139,8 +137,10 @@ function ForgetWhenLoggedOut() {
     !isPending && !data?.user && (!error || error.status === 401);
 
   useEffect(() => {
-    if (!isRestoring && isLoggedOut)
-      removePersistedQueries(queryClient).catch(() => {});
+    if (isRestoring || !isLoggedOut) return;
+    // Changes still waiting to be sent would go to the next login's account
+    queryClient.getMutationCache().clear();
+    removePersistedQueries(queryClient).catch(() => {});
   }, [isRestoring, isLoggedOut, queryClient]);
 
   return null;

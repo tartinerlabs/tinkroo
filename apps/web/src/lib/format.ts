@@ -58,7 +58,8 @@ export function formatMonth(month: string) {
 
 /** "2.4 MB" */
 export function formatBytes(bytes: number) {
-  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  // From here up, whole kilobytes would round to "1000 KB"
+  if (bytes >= 999_500) return `${(bytes / 1_000_000).toFixed(1)} MB`;
   if (bytes >= 1000) return `${Math.round(bytes / 1000)} KB`;
   return `${bytes} B`;
 }
@@ -133,9 +134,11 @@ export function modelSite(url: string) {
 type JobEnding = { title: string; label: string };
 
 const JOB_ENDING: Record<
-  ReleaseCause | "cancelled",
+  ReleaseCause | "cancelled" | "unknown",
   (customer: string) => JobEnding
 > = {
+  // A newer server can send a cause this version of the app doesn't know
+  unknown: () => ({ title: "This order ended", label: "Ended" }),
   cancelled: (customer) => ({
     title: `${customer} cancelled this order`,
     label: "Cancelled",
@@ -159,4 +162,6 @@ export const jobEnding = ({
   release,
   customer,
 }: Pick<Job, "release" | "customer">) =>
-  JOB_ENDING[release?.cause ?? "cancelled"](customer.firstName);
+  (JOB_ENDING[release?.cause ?? "cancelled"] ?? JOB_ENDING.unknown)(
+    customer.firstName,
+  );

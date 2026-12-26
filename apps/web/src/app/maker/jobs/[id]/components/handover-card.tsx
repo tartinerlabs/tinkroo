@@ -11,6 +11,7 @@ import {
   Spinner,
   toast,
 } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { confirmHandoverAction } from "@web/lib/actions";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -45,19 +46,24 @@ export function HandoverCard({ jobId, firstName, pieces, isOpen }: Props) {
     if (code.length !== 4) return;
     setError(undefined);
     startTransition(async () => {
-      const result = await confirmHandoverAction(jobId, code);
-      if (result.ok) {
-        succeeded.current = true;
-        toast.success("Handed over");
-      } else if (
-        result.code === "wrong_code" ||
-        result.code === "invalid_input"
-      ) {
-        setError(result.error);
-      } else {
-        // The job changed underneath (cancelled, already handed over);
-        // the refresh may remove this card, so report it where it stays visible
-        toast.danger(result.error);
+      try {
+        const result = await confirmHandoverAction(jobId, code);
+        if (result.ok) {
+          succeeded.current = true;
+          toast.success("Handed over");
+        } else if (
+          result.code === "wrong_code" ||
+          result.code === "invalid_input"
+        ) {
+          setError(result.error);
+        } else {
+          // The job changed underneath (cancelled, already handed over);
+          // the refresh may remove this card, so report it where it stays visible
+          toast.danger(result.error);
+        }
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Check your connection and try again.");
       }
     });
   };

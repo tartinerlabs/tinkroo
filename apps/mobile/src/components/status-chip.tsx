@@ -24,10 +24,10 @@ export function StatusChip({
     <Chip
       size="sm"
       variant={status === "collected" ? "tertiary" : "soft"}
-      color={awaitingPayment ? "warning" : colorFor[status]}
+      color={awaitingPayment ? "warning" : (colorFor[status] ?? "default")}
     >
       <Chip.Label>
-        {awaitingPayment ? "Payment due" : statusLabel[status]}
+        {awaitingPayment ? "Payment due" : statusLabel(status)}
       </Chip.Label>
     </Chip>
   );

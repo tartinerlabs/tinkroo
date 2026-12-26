@@ -11,6 +11,7 @@ import {
   useMediaQuery,
 } from "@heroui/react";
 import { EmptyState } from "@heroui-pro/react";
+import { isRedirect } from "@web/components/is-redirect";
 import {
   declineRequestAction,
   dismissRequestAction,
@@ -56,9 +57,14 @@ export function RequestBoard({
   const undo = () => {
     if (!lastDeclined) return;
     startTransition(async () => {
-      const result = await undoDeclineRequestAction(lastDeclined.id);
-      setLastDeclined(undefined);
-      if (!result.ok) toast.danger(result.error);
+      try {
+        const result = await undoDeclineRequestAction(lastDeclined.id);
+        setLastDeclined(undefined);
+        if (!result.ok) toast.danger(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        toast.danger("Couldn't undo. Check your connection and try again.");
+      }
     });
   };
 
@@ -205,15 +211,25 @@ function RequestCell({
 
   const decline = () =>
     startTransition(async () => {
-      const result = await declineRequestAction(r.id);
-      if (result.ok) onDeclined();
-      else toast.danger(result.error);
+      try {
+        const result = await declineRequestAction(r.id);
+        if (result.ok) onDeclined();
+        else toast.danger(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        toast.danger("Couldn't decline. Check your connection and try again.");
+      }
     });
 
   const dismiss = () =>
     startTransition(async () => {
-      const result = await dismissRequestAction(r.id);
-      if (!result.ok) toast.danger(result.error);
+      try {
+        const result = await dismissRequestAction(r.id);
+        if (!result.ok) toast.danger(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        toast.danger("Couldn't dismiss. Check your connection and try again.");
+      }
     });
 
   const clearedText =

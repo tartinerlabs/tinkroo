@@ -1,18 +1,16 @@
 import { plural, sgd, weekdayDay, weekdayDayTime } from "@mobile/data/orders";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
+import { commissionOn, MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
 import type { Job, MaterialId, Request } from "@web/lib/data/types";
 import { jobEnding } from "@web/lib/format";
 
 // The text the Maker screens show for requests and jobs, as the web words it.
-
-export { plural, sgd };
 
 /** "PLA", "PA-CF" */
 export const materialName = (id: MaterialId) => id.toUpperCase();
 
 /** "You get S$ 38.00 after Tinkroo's 5% fee", rounded as the payment does. */
 export const youGet = (totalCents: number) =>
-  `You get ${sgd(totalCents - Math.round((totalCents * MAKER_COMMISSION_PERCENT) / 100))} after Tinkroo's ${MAKER_COMMISSION_PERCENT}% fee`;
+  `You get ${sgd(totalCents - commissionOn(totalCents))} after Tinkroo's ${MAKER_COMMISSION_PERCENT}% fee`;
 
 /** "1.9 km" */
 export const km = (n: number) => `${n.toFixed(1)} km`;
@@ -88,13 +86,28 @@ export function closedText(r: Request): [string, string] {
       "The customer cancelled this order",
       "It's no longer open. Nothing changes for you.",
     ];
-  return [
-    "Another Maker accepted this first",
-    "It's no longer open. Nothing changes for you.",
-  ];
+  if (r.state === "cleared" && (r.clearedBy ?? "other_owner") === "other_owner")
+    return [
+      "Another Maker accepted this first",
+      "It's no longer open. Nothing changes for you.",
+    ];
+  // A state or reason from a newer server that this version doesn't know.
+  return ["This request is closed", "You can't accept it any more."];
 }
 
-export const JOB_STATUS_LABEL: Record<Job["status"], string> = {
+const RELEASE_CAUSES: Record<NonNullable<Job["release"]>["cause"], true> = {
+  makerReleased: true,
+  priceDeclined: true,
+  notPaid: true,
+};
+
+/** How a job ended. A newer server may send a cause this version doesn't know. */
+export const howJobEnded = (job: Pick<Job, "release" | "customer">) =>
+  job.release && !RELEASE_CAUSES[job.release.cause]
+    ? { title: "This order ended", label: "Ended" }
+    : jobEnding(job);
+
+const JOB_STATUS_LABEL: Record<Job["status"], string> = {
   accepted: "Accepted",
   printing: "Printing",
   ready: "Ready to collect",
@@ -103,9 +116,13 @@ export const JOB_STATUS_LABEL: Record<Job["status"], string> = {
   cancelled: "Cancelled",
 };
 
+/** A newer server may send a status this version doesn't know. */
+export const jobStatusName = (status: Job["status"]) =>
+  JOB_STATUS_LABEL[status] ?? "Updated";
+
 /** The status, saying whether an accepted job is paid and can start. */
 export function jobStatusLabel(job: Job) {
-  if (job.status !== "accepted") return JOB_STATUS_LABEL[job.status];
+  if (job.status !== "accepted") return jobStatusName(job.status);
   return job.paidAt ? "Paid, ready to start" : "Waiting for payment";
 }
 
@@ -133,11 +150,14 @@ export function jobWhen(job: Job) {
       return job.collectedAt ? dayLabel(job.collectedAt) : "Collected";
     case "released":
       return job.release
-        ? `${jobEnding(job).label} ${dayLabel(job.release.at)}`
+        ? `${howJobEnded(job).label} ${dayLabel(job.release.at)}`
         : "Released";
     case "cancelled":
       return job.cancelledAt
         ? `Cancelled ${dayLabel(job.cancelledAt)}`
         : "Cancelled";
+    default:
+      // A status from a newer server that this version doesn't know.
+      return `Accepted ${dayLabel((job as Job).acceptedAt)}`;
   }
 }

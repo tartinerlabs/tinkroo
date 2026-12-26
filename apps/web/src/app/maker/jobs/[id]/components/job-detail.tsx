@@ -1,7 +1,8 @@
 import { Alert, Breadcrumbs, Card } from "@heroui/react";
 import { StatusChip } from "@web/components/status-chip";
-import { getJob, getOwnerProfile, getPickupWindowOptions } from "@web/lib/data";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
+import { getOwnerProfile } from "@web/lib/data/maker/setup";
+import { getJob, getPickupWindowOptions } from "@web/lib/data/orders/jobs";
+import { commissionOn, MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
 import type { Job } from "@web/lib/data/types";
 import {
   formatDateTime,
@@ -62,10 +63,7 @@ async function StatusCard({ job }: { job: Job }) {
               You get{" "}
               {nums(
                 formatSgd(
-                  job.quote.totalCents -
-                    Math.round(
-                      (job.quote.totalCents * MAKER_COMMISSION_PERCENT) / 100,
-                    ),
+                  job.quote.totalCents - commissionOn(job.quote.totalCents),
                 ),
               )}{" "}
               after Tinkroo&apos;s {MAKER_COMMISSION_PERCENT}% fee.

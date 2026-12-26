@@ -1,4 +1,4 @@
-import { getOnboarding } from "@web/lib/data";
+import { getOnboarding } from "@web/lib/data/maker/setup";
 import {
   getRequestSettings,
   setBreak,

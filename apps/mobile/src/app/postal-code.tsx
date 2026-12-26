@@ -9,7 +9,7 @@ import { useFieldStyle } from "@mobile/components/field-style";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { SetupFallback } from "@mobile/components/maker-setup";
-import { useProfile } from "@mobile/data/store";
+import { useProfile } from "@mobile/data/profile";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";

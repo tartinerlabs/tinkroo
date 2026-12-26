@@ -5,7 +5,7 @@ import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { StatusChip } from "@mobile/components/status-chip";
 import { statusLabel } from "@mobile/data/mock";
-import { useOrders } from "@mobile/data/store";
+import { useOrders } from "@mobile/data/orders-store";
 import type { Order } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -32,11 +32,6 @@ const ordersNeedingYou = (orders: Order[]) => [
   ...orders.filter((o) => !o.awaitingPayment && o.status === "ready"),
   ...orders.filter((o) => o.status === "expired" || o.status === "released"),
 ];
-const inProgressStatuses: Order["status"][] = [
-  "requested",
-  "accepted",
-  "printing",
-];
 
 function unreadLabel(count: number) {
   return `${count} unread ${count === 1 ? "message" : "messages"}`;
@@ -50,7 +45,7 @@ const leadLine = (order: Order) =>
 const rowLabel = (order: Order) =>
   [
     order.title,
-    order.awaitingPayment ? "Payment due" : statusLabel[order.status],
+    order.awaitingPayment ? "Payment due" : statusLabel(order.status),
     order.summary,
     order.unread ? unreadLabel(order.unread) : null,
   ]
@@ -326,8 +321,9 @@ export default function OrdersScreen() {
   }
 
   const needsYou = ordersNeedingYou(orders);
+  // The rest, with any status this version doesn't know, so none goes missing.
   const inProgress = orders.filter(
-    (o) => !o.awaitingPayment && inProgressStatuses.includes(o.status),
+    (o) => !needsYou.includes(o) && o.status !== "collected",
   );
   const done = orders.filter((o) => o.status === "collected");
 

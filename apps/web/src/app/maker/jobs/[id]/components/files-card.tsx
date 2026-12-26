@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Card, Spinner, toast } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { ModelLink } from "@web/components/model-link";
 import { jobFileLinkAction } from "@web/lib/actions";
 import type { JobFile, OrderLine } from "@web/lib/data/types";
@@ -94,9 +95,16 @@ function DownloadButton({ jobId, file }: { jobId: string; file: JobFile }) {
   const [isPending, startTransition] = useTransition();
   const download = () =>
     startTransition(async () => {
-      const result = await jobFileLinkAction(jobId, file.id);
-      if (result.ok) window.location.assign(result.data.url);
-      else toast.danger(result.error);
+      try {
+        const result = await jobFileLinkAction(jobId, file.id);
+        if (result.ok) window.location.assign(result.data.url);
+        else toast.danger(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        toast.danger(
+          "Couldn't download the file. Check your connection and try again.",
+        );
+      }
     });
   return (
     <Button

@@ -16,6 +16,8 @@ import {
   type SealedLiveQuery,
 } from "@neon/realtime/client";
 import { RealtimeProvider, useLiveQuery } from "@neon/realtime-react";
+import { isRedirect } from "@web/components/is-redirect";
+import { restoreDraft } from "@web/components/restore-draft";
 import type { ActionResult, ChatMessage as Message } from "@web/lib/data/types";
 import { formatDateTime } from "@web/lib/format";
 import { shrinkPhoto } from "@web/lib/shrink-photo";
@@ -157,7 +159,8 @@ export function ChatThread({
   useEffect(() => {
     if (!firstUnreadId) return;
     startBackgroundTransition(async () => {
-      await markRead(threadId);
+      // They stay unread, and are marked read the next time the chat opens
+      await markRead(threadId).catch(() => {});
     });
   }, [firstUnreadId, markRead, threadId]);
 
@@ -175,6 +178,12 @@ export function ChatThread({
     const sentPhoto = photo;
     setDraft("");
     setPhoto(undefined);
+    // Keep what they wrote, then and since, so nothing is lost
+    const failed = (message: string) => {
+      setDraft((typed) => restoreDraft(text, typed));
+      setPhoto((picked) => picked ?? sentPhoto);
+      toast.danger(message);
+    };
     startTransition(async () => {
       addShown({
         id: `pending-${Date.now()}`,
@@ -183,12 +192,14 @@ export function ChatThread({
         photo: sentPhoto,
         at: new Date().toISOString(),
       });
-      const result = await sendMessage(threadId, text, sentPhoto);
-      if (!result.ok) {
-        // Keep what they wrote so nothing is lost
-        setDraft(text);
-        setPhoto(sentPhoto);
-        toast.danger(result.error);
+      try {
+        const result = await sendMessage(threadId, text, sentPhoto);
+        if (!result.ok) failed(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        failed(
+          "Your message didn't send. Check your connection and try again.",
+        );
       }
     });
   };

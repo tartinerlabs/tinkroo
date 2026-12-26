@@ -13,12 +13,12 @@ import {
 import { useFieldStyle } from "@mobile/components/field-style";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
-import { useSaved } from "@mobile/data/store";
+import { useSaved } from "@mobile/data/saved";
 import {
   linkedModel,
   type ModelLink,
   parseModelLink,
-} from "@mobile/lib/model-link";
+} from "@web/lib/model-link";
 import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import { Typography, useThemeColor } from "heroui-native";

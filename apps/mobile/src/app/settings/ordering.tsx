@@ -7,7 +7,7 @@ import {
   SettingsForm,
   useSave,
 } from "@mobile/components/settings";
-import { useProfile } from "@mobile/data/store";
+import { useProfile } from "@mobile/data/profile";
 import { authClient } from "@mobile/lib/auth-client";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

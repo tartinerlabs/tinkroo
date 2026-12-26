@@ -1,6 +1,6 @@
 import { serializeOnboarding } from "@web/app/maker/onboarding/search-params";
 import { serializePayoutsSettings } from "@web/app/maker/settings/payouts/search-params";
-import { payoutsLink } from "@web/lib/data";
+import { payoutsLink } from "@web/lib/data/maker/payouts-link";
 import { redirect } from "next/navigation";
 import { type NextRequest, NextResponse } from "next/server";
 import { loadPayoutsStartSearchParams } from "./search-params";

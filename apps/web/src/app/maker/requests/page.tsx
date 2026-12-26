@@ -6,15 +6,14 @@ import {
   Link,
   Skeleton,
 } from "@heroui/react";
+import { getOnboarding, getOwnerProfile } from "@web/lib/data/maker/setup";
+import { getOrderOptions } from "@web/lib/data/order-options";
+import { getJob } from "@web/lib/data/orders/jobs";
 import {
-  getJob,
-  getOnboarding,
-  getOrderOptions,
-  getOwnerProfile,
   getReadyOnOptions,
   getRequest,
   listRequests,
-} from "@web/lib/data";
+} from "@web/lib/data/orders/requests";
 import { getNotificationSettings } from "@web/lib/data/settings/notifications";
 import { getRequestSettings } from "@web/lib/data/settings/requests";
 import type { Material, OwnerProfile } from "@web/lib/data/types";

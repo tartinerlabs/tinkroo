@@ -1,7 +1,7 @@
 import type { SavedModel } from "@web/lib/data/types";
 
 /**
- * Same as apps/mobile/src/lib/model-link.ts.
+ * The app bundles this file, so no server imports.
  *
  * Reads a model link from Printables, MakerWorld or Thingiverse. Links are
  * saved as they are: nothing is fetched from the model sites.

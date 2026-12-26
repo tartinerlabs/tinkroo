@@ -12,7 +12,16 @@ export const colours: Colour[] = [
   { id: "grey", name: "Grey", hex: "#9a9ea8" },
   { id: "sand", name: "Sand", hex: "#d8c3a0" },
   { id: "blue", name: "Deep blue", hex: "#2f4a8a" },
+  { id: "black", name: "Black", hex: "#1d1e22" },
 ];
+
+/** A line's colour. One this version doesn't know never gets another's name. */
+export const colourOf = (id: string): Colour =>
+  colours.find((c) => c.id === id) ?? {
+    id,
+    name: "Another colour",
+    hex: "#e7e5e4",
+  };
 
 export const materials = [
   { id: "PLA", label: "PLA", hint: "Rigid, indoor use" },
@@ -28,7 +37,6 @@ export const savedModels: SavedModel[] = [
     parts: 3,
     size: "118 × 64 × 40 mm",
     hex: "#3a3d45",
-    isNew: true,
     grams: 46,
     minutes: 200,
   },
@@ -164,7 +172,7 @@ export const ratingTags: { id: RatingTag; label: string }[] = [
   { id: "well-packed", label: "Well packed" },
 ];
 
-export const statusLabel: Record<Order["status"], string> = {
+const STATUS_LABEL: Record<Order["status"], string> = {
   requested: "Requested",
   expired: "Not accepted",
   released: "Choose again",
@@ -174,10 +182,6 @@ export const statusLabel: Record<Order["status"], string> = {
   collected: "Collected",
 };
 
-/** "3 h 20 min", "7 h", "45 min" */
-export function formatMinutes(minutes: number) {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
-}
+/** A newer server may send a status this version doesn't know. */
+export const statusLabel = (status: Order["status"]) =>
+  STATUS_LABEL[status] ?? "Updated";

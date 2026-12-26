@@ -37,12 +37,13 @@ const FIRST = 3;
 
 const cardName = (card: SavedCard) => `${card.brand} ending ${card.last4}`;
 
-const receiptStatus = ({ refund, paidAt }: ReceiptSummary) =>
-  !refund
-    ? `Paid ${formatDate(paidAt)}`
-    : refund.state === "done"
-      ? `Refunded ${formatDate(refund.at)}`
-      : "Refund on its way";
+const receiptStatus = ({ refund, paidAt }: ReceiptSummary) => {
+  if (!refund) return `Paid ${formatDate(paidAt)}`;
+  if (refund.state === "done") return `Refunded ${formatDate(refund.at)}`;
+  if (refund.state === "pending") return "Refund on its way";
+  // A state from a newer server that this version doesn't know.
+  return "Refund updated";
+};
 
 /** A Stripe error in plain words. Nothing is charged when saving a card. */
 function cardErrorMessage(error: {

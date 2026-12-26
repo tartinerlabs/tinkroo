@@ -10,15 +10,12 @@ import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { useWays, WayList } from "@mobile/components/ways-to-add";
-import { colours } from "@mobile/data/mock";
-import {
-  pickModelFile,
-  useCart,
-  useModelFileUpload,
-  useProfile,
-} from "@mobile/data/store";
+import { useCart } from "@mobile/data/cart";
+import { colourOf } from "@mobile/data/mock";
+import { useProfile } from "@mobile/data/profile";
 import type { CartLine, SavedModel } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
+import { pickModelFile, useModelFileUpload } from "@mobile/lib/model-upload";
 import { useToast } from "@mobile/lib/use-toast";
 import { formatBytes } from "@web/lib/format";
 import { router } from "expo-router";
@@ -97,7 +94,7 @@ export default function CartScreen() {
   const items = lines.map((line) => ({
     line,
     model: line.model,
-    colour: colours.find((c) => c.id === line.colourId) ?? colours[0],
+    colour: colourOf(line.colourId),
   }));
 
   const pieces = items.reduce((sum, { line }) => sum + line.qty, 0);

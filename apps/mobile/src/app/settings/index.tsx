@@ -10,7 +10,7 @@ import {
   Supporting,
 } from "@mobile/components/settings";
 import { models } from "@mobile/data/mock";
-import { useProfile } from "@mobile/data/store";
+import { useProfile } from "@mobile/data/profile";
 import { authClient } from "@mobile/lib/auth-client";
 import { switchMode } from "@mobile/lib/mode";
 import { useNotificationStatus } from "@mobile/lib/notifications";

@@ -10,6 +10,7 @@ import {
   Spinner,
   toast,
 } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { changePickupWindowAction } from "@web/lib/actions";
 import { useState, useTransition } from "react";
 
@@ -36,12 +37,17 @@ export function ChangePickupForm({
     if (!pickupWindow) return;
     setError(undefined);
     startTransition(async () => {
-      const result = await changePickupWindowAction(jobId, pickupWindow);
-      if (result.ok) {
-        setPickupWindow(null);
-        toast.success(`Pickup time changed. ${customerName} can see it.`);
-      } else {
-        setError(result.error);
+      try {
+        const result = await changePickupWindowAction(jobId, pickupWindow);
+        if (result.ok) {
+          setPickupWindow(null);
+          toast.success(`Pickup time changed. ${customerName} can see it.`);
+        } else {
+          setError(result.error);
+        }
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Check your connection and try again.");
       }
     });
   };

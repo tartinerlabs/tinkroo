@@ -12,6 +12,7 @@ import {
   Select,
   TextField,
 } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { updatePickupLocationAction } from "@web/lib/actions";
 import NextLink from "next/link";
 import { type FormEvent, useState, useTransition } from "react";
@@ -48,17 +49,22 @@ export function PickupForm({
     setError(null);
     const postal = code.trim();
     startTransition(async () => {
-      const result = await updatePickupLocationAction(
-        {
-          postalCode: postal,
-          area: askArea && pickArea ? pickArea : undefined,
-        },
-        next,
-      );
-      if (!result.ok) {
-        // A valid code we can't place: let the owner choose the area.
-        if (/^\d{6}$/.test(postal)) setAskArea(true);
-        setError(result.error);
+      try {
+        const result = await updatePickupLocationAction(
+          {
+            postalCode: postal,
+            area: askArea && pickArea ? pickArea : undefined,
+          },
+          next,
+        );
+        if (!result.ok) {
+          // A valid code we can't place: let the owner choose the area.
+          if (/^\d{6}$/.test(postal)) setAskArea(true);
+          setError(result.error);
+        }
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Couldn't save. Check your connection and try again.");
       }
     });
   }

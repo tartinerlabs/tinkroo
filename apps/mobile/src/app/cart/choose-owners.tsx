@@ -18,9 +18,12 @@ import { MenuToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { SetupFallback } from "@mobile/components/maker-setup";
 import { ModelTile } from "@mobile/components/model-tile";
-import { colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
-import { plural, toOwner } from "@mobile/data/orders";
-import { sizeMm, useCart, useOrders, useProfile } from "@mobile/data/store";
+import { sizeMm } from "@mobile/data/account-items";
+import { useCart } from "@mobile/data/cart";
+import { colourOf, colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
+import { canCancel, plural, toOwner } from "@mobile/data/orders";
+import { useOrders } from "@mobile/data/orders-store";
+import { useProfile } from "@mobile/data/profile";
 import type { Material, Owner } from "@mobile/data/types";
 import {
   requestNotifications,
@@ -30,7 +33,7 @@ import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isTRPCClientError } from "@trpc/client";
-import { SERVICE_FEE_CENTS } from "@web/lib/data/mock-store";
+import { SERVICE_FEE_CENTS } from "@web/lib/data/pricing";
 import type { PriceEstimate, ReleaseCause } from "@web/lib/data/types";
 import { AppleMaps } from "expo-maps";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -255,6 +258,13 @@ const RELEASED: Record<
   },
 };
 
+/** For a cause from a newer server that this version doesn't know. */
+const RELEASED_OTHER: (typeof RELEASED)[ReleaseCause] = {
+  title: () => "Your order came back to you",
+  detail: (maker, day) =>
+    `Your order came back from ${maker} on ${day}, so they aren’t listed.`,
+};
+
 export default function ChooseOwnersScreen() {
   const { orderId, pick, picked, pickedAt } = useLocalSearchParams<{
     orderId?: string;
@@ -294,6 +304,8 @@ export default function ChooseOwnersScreen() {
     "foreground",
   ]);
   const order = orderId ? orders.find((o) => o.id === orderId) : undefined;
+  const released =
+    RELEASED[order?.releaseCause ?? "makerReleased"] ?? RELEASED_OTHER;
   // The cart as the API takes it: one line per model. Size and estimates go
   // only when known; a linked model sends its link for the maker to check.
   const requestLines = lines.map(({ model, ...line }) => ({
@@ -731,8 +743,7 @@ export default function ChooseOwnersScreen() {
         qty: line.qty,
       }))
     : lines.map((line) => {
-        const colour =
-          colours.find((c) => c.id === line.colourId) ?? colours[0];
+        const colour = colourOf(line.colourId);
         return {
           key: line.modelId,
           hex: colour.hex,
@@ -1157,7 +1168,7 @@ export default function ChooseOwnersScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      {order ? (
+      {order && canCancel(order) ? (
         <MenuToolbar
           accessibilityLabel="Order actions"
           items={[
@@ -1186,9 +1197,7 @@ export default function ChooseOwnersScreen() {
             />
             <Typography type="body-sm" color="muted">
               {order.status === "released"
-                ? RELEASED[order.releaseCause ?? "makerReleased"].title(
-                    order.releasedBy ?? "Your Maker",
-                  )
+                ? released.title(order.releasedBy ?? "Your Maker")
                 : "No Maker accepted"}
             </Typography>
             <Typography.Heading type="h4">Choose new Makers</Typography.Heading>
@@ -1226,7 +1235,7 @@ export default function ChooseOwnersScreen() {
               <Separator />
               {order.status === "released" ? (
                 <Typography type="body-sm">
-                  {RELEASED[order.releaseCause ?? "makerReleased"].detail(
+                  {released.detail(
                     order.releasedBy ?? "Your Maker",
                     order.releasedAt?.split(",")[0] ?? "",
                   )}{" "}

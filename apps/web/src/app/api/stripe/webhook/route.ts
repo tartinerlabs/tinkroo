@@ -1,6 +1,11 @@
 import { db } from "@web/db";
 import { stripeEvents } from "@web/db/schema/stripe";
-import { applyDispute, applyRefund, syncPayment } from "@web/lib/payments";
+import {
+  applyDispute,
+  refundLater,
+  syncPayment,
+  syncRefunds,
+} from "@web/lib/payments";
 import { syncPayouts } from "@web/lib/payouts";
 import { getStripe } from "@web/lib/stripe";
 import { eq } from "drizzle-orm";
@@ -129,9 +134,14 @@ async function snapshotEvent(payload: string, signature: string) {
       }
       case "refund.created":
       case "refund.updated":
-      case "refund.failed":
-        await applyRefund(await getStripe().refunds.retrieve(e.data.object.id));
+      case "refund.failed": {
+        const { payment_intent: intent } = e.data.object;
+        const intentId = typeof intent === "string" ? intent : intent?.id;
+        const payment = intentId ? await syncRefunds(intentId) : null;
+        // It failed, so the customer still waits for the money
+        if (payment?.isDue) await refundLater(payment.orderId);
         return;
+      }
       case "charge.dispute.created":
       case "charge.dispute.updated":
       case "charge.dispute.closed":

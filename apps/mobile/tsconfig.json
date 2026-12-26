@@ -1,7 +1,9 @@
 {
   "extends": ["expo/tsconfig.base", "../../tsconfig.json"],
   "compilerOptions": {
-    "strict": true
+    "strict": true,
+    // Repeated from the root: Biome doesn't read inherited paths, and needs them to find import cycles
+    "paths": { "@mobile/*": ["./src/*"], "@web/*": ["../web/src/*"] }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

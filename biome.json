@@ -12,6 +12,7 @@
       "**",
       "!!.claude/worktrees",
       "!!apps/web/drizzle",
+      "!!apps/web/src/app/.well-known/workflow",
       "!apps/mobile/src/uniwind-types.d.ts"
     ]
   },
@@ -22,9 +23,27 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "recommended": true,
+      "suspicious": {
+        "noImportCycles": "error"
+      },
+      "performance": {
+        "noBarrelFile": "error"
+      }
     }
   },
+  "overrides": [
+    {
+      "includes": ["apps/mobile/src/app/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noBarrelFile": "off"
+          }
+        }
+      }
+    }
+  ],
   "javascript": {
     "formatter": {
       "quoteStyle": "double"

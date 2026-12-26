@@ -1,10 +1,10 @@
 import { Breadcrumbs, Skeleton } from "@heroui/react";
-import { getMyOrder } from "@web/lib/data";
+import { getMyOrder } from "@web/lib/data/orders/customer-orders";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MakerPicker } from "../../../components/maker-picker";
-import { PrintAgainButton } from "../components/order-actions";
+import { PrintAgainButton } from "../components/print-again-button";
 
 export const metadata: Metadata = { title: "Choose Makers again" };
 

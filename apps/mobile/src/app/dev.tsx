@@ -1,12 +1,14 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
 import { Host } from "@mobile/components/host";
+import { useCart } from "@mobile/data/cart";
 import { savedModels } from "@mobile/data/mock";
-import { useCart, useProfile, useSaved } from "@mobile/data/store";
+import { useProfile } from "@mobile/data/profile";
+import { useSaved } from "@mobile/data/saved";
 import { authClient } from "@mobile/lib/auth-client";
-import { linkedModel, parseModelLink } from "@mobile/lib/model-link";
 import { removePersistedQueries } from "@mobile/lib/query-persister";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { linkedModel, parseModelLink } from "@web/lib/model-link";
 import Constants from "expo-constants";
 import { type Href, Redirect, router } from "expo-router";
 import * as Updates from "expo-updates";

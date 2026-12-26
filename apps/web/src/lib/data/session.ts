@@ -1,3 +1,9 @@
+/**
+ * Who is signed in. The data layer reads it from the request headers, so reads
+ * of an account's data are per request: pages wrap them in <Suspense>. Fixed
+ * lists are static, and getOrderOptions is cached for everyone.
+ */
+
 import "server-only";
 import { serializeLogin } from "@web/app/(auth)/login/search-params";
 import { auth } from "@web/lib/auth";
@@ -50,3 +56,14 @@ export async function signedInSessionId() {
   if (!session) return toLogin();
   return session.session.id;
 }
+
+/**
+ * The signed-in account's name, email and photo, for navigation. Null when
+ * logged out: Overview, Saved and the cart open without an account.
+ */
+export const getCurrentUser = cache(async () => {
+  const user = await sessionUser();
+  if (!user) return null;
+  const { id, name, email, image } = user;
+  return { id, name, email, image };
+});

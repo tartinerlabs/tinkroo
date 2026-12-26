@@ -306,7 +306,7 @@ export function maker(s: Snapshot, userId: string, distanceKm: number): Maker {
   return {
     ...summary,
     distanceKm,
-    areaCenter: o.areaCenter ?? { latitude: 0, longitude: 0 },
+    areaCenter: o.areaCenter,
     displayName: o.profile?.displayName ?? summary.name,
     yearsExperience: o.profile?.yearsExperience,
     hours: o.profile?.hours,

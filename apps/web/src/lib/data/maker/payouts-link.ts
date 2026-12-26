@@ -8,8 +8,16 @@ import { signedInUser } from "../session";
 import type { ActionResult } from "../types";
 import { loadMaker } from "./record";
 
-/** App schemes Stripe may send a Maker back to (one per build), as in auth.ts. */
-const APP_SCHEMES = ["tinkroo:", "tinkroo-preview:", "tinkroo-dev:", "exp:"];
+/**
+ * App schemes Stripe may send a Maker back to (one per build), as in auth.ts.
+ * Expo Go's exp:// opens anyone's app, so only while developing.
+ */
+const APP_SCHEMES = [
+  "tinkroo:",
+  "tinkroo-preview:",
+  "tinkroo-dev:",
+  ...(process.env.NODE_ENV === "development" ? ["exp:"] : []),
+];
 
 /**
  * This site's public address, for links Stripe sends people back to. Read from

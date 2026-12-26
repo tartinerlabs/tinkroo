@@ -182,9 +182,9 @@ export type Maker = OwnerSummary & {
   distanceKm: number;
   /**
    * The owner's planning area anchor plus a fixed offset, for a map circle.
-   * Never their address.
+   * Never their address. Unset while unknown: the app then shows no map.
    */
-  areaCenter: { latitude: number; longitude: number };
+  areaCenter?: { latitude: number; longitude: number };
   /** The profile's display name, or the person's name before setup. */
   displayName: string;
   yearsExperience?: number;

@@ -42,6 +42,10 @@ import { lineMeasure } from "./measures";
 const MODEL_LINK =
   /^https:\/\/(?:www\.printables\.com|makerworld\.com|www\.thingiverse\.com)\//;
 
+/** A model page on a site we take links from, and no longer than the app sends. */
+export const isModelLink = (url: string) =>
+  url.length <= 2000 && MODEL_LINK.test(url);
+
 /** The model's columns, checked and tidied, or why it can't be kept. */
 function modelColumns(
   m: CustomerModel,
@@ -52,7 +56,7 @@ function modelColumns(
   if (!name) return { error: "Give the model a name." };
   if (!m.source.trim() || m.source.length > 200)
     return { error: "This model can't be saved." };
-  if (m.url && !MODEL_LINK.test(m.url))
+  if (m.url && !isModelLink(m.url))
     return {
       error: "Use a link from Printables, MakerWorld or Thingiverse.",
     };
@@ -109,8 +113,8 @@ function fromModelRow(row: {
   };
 }
 
-/** Why a cart line can't be kept, if it can't. */
-function cartLineError(line: Omit<CustomerCartLine, "model">) {
+/** Why a cart line can't be kept or sent, if it can't. */
+export function cartLineError(line: Omit<CustomerCartLine, "model">) {
   if (!MATERIALS.some((m) => m.id === line.material))
     return "Pick one of the materials on offer.";
   if (!Object.hasOwn(COLOURS, line.colourId))
@@ -199,7 +203,8 @@ export async function saveModel(
     return fail("invalid_input", "This model can't be saved.");
   const photoKey =
     model.photoKey?.startsWith(savedPhotoPrefix(user.id)) &&
-    !model.photoKey.includes("..")
+    !model.photoKey.includes("..") &&
+    model.photoKey.length <= 500
       ? model.photoKey
       : null;
   await postgres

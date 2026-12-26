@@ -20,6 +20,30 @@ export const photoStore = new S3Client({ forcePathStyle: true });
 export const isUuid = (id: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
+/**
+ * Saves a photo (an image data URL) under a random name after `prefix` and
+ * returns its key. Null when it isn't a data URL.
+ */
+async function storePhoto(bucket: string, prefix: string, photo: string) {
+  const match = /^data:(image\/(\w+));base64,(.+)$/.exec(photo);
+  if (!match) return null;
+  const key = `${prefix}${crypto.randomUUID()}.${match[2] === "jpeg" ? "jpg" : match[2]}`;
+  await photoStore.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: Buffer.from(match[3], "base64"),
+      ContentType: match[1],
+    }),
+  );
+  return key;
+}
+
+const photoLink = (bucket: string, key: string) =>
+  getSignedUrl(photoStore, new GetObjectCommand({ Bucket: bucket, Key: key }), {
+    expiresIn: PHOTO_LINK_SECONDS,
+  });
+
 /** Saves the new photos (data URLs) to the bucket and returns every photo as a key. */
 export async function storePhotos(
   userId: string,
@@ -28,18 +52,10 @@ export async function storePhotos(
 ): Promise<PrinterPhotos> {
   const store = async (slot: keyof PrinterPhotos) => {
     const photo = photos[slot];
-    const match = photo && /^data:(image\/(\w+));base64,(.+)$/.exec(photo);
-    if (!match) return photo;
-    const key = `makers/${userId}/printers/${printerId}/${slot}-${crypto.randomUUID()}.${match[2] === "jpeg" ? "jpg" : match[2]}`;
-    await photoStore.send(
-      new PutObjectCommand({
-        Bucket: PHOTO_BUCKET,
-        Key: key,
-        Body: Buffer.from(match[3], "base64"),
-        ContentType: match[1],
-      }),
-    );
-    return key;
+    if (!photo) return photo;
+    const prefix = `makers/${userId}/printers/${printerId}/${slot}-`;
+    // Anything else is the key of a photo already saved
+    return (await storePhoto(PHOTO_BUCKET, prefix, photo)) ?? photo;
   };
   const [printer, serial, print] = await Promise.all([
     store("printer"),
@@ -70,27 +86,15 @@ export async function storeChatPhoto(
   makerUserId: string,
   photo: string,
 ) {
-  const match = /^data:(image\/(\w+));base64,(.+)$/.exec(photo);
-  if (!match) throw new Error("Not a photo");
-  const key = `orders/${orderId}/${makerUserId}/${crypto.randomUUID()}.${match[2] === "jpeg" ? "jpg" : match[2]}`;
-  await photoStore.send(
-    new PutObjectCommand({
-      Bucket: CHAT_PHOTO_BUCKET,
-      Key: key,
-      Body: Buffer.from(match[3], "base64"),
-      ContentType: match[1],
-    }),
-  );
+  const prefix = `orders/${orderId}/${makerUserId}/`;
+  const key = await storePhoto(CHAT_PHOTO_BUCKET, prefix, photo);
+  if (!key) throw new Error("Not a photo");
   return key;
 }
 
 /** A short-lived link to a chat photo, for the people in that chat. */
 export function chatPhotoLink(key: string) {
-  return getSignedUrl(
-    photoStore,
-    new GetObjectCommand({ Bucket: CHAT_PHOTO_BUCKET, Key: key }),
-    { expiresIn: PHOTO_LINK_SECONDS },
-  );
+  return photoLink(CHAT_PHOTO_BUCKET, key);
 }
 
 export const SAVED_PHOTO_BUCKET = "saved-photos";
@@ -99,26 +103,14 @@ export const savedPhotoPrefix = (userId: string) =>
   `customers/${userId}/saved/`;
 
 export function savedPhotoLink(key: string) {
-  return getSignedUrl(
-    photoStore,
-    new GetObjectCommand({ Bucket: SAVED_PHOTO_BUCKET, Key: key }),
-    { expiresIn: PHOTO_LINK_SECONDS },
-  );
+  return photoLink(SAVED_PHOTO_BUCKET, key);
 }
 
 /** Saves a checked photo (a data URL) of a saved model and returns its key. */
 export async function storeSavedPhoto(userId: string, photo: string) {
-  const match = /^data:(image\/(\w+));base64,(.+)$/.exec(photo);
-  if (!match) throw new Error("Not a photo");
-  const key = `${savedPhotoPrefix(userId)}${crypto.randomUUID()}.${match[2] === "jpeg" ? "jpg" : match[2]}`;
-  await photoStore.send(
-    new PutObjectCommand({
-      Bucket: SAVED_PHOTO_BUCKET,
-      Key: key,
-      Body: Buffer.from(match[3], "base64"),
-      ContentType: match[1],
-    }),
-  );
+  const prefix = savedPhotoPrefix(userId);
+  const key = await storePhoto(SAVED_PHOTO_BUCKET, prefix, photo);
+  if (!key) throw new Error("Not a photo");
   return key;
 }
 

@@ -12,3 +12,7 @@ export const CART_LINES_MAX = 100;
  */
 export const REQUEST_LINES_MAX = 2 * CART_LINES_MAX;
 export const LINE_NOTE_MAX = 300;
+/** Longest chat message. */
+export const CHAT_TEXT_MAX = 2000;
+/** Longest reason a Maker gives for declining or releasing an order. */
+export const REASON_MAX = 300;

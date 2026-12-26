@@ -33,11 +33,11 @@ import { setStatus } from "./transitions";
 /**
  * Requests nobody accepted in 24 h go to other Makers if the customer chose
  * that, and otherwise become Expired. Runs when each one's time is up
- * (workflows/expire-request.ts) and on every read, and is safe by several at
- * once. Whoever is looking may not be the customer: everything here is done
- * for the order's own customer.
+ * (workflows/expire-request.ts) for that order only, and on every read for all
+ * of them. Safe by several at once. Whoever is looking may not be the
+ * customer: everything here is done for the order's own customer.
  */
-export async function expireRequests() {
+export async function expireRequests(orderId?: string) {
   const due = await postgres
     .select({
       id: orderTable.id,
@@ -55,6 +55,7 @@ export async function expireRequests() {
       and(
         eq(orderTable.status, "requested"),
         lte(orderTable.expiresAt, new Date()),
+        orderId === undefined ? undefined : eq(orderTable.id, orderId),
       ),
     );
   if (due.length === 0) return;
@@ -180,9 +181,9 @@ export const newRequestPush = (
 });
 
 /** Expires this request on time. Without it, the next read does. */
-export function expireLater(expiresAt: Date) {
+export function expireLater(id: string, expiresAt: Date) {
   after(() =>
-    start(expireRequest, [expiresAt]).catch((error) =>
+    start(expireRequest, [expiresAt, id]).catch((error) =>
       console.error("[orders] couldn't start the expiry timer", error),
     ),
   );
@@ -256,6 +257,6 @@ export async function sendRound(
     );
     return true;
   });
-  if (sent) expireLater(expiresAt);
+  if (sent) expireLater(row.id, expiresAt);
   return sent;
 }

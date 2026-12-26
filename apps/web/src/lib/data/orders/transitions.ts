@@ -14,6 +14,27 @@ import { dayLabel, timeLabel } from "../time";
 import type { OrderStatus } from "../types";
 import type { Snapshot } from "./rows";
 
+/*
+ * The allowed order status moves, and what makes each one. Every status is
+ * written by setStatus below, except the two marked *.
+ *
+ * | From                                   | To        | By                                   |
+ * | -------------------------------------- | --------- | ------------------------------------ |
+ * | (new)                                  | requested | sendRequest*                         |
+ * | requested                              | requested | askOtherMakers, once: a new round    |
+ * | requested                              | expired   | expireRequests*, after 24 hours      |
+ * | requested                              | accepted  | acceptRequest                        |
+ * | expired, released                      | requested | chooseMakersAgain: a new round       |
+ * | accepted (not paid)                    | released  | declinePrice, releaseUnpaid          |
+ * | accepted, printing                     | released  | releaseJob: refunded if paid         |
+ * | accepted (paid)                        | printing  | startPrinting                        |
+ * | printing                               | ready     | markReady, with every model printed  |
+ * | ready (handed over)                    | collected | confirmCollected                     |
+ * | requested, expired, released, accepted | cancelled | cancelOrder: refunded if paid        |
+ *
+ * Nothing follows collected or cancelled.
+ */
+
 type Tx = Parameters<Parameters<typeof postgres.transaction>[0]>[0];
 
 /**

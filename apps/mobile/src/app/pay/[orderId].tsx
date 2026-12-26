@@ -1,7 +1,7 @@
 import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { Host } from "@mobile/components/host";
-import { useOrders } from "@mobile/data/store";
+import { useOrders } from "@mobile/data/orders-store";
 import { usePaymentSheetAppearance } from "@mobile/lib/use-payment-sheet-appearance";
 import { useToast } from "@mobile/lib/use-toast";
 import {

@@ -3,7 +3,7 @@ import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { Host } from "@mobile/components/host";
 import { MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
 import { toOwner } from "@mobile/data/orders";
-import { useProfile } from "@mobile/data/store";
+import { useProfile } from "@mobile/data/profile";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";

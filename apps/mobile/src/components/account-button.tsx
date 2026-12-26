@@ -1,5 +1,5 @@
 import { useMakerSetup } from "@mobile/components/maker-setup";
-import { useCart } from "@mobile/data/store";
+import { useCart } from "@mobile/data/cart";
 import { authClient } from "@mobile/lib/auth-client";
 import { useMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";

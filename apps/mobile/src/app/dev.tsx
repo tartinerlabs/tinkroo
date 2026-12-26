@@ -1,7 +1,9 @@
 import { FieldGroup, ListItem, Text } from "@expo/ui";
 import { Host } from "@mobile/components/host";
+import { useCart } from "@mobile/data/cart";
 import { savedModels } from "@mobile/data/mock";
-import { useCart, useProfile, useSaved } from "@mobile/data/store";
+import { useProfile } from "@mobile/data/profile";
+import { useSaved } from "@mobile/data/saved";
 import { authClient } from "@mobile/lib/auth-client";
 import { removePersistedQueries } from "@mobile/lib/query-persister";
 import { useToast } from "@mobile/lib/use-toast";

@@ -1,11 +1,7 @@
 import { ModelTile } from "@mobile/components/model-tile";
-import {
-  formatMinutes,
-  type IdeaCategory,
-  ideas,
-  models,
-} from "@mobile/data/mock";
-import { useSaved } from "@mobile/data/store";
+import { type IdeaCategory, ideas, models } from "@mobile/data/mock";
+import { useSaved } from "@mobile/data/saved";
+import { formatMinutes } from "@web/lib/format";
 import { router, Stack } from "expo-router";
 import { PressableFeedback, TagGroup, Typography } from "heroui-native";
 import { useState } from "react";

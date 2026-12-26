@@ -12,7 +12,7 @@ import { BlockMenu } from "@mobile/components/block-menu";
 import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { SetupFallback } from "@mobile/components/maker-setup";
-import { dayLabel, JOB_STATUS_LABEL } from "@mobile/data/jobs";
+import { dayLabel, jobStatusName } from "@mobile/data/jobs";
 import { toChatMessages } from "@mobile/data/orders";
 import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
@@ -198,7 +198,7 @@ export default function JobChatScreen() {
 
   const { customer } = job;
   const ownerFirstName = customer.firstName;
-  const status = JOB_STATUS_LABEL[job.status];
+  const status = jobStatusName(job.status);
   const deletesOn = job.chatDeletesOn ? dayLabel(job.chatDeletesOn) : undefined;
   const daysLeft = job.chatDeletesOn ? daysUntil(job.chatDeletesOn) : undefined;
 

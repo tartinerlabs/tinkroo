@@ -8,7 +8,8 @@ import {
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { ratingTags } from "@mobile/data/mock";
-import { useOrders } from "@mobile/data/store";
+import { firstName } from "@mobile/data/orders";
+import { useOrders } from "@mobile/data/orders-store";
 import type { RatingTag } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
 import { isTRPCClientError } from "@trpc/client";
@@ -45,7 +46,7 @@ export default function RateScreen() {
   // Keeps the form up while the sheet closes, after the order shows as rated
   const [sent, setSent] = useState(false);
   const order = orders.find((o) => o.id === orderId);
-  const ownerFirstName = order?.owner?.name.replace(/\s+\S\.$/, "") ?? "";
+  const ownerFirstName = order?.owner ? firstName(order.owner.name) : "";
   const canRate = sent || (order?.status === "collected" && !order.rating);
 
   const send = () =>

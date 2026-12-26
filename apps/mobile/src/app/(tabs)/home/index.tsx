@@ -8,7 +8,8 @@ import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { useWays, WayList } from "@mobile/components/ways-to-add";
 import { ideas, models, statusLabel } from "@mobile/data/mock";
-import { useOrders, useSaved } from "@mobile/data/store";
+import { useOrders } from "@mobile/data/orders-store";
+import { useSaved } from "@mobile/data/saved";
 import type { Order } from "@mobile/data/types";
 import { switchMode } from "@mobile/lib/mode";
 import { useTRPC } from "@mobile/lib/trpc";
@@ -80,7 +81,7 @@ const orderItem = (order: Order): NeedsYouItem => {
   if (order.status === "ready") {
     return {
       ...base,
-      status: statusLabel.ready,
+      status: statusLabel("ready"),
       tone: "text-success",
       details: order.pickup?.window ? [order.pickup.window] : [],
       action: "See pickup details",
@@ -89,7 +90,7 @@ const orderItem = (order: Order): NeedsYouItem => {
   // Expired or released: the customer chooses makers again.
   return {
     ...base,
-    status: statusLabel[order.status],
+    status: statusLabel(order.status),
     tone: "text-warning",
     details: [order.summary],
     action: "Choose Makers again",

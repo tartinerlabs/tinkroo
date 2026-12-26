@@ -18,19 +18,19 @@ import {
   dayLabel,
   dimensions,
   duration,
+  howJobEnded,
   jobStatusLabel,
   km,
   materialName,
-  plural,
-  sgd,
   youGet,
 } from "@mobile/data/jobs";
+import { plural, sgd } from "@mobile/data/orders";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import brand from "@tinkroo/brand";
 import type { Job, JobFile } from "@web/lib/data/types";
-import { formatBytes, jobEnding } from "@web/lib/format";
+import { formatBytes } from "@web/lib/format";
 import { Directory, File, Paths } from "expo-file-system";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
@@ -305,7 +305,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
         </FieldGroup.Section>
 
         {ended ? (
-          <FieldGroup.Section title={jobEnding(job).title}>
+          <FieldGroup.Section title={howJobEnded(job).title}>
             {job.release?.cause === "makerReleased" ? (
               <ListItem supportingText={job.release.reason}>
                 Your reason
@@ -313,7 +313,7 @@ function JobForm({ job, windows }: { job: Job; windows: string[] }) {
             ) : null}
             {job.status === "released" && job.release ? (
               <ListItem trailing={<Text>{dateTime(job.release.at)}</Text>}>
-                {jobEnding(job).label}
+                {howJobEnded(job).label}
               </ListItem>
             ) : null}
             {job.status === "cancelled" && job.cancelledAt ? (

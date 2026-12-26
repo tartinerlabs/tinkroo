@@ -19,20 +19,17 @@ import { useFieldStyle } from "@mobile/components/field-style";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
-import { colours, formatMinutes, materials } from "@mobile/data/mock";
-import {
-  pickModelFile,
-  useCart,
-  useModelFileUpload,
-  useSaved,
-} from "@mobile/data/store";
+import { useCart } from "@mobile/data/cart";
+import { colourOf, colours, materials } from "@mobile/data/mock";
+import { useSaved } from "@mobile/data/saved";
 import type { Material } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
+import { pickModelFile, useModelFileUpload } from "@mobile/lib/model-upload";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import type { UploadedFile } from "@web/lib/data/types";
-import { formatBytes } from "@web/lib/format";
+import { formatBytes, formatMinutes } from "@web/lib/format";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
@@ -188,7 +185,7 @@ export default function AddToCartScreen() {
     );
   }
 
-  const colour = colours.find((c) => c.id === colourId) ?? colours[0];
+  const colour = colourOf(colourId);
   const materialHint = materials.find((m) => m.id === material)?.hint;
   /** Gives the small text buttons a 44pt tap target. */
   const tapTarget =

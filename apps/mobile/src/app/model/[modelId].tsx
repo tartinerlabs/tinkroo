@@ -8,10 +8,12 @@ import {
 import { MenuToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
-import { formatMinutes, isIdeaWithoutFile } from "@mobile/data/mock";
-import { useCart, useSaved } from "@mobile/data/store";
+import { useCart } from "@mobile/data/cart";
+import { isIdeaWithoutFile } from "@mobile/data/mock";
+import { useSaved } from "@mobile/data/saved";
 import { pickPhoto } from "@mobile/lib/photo";
 import { useToast } from "@mobile/lib/use-toast";
+import { formatMinutes } from "@web/lib/format";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { ListGroup, Separator, Typography, useThemeColor } from "heroui-native";

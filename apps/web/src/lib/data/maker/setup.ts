@@ -479,7 +479,7 @@ async function writeStock(
     return fail("invalid_input", "Unknown material.");
   if (spools !== undefined && !Number.isInteger(spools))
     return fail("invalid_input", "Enter the spools as a whole number.");
-  const ids = colourIds.filter((id) => COLOURS[id]);
+  const ids = colourIds.filter((id) => Object.hasOwn(COLOURS, id));
   const count = spools === undefined ? undefined : Math.max(0, spools);
   await postgres
     .insert(makerStock)

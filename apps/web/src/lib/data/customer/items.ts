@@ -1,6 +1,7 @@
 import "server-only";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { db as postgres } from "@web/db";
+import { users } from "@web/db/schema/auth";
 import {
   customerCartLines,
   customerProfiles,
@@ -507,6 +508,13 @@ export async function mergeCustomerItems(
   });
   const savedRows = saved.filter((row) => row !== null);
   await postgres.transaction(async (tx) => {
+    // One merge at a time per account: two devices sending the same models in
+    // a different order would otherwise wait on each other for ever
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, user.id))
+      .for("no key update");
     if (savedRows.length > 0)
       await tx
         .insert(customerSavedModels)

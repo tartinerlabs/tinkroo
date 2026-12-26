@@ -89,6 +89,22 @@ describe("merging the same cart again adds nothing", () => {
     }
   });
 
+  test("with two devices sending the same models in a different order", async () => {
+    const cart = Array.from({ length: 60 }, (_, n) => ({
+      ...onDevice.cart[0],
+      model: model(n),
+    }));
+    for (let run = 0; run < 15; run++) {
+      customerId = await addCustomer();
+      const results = await Promise.all([
+        merge({ saved: [], cart }),
+        merge({ saved: [], cart: cart.toReversed() }),
+      ]);
+      expect(results.every((result) => result.ok)).toBe(true);
+      expect((await read()).cart).toHaveLength(60);
+    }
+  });
+
   test("and the account's own changes stay", async () => {
     await merge();
     await as(customerId, () => setCartQuantity("printables:2", 9));

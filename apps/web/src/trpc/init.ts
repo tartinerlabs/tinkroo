@@ -1,13 +1,13 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import type { FetchCreateContextFnOptions } from "@trpc/server/adapters/fetch";
-import { auth } from "@web/lib/auth";
+import { readSession } from "@web/lib/data/session";
 
 /**
  * Reads the Better Auth session from the request. The web app sends its session
  * cookie as usual; the Expo app sends the same cookie in a `Cookie` header.
  */
 export async function createContext({ req }: FetchCreateContextFnOptions) {
-  const session = await auth.api.getSession({ headers: req.headers });
+  const session = await readSession(req.headers);
   return { session };
 }
 

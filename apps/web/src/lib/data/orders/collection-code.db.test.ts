@@ -25,7 +25,7 @@ import {
   vi,
 } from "vitest";
 import { listStatements } from "../settings/payouts";
-import { getOrderBlock } from "../settings/privacy";
+import { exportMyData, getOrderBlock } from "../settings/privacy";
 import {
   getJobChat,
   getMyOrderChat,
@@ -97,6 +97,7 @@ const readAll = (makerId: string, id: string) =>
       orders: await listMyOrders(),
       orderChat: await getMyOrderChat(id),
       notifications: await listMyNotifications(),
+      download: await exportMyData(),
     };
   });
 
@@ -153,9 +154,10 @@ describe("no Maker can read the collection code", () => {
   });
 
   test("on the way from the request to the collection", async () => {
-    // Makes the code 9888, which no date, price or id here contains
     vi.spyOn(Math, "random").mockReturnValue(0.98765);
     const code = "9888";
+    // On its own: a random id or a link's signature can have it inside
+    const shown = /(?<![\w-])9888(?![\w-])/;
     const [makerId] = makerIds;
     const id = await addOrder("requested", { customerId, makerIds });
     const step = async (
@@ -165,9 +167,9 @@ describe("no Maker can read the collection code", () => {
       const answer = await as(by === "maker" ? makerId : customerId, call);
       expect(answer).toMatchObject({ ok: true });
       await finishBackgroundWork();
-      if (by === "maker") expect(JSON.stringify(answer)).not.toContain(code);
+      if (by === "maker") expect(JSON.stringify(answer)).not.toMatch(shown);
       for (const reader of makerIds)
-        expect(JSON.stringify(await readAll(reader, id))).not.toContain(code);
+        expect(JSON.stringify(await readAll(reader, id))).not.toMatch(shown);
     };
 
     await step(
@@ -187,7 +189,7 @@ describe("no Maker can read the collection code", () => {
     await step(() => changePickupWindow(id, "Sun 3 Jan, 6–9 pm"), "maker");
     const wrong = await as(makerId, () => confirmHandover(id, "0000"));
     expect(wrong).toMatchObject({ ok: false, code: "wrong_code" });
-    expect(JSON.stringify(wrong)).not.toContain(code);
+    expect(JSON.stringify(wrong)).not.toMatch(shown);
     await step(() => confirmHandover(id, code), "maker");
     await step(() => confirmCollected(id), "customer");
     await step(() => reportProblem(id, "wrong_print"), "customer");
@@ -195,6 +197,6 @@ describe("no Maker can read the collection code", () => {
 
     const toMakers = alerts.filter(({ to }) => makerIds.includes(to));
     expect(toMakers).not.toEqual([]);
-    expect(JSON.stringify(toMakers)).not.toContain(code);
+    expect(JSON.stringify(toMakers)).not.toMatch(shown);
   });
 });

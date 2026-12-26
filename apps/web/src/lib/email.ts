@@ -1,6 +1,10 @@
 import NoticeEmail from "@web/emails/notice-email";
 import { send, siteUrl } from "@web/lib/resend";
-import { type Email, sendEmail } from "@web/workflows/send-email";
+import {
+  type Email,
+  refundStuckToken,
+  sendEmail,
+} from "@web/workflows/send-email";
 import { createElement } from "react";
 import { start } from "workflow/api";
 import { HookConflictError } from "workflow/errors";
@@ -25,7 +29,8 @@ export async function sendEmails(emails: Email[]) {
 
 /**
  * Tells support that a refund needs a person, once per payment. Throws when
- * the email can't be started, so the caller can try again.
+ * the email can't be started, so the caller can try again. An email that is
+ * never sent gives its token back, for the next time the refund gets stuck.
  */
 export async function emailRefundStuck(orderId: string, paymentId: string) {
   console.error("[stripe] refund needs a person", { orderId, paymentId });
@@ -33,7 +38,7 @@ export async function emailRefundStuck(orderId: string, paymentId: string) {
   try {
     await start(sendEmail, [{ type: "refundStuck", orderId, paymentId }], {
       // 30 days is the longest a token can be kept
-      hook: { token: `refund-stuck:${paymentId}`, minRetention: "30d" },
+      hook: { token: refundStuckToken(paymentId), minRetention: "30d" },
     });
   } catch (error) {
     // Told already

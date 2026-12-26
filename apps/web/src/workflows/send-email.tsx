@@ -21,7 +21,12 @@ import { stopLinkFor } from "@web/lib/email-stop";
 import { type Message, SUPPORT, send, siteUrl } from "@web/lib/resend";
 import { eq } from "drizzle-orm";
 import type { ErrorResponse } from "resend";
-import { FatalError, getStepMetadata, RetryableError } from "workflow";
+import {
+  createHook,
+  FatalError,
+  getStepMetadata,
+  RetryableError,
+} from "workflow";
 
 type Alert = {
   type: "alert";
@@ -40,6 +45,10 @@ export type Email =
   | { type: "report"; to: "support" | "customer"; orderId: string }
   /** To us: a refund that a person must make. */
   | { type: "refundStuck"; orderId: string; paymentId: string };
+
+/** Held for 30 days by the run that tells us about a stuck refund. */
+export const refundStuckToken = (paymentId: string) =>
+  `refund-stuck:${paymentId}`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -62,7 +71,14 @@ const PROBLEM: Record<ReportReason, string> = {
 
 export async function sendEmail(email: Email) {
   "use workflow";
-  await deliver(email);
+  try {
+    await deliver(email);
+  } catch (error) {
+    // Not sent, so its token must not stop the next try for 30 days
+    if (email.type === "refundStuck")
+      createHook({ token: refundStuckToken(email.paymentId) }).dispose();
+    throw error;
+  }
 }
 
 async function deliver(email: Email) {

@@ -129,6 +129,10 @@ vi.mock("workflow/api", () => ({
 vi.mock("workflow", async (original) => ({
   ...(await original<typeof import("workflow")>()),
   sleep: async () => {},
+  // Opens the hook its run was started with. Disposing it frees the token
+  createHook: ({ token }: { token: string }) => ({
+    dispose: () => tokens.delete(token),
+  }),
   getStepMetadata: () => ({ stepId: "step-1", attempt: 1 }),
 }));
 vi.mock("@web/lib/resend", async (original) => ({
@@ -705,6 +709,33 @@ test("out of retries, support gets one email about the payment", async () => {
   expect(text).toContain(INTENT);
   for (const personal of ["Mei", "Ravi", "example.com", "Bedok"])
     expect(text).not.toContain(personal);
+});
+
+test("a stuck refund email that is never sent can be started again", async () => {
+  vi.stubEnv("RESEND_API_KEY", "re_test_unused");
+  vi.stubEnv("BETTER_AUTH_URL", "https://tinkroo.test");
+  await pay({ refundStatus: "due" });
+  stripe.create.mockRejectedValue(new Error("Stripe is down"));
+  await refundOrder(ORDER);
+  vi.mocked(send).mockResolvedValueOnce({
+    name: "monthly_quota_exceeded",
+    statusCode: 429,
+    message: "No emails left this month",
+  });
+  const email = {
+    type: "refundStuck",
+    orderId: ORDER,
+    paymentId: INTENT,
+  } as const;
+  await expect(sendEmail(email)).rejects.toThrow("monthly_quota_exceeded");
+  await refundOrder(ORDER);
+  const results = await Promise.allSettled(
+    vi.mocked(start).mock.results.map((r) => r.value),
+  );
+  expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
+  // Sent this time, so the token stays
+  await sendEmail(email);
+  expect(tokens.size).toBe(1);
 });
 
 test("the email about a stuck refund outlasts an hour without email", async () => {

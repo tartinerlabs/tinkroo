@@ -4,7 +4,6 @@ import {
   GetObjectCommand,
   NoSuchKey,
   PutObjectCommand,
-  S3Client,
 } from "@aws-sdk/client-s3";
 import { db } from "@web/db";
 import { sessions, users } from "@web/db/schema/auth";
@@ -15,6 +14,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 import { fail, ok } from "../result";
 import { readSession, signedInUser } from "../session";
+import { photoStore } from "../storage";
 import type { ActionResult } from "../types";
 import type { LoggedInDevice } from "./types";
 
@@ -22,8 +22,6 @@ const NAME_MAX = 60;
 const PHOTO_MAX_BYTES = 400 * 1024;
 /** Private, like the customer's other photos: getProfilePhoto serves them. */
 const PHOTO_BUCKET = "saved-photos";
-
-const photoStore = new S3Client({ forcePathStyle: true });
 
 const photoKey = (userId: string, photoId: string) =>
   `customers/${userId}/profile/${photoId}`;

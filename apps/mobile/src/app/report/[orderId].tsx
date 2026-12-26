@@ -2,7 +2,7 @@ import { Button, Text } from "@expo/ui";
 import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
-import { useOrders } from "@mobile/data/store";
+import { useOrders } from "@mobile/data/orders-store";
 import type { ReportReason } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
 import { isTRPCClientError } from "@trpc/client";

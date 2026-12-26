@@ -10,15 +10,12 @@ import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { useWays, WayList } from "@mobile/components/ways-to-add";
+import { useCart } from "@mobile/data/cart";
 import { colourOf } from "@mobile/data/mock";
-import {
-  pickModelFile,
-  useCart,
-  useModelFileUpload,
-  useProfile,
-} from "@mobile/data/store";
+import { useProfile } from "@mobile/data/profile";
 import type { CartLine, SavedModel } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
+import { pickModelFile, useModelFileUpload } from "@mobile/lib/model-upload";
 import { useToast } from "@mobile/lib/use-toast";
 import { formatBytes } from "@web/lib/format";
 import { router } from "expo-router";

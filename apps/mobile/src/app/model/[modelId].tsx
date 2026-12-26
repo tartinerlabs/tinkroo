@@ -8,8 +8,9 @@ import {
 import { MenuToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
+import { useCart } from "@mobile/data/cart";
 import { formatMinutes, isIdeaWithoutFile } from "@mobile/data/mock";
-import { useCart, useSaved } from "@mobile/data/store";
+import { useSaved } from "@mobile/data/saved";
 import { pickPhoto } from "@mobile/lib/photo";
 import { useToast } from "@mobile/lib/use-toast";
 import { router, Stack, useLocalSearchParams } from "expo-router";

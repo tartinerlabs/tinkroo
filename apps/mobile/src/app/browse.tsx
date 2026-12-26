@@ -5,7 +5,7 @@ import {
   ideas,
   models,
 } from "@mobile/data/mock";
-import { useSaved } from "@mobile/data/store";
+import { useSaved } from "@mobile/data/saved";
 import { router, Stack } from "expo-router";
 import { PressableFeedback, TagGroup, Typography } from "heroui-native";
 import { useState } from "react";

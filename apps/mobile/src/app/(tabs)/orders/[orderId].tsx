@@ -5,7 +5,7 @@ import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { StatusChip } from "@mobile/components/status-chip";
 import { formatMinutes, MAX_OWNERS_AGAIN } from "@mobile/data/mock";
-import { useOrders } from "@mobile/data/store";
+import { useOrders } from "@mobile/data/orders-store";
 import type { OrderStatus } from "@mobile/data/types";
 import { useOpenReceipt } from "@mobile/lib/use-open-receipt";
 import { useToast } from "@mobile/lib/use-toast";

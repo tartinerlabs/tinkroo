@@ -13,7 +13,7 @@ import { useFieldStyle } from "@mobile/components/field-style";
 import { Host } from "@mobile/components/host";
 import { statusLabel } from "@mobile/data/mock";
 import { toChatMessages } from "@mobile/data/orders";
-import { useOrders } from "@mobile/data/store";
+import { useOrders } from "@mobile/data/orders-store";
 import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
 import { useTRPC } from "@mobile/lib/trpc";

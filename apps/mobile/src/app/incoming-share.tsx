@@ -1,4 +1,4 @@
-import { useSaved } from "@mobile/data/store";
+import { useSaved } from "@mobile/data/saved";
 import { linkedModel, parseModelLink } from "@mobile/lib/model-link";
 import { router } from "expo-router";
 import { clearSharedPayloads, getSharedPayloads } from "expo-sharing";

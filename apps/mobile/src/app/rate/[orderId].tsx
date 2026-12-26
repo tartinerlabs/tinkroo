@@ -8,7 +8,7 @@ import {
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { ratingTags } from "@mobile/data/mock";
-import { useOrders } from "@mobile/data/store";
+import { useOrders } from "@mobile/data/orders-store";
 import type { RatingTag } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
 import { isTRPCClientError } from "@trpc/client";

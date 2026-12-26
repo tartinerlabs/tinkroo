@@ -18,9 +18,12 @@ import { MenuToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { SetupFallback } from "@mobile/components/maker-setup";
 import { ModelTile } from "@mobile/components/model-tile";
+import { sizeMm } from "@mobile/data/account-items";
+import { useCart } from "@mobile/data/cart";
 import { colourOf, colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
 import { plural, toOwner } from "@mobile/data/orders";
-import { sizeMm, useCart, useOrders, useProfile } from "@mobile/data/store";
+import { useOrders } from "@mobile/data/orders-store";
+import { useProfile } from "@mobile/data/profile";
 import type { Material, Owner } from "@mobile/data/types";
 import {
   requestNotifications,

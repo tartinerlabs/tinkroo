@@ -121,6 +121,7 @@ const tokens = new Set<string>();
 vi.mock("workflow/api", () => ({
   start: vi.fn(async (_workflow, _args, options) => {
     const token = options?.hook?.token;
+    if (!token) return;
     if (tokens.has(token)) throw new HookConflictError(token);
     tokens.add(token);
   }),
@@ -679,9 +680,12 @@ test("out of retries, support gets one email about the payment", async () => {
   await refundOrder(ORDER);
   await refundOrder(ORDER);
   const alert = { type: "refundStuck", orderId: ORDER, paymentId: INTENT };
-  expect(runs().map(([workflow, args]) => [workflow, args])).toEqual([
-    [sendEmail, [alert]],
-    [sendEmail, [alert]],
+  const once = {
+    hook: { token: `refund-stuck:${INTENT}`, minRetention: "30d" },
+  };
+  expect(runs()).toEqual([
+    [sendEmail, [alert], once],
+    [sendEmail, [alert], once],
   ]);
   const results = await Promise.allSettled(
     vi.mocked(start).mock.results.map((r) => r.value),

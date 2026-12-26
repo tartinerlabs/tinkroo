@@ -9,7 +9,6 @@ import type {
   SavedModel,
 } from "@mobile/data/types";
 import { authClient } from "@mobile/lib/auth-client";
-import { linkedModel, parseModelLink } from "@mobile/lib/model-link";
 import { photoFromFile } from "@mobile/lib/photo";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
@@ -23,6 +22,7 @@ import type {
   NewRequestLine as RequestLine,
   UploadedFile,
 } from "@web/lib/data/types";
+import { linkedModel, parseModelLink } from "@web/lib/model-link";
 import type { SavedCardsSession } from "@web/lib/payments";
 import { fetch } from "expo/fetch";
 import * as DocumentPicker from "expo-document-picker";

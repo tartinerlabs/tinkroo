@@ -54,6 +54,10 @@ const SEND_ICON = Icon.select({
   android: import("@expo/material-symbols/arrow_upward.xml"),
 });
 
+/** Whole days left until a time, never below 0. */
+const daysUntil = (iso: string) =>
+  Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000));
+
 /** The Maker's chat with a job's customer, as the customer's order chat. */
 export default function JobChatScreen() {
   const fieldStyle = useFieldStyle();
@@ -196,12 +200,7 @@ export default function JobChatScreen() {
   const ownerFirstName = customer.firstName;
   const status = JOB_STATUS_LABEL[job.status];
   const deletesOn = job.chatDeletesOn ? dayLabel(job.chatDeletesOn) : undefined;
-  const daysLeft = job.chatDeletesOn
-    ? Math.max(
-        0,
-        Math.ceil((Date.parse(job.chatDeletesOn) - Date.now()) / 86_400_000),
-      )
-    : undefined;
+  const daysLeft = job.chatDeletesOn ? daysUntil(job.chatDeletesOn) : undefined;
 
   const header = (
     <>

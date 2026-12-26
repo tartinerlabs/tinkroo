@@ -1,25 +1,10 @@
-import type {
-  Colour,
-  Order,
-  Owner,
-  RatingTag,
-  SavedModel,
-} from "@mobile/data/types";
+import type { Colour, Order, RatingTag, SavedModel } from "@mobile/data/types";
 
 // Sample data copied from the approved design canvas. Replace with API calls later.
 
 /** Free Unsplash photos standing in for model previews and chat photos. */
 const photo = (id: string) =>
   `https://images.unsplash.com/${id}?w=600&h=600&fit=crop&auto=format&q=70`;
-
-export const customer = {
-  name: "Ru Chern",
-  initials: "RC",
-  postalCode: "520856",
-  area: "Tampines",
-  /** Mock position of the customer for the map, near Tampines. */
-  location: { latitude: 1.3525, longitude: 103.9446 },
-};
 
 export const colours: Colour[] = [
   { id: "white", name: "White", hex: "#f4f4f1" },
@@ -154,139 +139,6 @@ export const ideas: { modelId: string; category: IdeaCategory }[] = [
 /** An idea with no link has no model file either, so it can't be ordered. */
 export const isIdeaWithoutFile = (model: SavedModel) =>
   !model.url && ideas.some((idea) => idea.modelId === model.id);
-
-/**
- * Every maker near the customer. The first four can print the current cart.
- * areaCenter is the maker's planning area anchor (Tampines 1.3540,103.9450;
- * Simei 1.3432,103.9530; Bedok 1.3240,103.9300; Pasir Ris 1.3720,103.9490;
- * Bedok North 1.3330,103.9270; Paya Lebar 1.3180,103.8930) plus a fixed offset,
- * never an address. Distances are rounded to whole km from that point.
- */
-export const owners: Owner[] = [
-  {
-    id: "junhao",
-    name: "Jun Hao T.",
-    initials: "JH",
-    area: "Tampines",
-    distance: "about 1 km",
-    printer: "Bambu Lab P1S",
-    prints: 31,
-    areaCenter: { latitude: 1.358, longitude: 103.951 },
-  },
-  {
-    id: "priya",
-    name: "Priya R.",
-    initials: "PR",
-    area: "Simei",
-    distance: "about 2 km",
-    printer: "Prusa MK4",
-    prints: 18,
-    areaCenter: { latitude: 1.3412, longitude: 103.957 },
-  },
-  {
-    id: "siti",
-    name: "Siti N.",
-    initials: "SN",
-    area: "Bedok",
-    distance: "about 3 km",
-    printer: "Prusa MK4",
-    prints: 52,
-    areaCenter: { latitude: 1.327, longitude: 103.934 },
-  },
-  {
-    id: "marcus",
-    name: "Marcus L.",
-    initials: "ML",
-    area: "Pasir Ris",
-    distance: "about 2 km",
-    printer: "Creality K1",
-    prints: 9,
-    areaCenter: { latitude: 1.368, longitude: 103.946 },
-  },
-  {
-    id: "weiming",
-    name: "Wei Ming K.",
-    initials: "WK",
-    area: "Tampines",
-    distance: "about 1 km",
-    printer: "Bambu Lab A1",
-    prints: 12,
-    areaCenter: { latitude: 1.348, longitude: 103.938 },
-  },
-  {
-    id: "daniel",
-    name: "Daniel W.",
-    initials: "DW",
-    area: "Simei",
-    distance: "about 2 km",
-    printer: "Creality K1",
-    prints: 14,
-    areaCenter: { latitude: 1.3392, longitude: 103.96 },
-  },
-  {
-    id: "hannah",
-    name: "Hannah O.",
-    initials: "HO",
-    area: "Bedok",
-    distance: "about 4 km",
-    printer: "Bambu Lab A1 mini",
-    prints: 7,
-    areaCenter: { latitude: 1.322, longitude: 103.926 },
-  },
-  {
-    id: "hafiz",
-    name: "Hafiz M.",
-    initials: "HM",
-    area: "Bedok North",
-    distance: "about 3 km",
-    printer: "Prusa MK4",
-    prints: 31,
-    areaCenter: { latitude: 1.335, longitude: 103.924 },
-  },
-  {
-    id: "farid",
-    name: "Farid A.",
-    initials: "FA",
-    area: "Pasir Ris",
-    distance: "about 3 km",
-    printer: "Bambu Lab X1C",
-    prints: 64,
-    areaCenter: { latitude: 1.377, longitude: 103.955 },
-  },
-  {
-    id: "grace",
-    name: "Grace L.",
-    initials: "GL",
-    area: "Paya Lebar",
-    distance: "about 6 km",
-    printer: "Prusa XL",
-    prints: 23,
-    areaCenter: { latitude: 1.321, longitude: 103.897 },
-  },
-];
-
-/** Makers who can print every line in the current cart. */
-export const cartOwners = owners.filter((owner) =>
-  ["junhao", "priya", "siti", "marcus"].includes(owner.id),
-);
-
-/** Makers nearby who can't print every line in the cart, with the reason. */
-export const ineligibleOwners = [
-  {
-    name: "Wei Ming K.",
-    initials: "WK",
-    area: "Tampines",
-    distance: "about 1 km",
-    reason: "No PETG Charcoal",
-  },
-  {
-    name: "Hannah O.",
-    initials: "HO",
-    area: "Bedok",
-    distance: "about 4 km",
-    reason: "Shelf too big for printer",
-  },
-];
 
 export const MAX_OWNERS_FIRST_ROUND = 3;
 

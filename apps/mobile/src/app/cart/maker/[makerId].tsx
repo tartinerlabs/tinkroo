@@ -155,6 +155,7 @@ export default function MakerProfileScreen() {
       params: {
         pick: owner.id,
         picked: picked ? "1" : "0",
+        // eslint-disable-next-line react-hooks/purity -- only runs on press
         pickedAt: String(Date.now()),
       },
     });

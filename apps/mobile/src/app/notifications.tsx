@@ -168,6 +168,7 @@ export default function NotificationsScreen() {
     );
   }
 
+  // eslint-disable-next-line react-hooks/purity -- "40 min ago" is meant to be read at each render
   const now = Date.now();
   const today = items.filter((n) => sgDay(Date.parse(n.at)) === sgDay(now));
   const earlier = items.filter((n) => sgDay(Date.parse(n.at)) !== sgDay(now));

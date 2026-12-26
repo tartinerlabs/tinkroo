@@ -320,6 +320,7 @@ export default function ChooseOwnersScreen() {
   // maker who can be picked, and the max still holds.
   useEffect(() => {
     if (!pick || !pickedAt) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- replaced by the open market
     setChosen((current) =>
       picked === "1"
         ? current.includes(pick) || current.length >= maxOwners
@@ -354,6 +355,7 @@ export default function ChooseOwnersScreen() {
   useEffect(() => {
     if (!eligible) return;
     const kept = chosen.filter((id) => eligible.some((m) => m.id === id));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- replaced by the open market
     if (kept.length < chosen.length) setChosen(kept);
   }, [eligible, chosen]);
   const estimateState = makers.data?.estimateState;

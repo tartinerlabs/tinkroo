@@ -2,7 +2,7 @@
   "$schema": "https://biomejs.dev/schemas/2.4.2/schema.json",
   "extends": "//",
   "files": {
-    "includes": ["**", "!.next"]
+    "includes": ["**", "!.next", "!!drizzle"]
   },
   "css": {
     "parser": {

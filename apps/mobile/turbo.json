@@ -2,6 +2,23 @@
   "$schema": "https://turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
+    // The app compiles the tRPC router's types and shared code from apps/web
+    "check-types": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/web/src/**",
+        "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/tsconfig.json"
+      ]
+    },
+    // ESLint resolves the app's @web imports too
+    "lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/web/src/**",
+        "$TURBO_ROOT$/tsconfig.json"
+      ]
+    },
     "ios": {
       "cache": false,
       "persistent": true,

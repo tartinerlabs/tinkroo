@@ -5,7 +5,13 @@ import {
   type SealedLiveQuery,
 } from "@neon/realtime/client";
 import { RealtimeProvider, useLiveQuery } from "@neon/realtime-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 
 /** React Native's WebSocket, which also takes headers. */
 const NativeWebSocket = WebSocket as unknown as new (
@@ -94,13 +100,12 @@ function ChatSignal({
   const latest = data?.[0]?.id;
   // What the screen shows. Updated before refetching, so one arrival is one refetch.
   const shownId = useRef(lastId);
-  const arrive = useRef(onArrive);
-  arrive.current = onArrive;
+  const arrive = useEffectEvent(onArrive);
 
   useEffect(() => {
     if (!loaded || latest === shownId.current) return;
     shownId.current = latest;
-    arrive.current();
+    arrive();
   }, [loaded, latest]);
 
   return null;

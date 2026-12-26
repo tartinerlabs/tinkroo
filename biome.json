@@ -8,7 +8,12 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!apps/mobile/src/uniwind-types.d.ts"]
+    "includes": [
+      "**",
+      "!!.claude/worktrees",
+      "!!apps/web/drizzle",
+      "!apps/mobile/src/uniwind-types.d.ts"
+    ]
   },
   "formatter": {
     "enabled": true,

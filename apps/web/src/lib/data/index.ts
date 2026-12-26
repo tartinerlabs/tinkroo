@@ -117,7 +117,7 @@ import type {
 import { areaFor, makerDistance } from "./postal";
 import { makerEstimate, SERVICE_FEE_CENTS } from "./pricing";
 import { fail, ok } from "./result";
-import { sessionUser, signedInSessionId, signedInUser } from "./session";
+import { signedInSessionId, signedInUser } from "./session";
 import { hasAskedOthers, matchMaker } from "./settings/matching";
 import { blockBetween, lockPair } from "./settings/privacy";
 import { requestSettingsRow } from "./settings/requests";
@@ -1636,17 +1636,6 @@ export type MakerRecord = typeof makerProfiles.$inferSelect & {
   printers: (typeof makerPrinters.$inferSelect)[];
   stock: (typeof makerStock.$inferSelect)[];
 };
-
-/**
- * The signed-in account's name, email and photo, for navigation. Null when
- * logged out: Overview, Saved and the cart open without an account.
- */
-export const getCurrentUser = cache(async () => {
-  const user = await sessionUser();
-  if (!user) return null;
-  const { id, name, email, image } = user;
-  return { id, name, email, image };
-});
 
 /** The Maker's saved setup, or undefined before their first save. */
 export async function loadMaker(

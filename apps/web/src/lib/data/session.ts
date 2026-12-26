@@ -50,3 +50,14 @@ export async function signedInSessionId() {
   if (!session) return toLogin();
   return session.session.id;
 }
+
+/**
+ * The signed-in account's name, email and photo, for navigation. Null when
+ * logged out: Overview, Saved and the cart open without an account.
+ */
+export const getCurrentUser = cache(async () => {
+  const user = await sessionUser();
+  if (!user) return null;
+  const { id, name, email, image } = user;
+  return { id, name, email, image };
+});

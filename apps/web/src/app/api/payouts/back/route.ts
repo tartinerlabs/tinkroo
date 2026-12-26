@@ -1,4 +1,4 @@
-import { appReturnUrl, refreshPayouts } from "@web/lib/data";
+import { appReturnUrl, refreshPayouts } from "@web/lib/data/maker/payouts-link";
 import { redirect } from "next/navigation";
 import { type NextRequest, NextResponse } from "next/server";
 import { loadPayoutsBackSearchParams } from "./search-params";

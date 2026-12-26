@@ -1,5 +1,6 @@
 import * as data from "@web/lib/data";
 import * as customerItems from "@web/lib/data/customer/items";
+import * as payoutsLink from "@web/lib/data/maker/payouts-link";
 
 import * as modelFiles from "@web/lib/data/model-files";
 import * as orderOptions from "@web/lib/data/order-options";
@@ -475,11 +476,13 @@ export const appRouter = router({
         }),
       )
       .mutation(({ input }) =>
-        data.payoutsLink(input.kind, { app: input.returnUrl }),
+        payoutsLink.payoutsLink(input.kind, { app: input.returnUrl }),
       ),
 
     /** Re-reads payout status from Stripe, after the app's browser closes. */
-    refreshPayouts: protectedProcedure.mutation(() => data.refreshPayouts()),
+    refreshPayouts: protectedProcedure.mutation(() =>
+      payoutsLink.refreshPayouts(),
+    ),
   }),
 
   settings: settingsRouter,

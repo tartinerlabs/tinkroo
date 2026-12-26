@@ -3850,12 +3850,41 @@ export async function setPickupPostalCode(
 /**
  * Merges what a device kept before logging in into the account, once. Models
  * and lines already in the account win, and so does its postal code. Items
- * that don't pass the checks are skipped rather than failing the merge.
+ * that don't pass the checks are skipped rather than failing the merge. A cart
+ * that doesn't fit with the account's fails it, and nothing is saved.
  */
 export async function mergeCustomerItems(
   items: LocalCustomerItems,
 ): Promise<ActionResult> {
   const user = await signedInUser();
+  const cart = items.cart.flatMap((line) => {
+    const checked = modelColumns(line.model);
+    if ("error" in checked || cartLineError(line)) return [];
+    return [
+      {
+        userId: user.id,
+        ...toModelRow(checked.columns),
+        material: line.material,
+        colourId: line.colourId,
+        quantity: line.quantity,
+        note: line.note?.trim() || null,
+      },
+    ];
+  });
+  // Checked before anything is saved: on a failure the phone or browser keeps
+  // its copy, still shows it and tries again later, so no model is lost
+  if (cart.length > 0) {
+    const kept = await postgres
+      .select({ modelId: customerCartLines.modelId })
+      .from(customerCartLines)
+      .where(eq(customerCartLines.userId, user.id));
+    const models = new Set([...kept, ...cart].map((line) => line.modelId));
+    if (models.size > CART_LINES_MAX)
+      return fail(
+        "invalid_input",
+        `Your cart is full. It holds up to ${CART_LINES_MAX} models.`,
+      );
+  }
   const now = Date.now();
   const saved = await Promise.all(
     items.saved.slice(0, 500).map(async (m) => {
@@ -3871,20 +3900,6 @@ export async function mergeCustomerItems(
       };
     }),
   );
-  const cart = items.cart.slice(0, CART_LINES_MAX).flatMap((line) => {
-    const checked = modelColumns(line.model);
-    if ("error" in checked || cartLineError(line)) return [];
-    return [
-      {
-        userId: user.id,
-        ...toModelRow(checked.columns),
-        material: line.material,
-        colourId: line.colourId,
-        quantity: line.quantity,
-        note: line.note?.trim() || null,
-      },
-    ];
-  });
   const savedRows = saved.filter((row) => row !== null);
   await postgres.transaction(async (tx) => {
     if (savedRows.length > 0)
@@ -3892,17 +3907,8 @@ export async function mergeCustomerItems(
         .insert(customerSavedModels)
         .values(savedRows)
         .onConflictDoNothing();
-    if (cart.length > 0) {
-      const kept = await tx
-        .select({ modelId: customerCartLines.modelId })
-        .from(customerCartLines)
-        .where(eq(customerCartLines.userId, user.id));
-      const added = cart
-        .filter((line) => !kept.some((k) => k.modelId === line.modelId))
-        .slice(0, Math.max(0, CART_LINES_MAX - kept.length));
-      if (added.length > 0)
-        await tx.insert(customerCartLines).values(added).onConflictDoNothing();
-    }
+    if (cart.length > 0)
+      await tx.insert(customerCartLines).values(cart).onConflictDoNothing();
     const code = items.postalCode?.trim();
     if (code && areaFor(code))
       await tx

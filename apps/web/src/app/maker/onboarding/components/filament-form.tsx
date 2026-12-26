@@ -11,6 +11,7 @@ import {
   Tag,
   TagGroup,
 } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { saveFilamentAction } from "@web/lib/actions";
 import type {
   Colour,
@@ -59,14 +60,19 @@ export function FilamentForm({ materials, stock, palette, next }: Props) {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await saveFilamentAction(
-        materials.map((m) => ({
-          material: m.id,
-          colourIds: rows[m.id].on ? [...rows[m.id].colourIds] : [],
-        })),
-        next,
-      );
-      if (!result.ok) setError(result.error);
+      try {
+        const result = await saveFilamentAction(
+          materials.map((m) => ({
+            material: m.id,
+            colourIds: rows[m.id].on ? [...rows[m.id].colourIds] : [],
+          })),
+          next,
+        );
+        if (!result.ok) setError(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Couldn't save. Check your connection and try again.");
+      }
     });
   }
 

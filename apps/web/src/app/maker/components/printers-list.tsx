@@ -7,6 +7,7 @@ import {
   buttonVariants,
   Chip,
 } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { removePrinterAction } from "@web/lib/actions";
 import type { Printer, PrinterTechnology } from "@web/lib/data/types";
 import { Camera, CircleCheck } from "lucide-react";
@@ -41,8 +42,15 @@ export function PrintersList({ printers, fromProfile }: Props) {
     setRemoving(null);
     setError(null);
     startTransition(async () => {
-      const result = await removePrinterAction(printer.id);
-      if (!result.ok) setError(result.error);
+      try {
+        const result = await removePrinterAction(printer.id);
+        if (!result.ok) setError(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError(
+          "Couldn't remove the printer. Check your connection and try again.",
+        );
+      }
     });
   }
 

@@ -12,6 +12,7 @@ import {
   Link,
   NumberField,
 } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { savePricesAction } from "@web/lib/actions";
 import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
 import type { MakerPrices, Material, MaterialId } from "@web/lib/data/types";
@@ -78,27 +79,32 @@ export function PricesForm({ materials, prices, next }: Props) {
       return;
     }
     startTransition(async () => {
-      const result = await savePricesAction(
-        {
-          minOrderCents: cents(values.minOrder),
-          setupFeeCents: cents(values.setupFee),
-          perGramCents: Object.fromEntries(
-            materials.map((m) => [m.id, cents(perGram[m.id] ?? Number.NaN)]),
-          ),
-          longPrintPerHourCents: cents(values.longPrint),
-          multiColourPerModelCents: cents(values.multiColour),
-          urgentPercent: values.urgent,
-          bulk:
-            hasPieces && hasPrice
-              ? {
-                  pieces: values.bulkPieces,
-                  totalCents: cents(values.bulkPrice),
-                }
-              : undefined,
-        },
-        next,
-      );
-      if (!result.ok) setError(result.error);
+      try {
+        const result = await savePricesAction(
+          {
+            minOrderCents: cents(values.minOrder),
+            setupFeeCents: cents(values.setupFee),
+            perGramCents: Object.fromEntries(
+              materials.map((m) => [m.id, cents(perGram[m.id] ?? Number.NaN)]),
+            ),
+            longPrintPerHourCents: cents(values.longPrint),
+            multiColourPerModelCents: cents(values.multiColour),
+            urgentPercent: values.urgent,
+            bulk:
+              hasPieces && hasPrice
+                ? {
+                    pieces: values.bulkPieces,
+                    totalCents: cents(values.bulkPrice),
+                  }
+                : undefined,
+          },
+          next,
+        );
+        if (!result.ok) setError(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Couldn't save. Check your connection and try again.");
+      }
     });
   }
 

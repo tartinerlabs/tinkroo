@@ -236,6 +236,18 @@ export function CustomerStoreProvider({
     if (pickup) localStorage.setItem(LOCAL_KEYS.pickup, JSON.stringify(pickup));
   }, [isLoaded, loggedIn, saved, cart, pickup]);
 
+  /**
+   * Until the merge at login has worked, a line can still be in this browser.
+   * Changes go to that copy too, so it shows them and the next merge keeps them.
+   */
+  const changeLocalCart = (change: (lines: CartLine[]) => CartLine[]) => {
+    const lines = readLocal<CartLine[]>(LOCAL_KEYS.cart);
+    if (!loggedIn || !lines) return;
+    const next = change(lines);
+    localStorage.setItem(LOCAL_KEYS.cart, JSON.stringify(next));
+    setLocalCart(next);
+  };
+
   const store: CustomerStore = {
     isLoaded,
     loggedIn,
@@ -286,27 +298,43 @@ export function CustomerStoreProvider({
           ? current.map((l) => (l.modelId === line.modelId ? line : l))
           : [...current, line],
       );
+      changeLocalCart((lines) =>
+        lines.map((l) => (l.modelId === line.modelId ? line : l)),
+      );
       if (loggedIn) reportFailure(upsertCartLineAction(toCustomerLine(line)));
     },
     setQty: (modelId, qty) => {
       const next = Math.max(1, Math.min(MAX_QTY, qty));
-      setCart((current) =>
-        current.map((l) => (l.modelId === modelId ? { ...l, qty: next } : l)),
-      );
+      const change = (lines: CartLine[]) =>
+        lines.map((l) => (l.modelId === modelId ? { ...l, qty: next } : l));
+      setCart(change);
+      changeLocalCart(change);
       if (loggedIn) reportFailure(setCartQuantityAction(modelId, next));
     },
     setLineFile: (modelId, file) => {
+      // The account may not have this line yet, and the merge leaves files out
+      const local = readLocal<CartLine[]>(LOCAL_KEYS.cart)?.find(
+        (l) => l.modelId === modelId,
+      );
+      if (local) {
+        store.upsertLine({ ...local, file });
+        return;
+      }
       setCart((current) =>
         current.map((l) => (l.modelId === modelId ? { ...l, file } : l)),
       );
       reportFailure(setCartLineFileAction(modelId, file));
     },
     removeLine: (modelId) => {
-      setCart((current) => current.filter((l) => l.modelId !== modelId));
+      const change = (lines: CartLine[]) =>
+        lines.filter((l) => l.modelId !== modelId);
+      setCart(change);
+      changeLocalCart(change);
       if (loggedIn) reportFailure(removeCartLineAction(modelId));
     },
     clearCart: () => {
       setCart([]);
+      changeLocalCart(() => []);
       if (loggedIn) reportFailure(clearCartAction());
     },
     pickup,

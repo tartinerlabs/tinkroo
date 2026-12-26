@@ -27,6 +27,7 @@ import {
 } from "@stripe/react-stripe-js";
 import type { Stripe, StripeError } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js/pure";
+import { isRedirect } from "@web/components/is-redirect";
 import {
   confirmPaymentAction,
   declinePriceAction,
@@ -366,17 +367,24 @@ export function RateButton({
   const rate = () => {
     setError(undefined);
     startTransition(async () => {
-      const result = await rateOrderAction(orderId, {
-        stars,
-        tags,
-        comment: comment.trim() || undefined,
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const result = await rateOrderAction(orderId, {
+          stars,
+          tags,
+          comment: comment.trim() || undefined,
+        });
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setIsOpen(false);
+        toast.success(`Thanks for rating ${makerName}`);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError(
+          "Couldn't send your rating. Check your connection and try again.",
+        );
       }
-      setIsOpen(false);
-      toast.success(`Thanks for rating ${makerName}`);
     });
   };
 
@@ -478,17 +486,24 @@ export function ReportButton({ orderId }: { orderId: string }) {
     if (!reason) return;
     setError(undefined);
     startTransition(async () => {
-      const result = await reportProblemAction(
-        orderId,
-        reason,
-        details.trim() || undefined,
-      );
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const result = await reportProblemAction(
+          orderId,
+          reason,
+          details.trim() || undefined,
+        );
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setIsOpen(false);
+        toast.success("Problem reported. We'll be in touch.");
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError(
+          "Couldn't send your report. Check your connection and try again.",
+        );
       }
-      setIsOpen(false);
-      toast.success("Problem reported. We'll be in touch.");
     });
   };
 
@@ -608,15 +623,22 @@ export function ChangePickupButton({
     const label = PICKUP_TIMES.find((t) => t.id === time)?.label ?? "";
     setError(undefined);
     startTransition(async () => {
-      const result = await sendOrderMessageAction(
-        orderId,
-        `Can I collect on ${day}, ${label.toLowerCase()} instead?`,
-      );
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const result = await sendOrderMessageAction(
+          orderId,
+          `Can I collect on ${day}, ${label.toLowerCase()} instead?`,
+        );
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        router.push(`/dashboard/orders/${encodeURIComponent(orderId)}/chat`);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError(
+          "Couldn't send your message. Check your connection and try again.",
+        );
       }
-      router.push(`/dashboard/orders/${encodeURIComponent(orderId)}/chat`);
     });
   };
 

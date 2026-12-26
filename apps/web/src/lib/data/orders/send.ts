@@ -224,7 +224,7 @@ export async function sendRequest(input: {
 
     return order.id;
   });
-  expireLater(expiresAt);
+  expireLater(id, expiresAt);
   notify(ownerIds, newRequestPush(id, lines.length, area));
   return { ok: true, data: { id } };
 }

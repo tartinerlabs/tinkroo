@@ -1,0 +1,251 @@
+import { strToU8, zipSync } from "fflate";
+import { expect, test } from "vitest";
+import { checkModel, formatSize, MAX_CHECK_BYTES } from "./index";
+
+type Point = [number, number, number];
+type Triangle = [Point, Point, Point];
+
+// A box's 8 corners as x, y, z with 0 for near and 1 for far, and its 6 sides
+const CORNERS: Point[] = [
+  [0, 0, 0],
+  [1, 0, 0],
+  [1, 1, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+  [1, 0, 1],
+  [1, 1, 1],
+  [0, 1, 1],
+];
+const SIDES = [
+  [0, 3, 2, 1],
+  [4, 5, 6, 7],
+  [0, 1, 5, 4],
+  [1, 2, 6, 5],
+  [2, 3, 7, 6],
+  [3, 0, 4, 7],
+];
+const FACES = SIDES.flatMap(([a, b, c, d]) => [
+  [a, b, c],
+  [a, c, d],
+]);
+
+/** A closed box of 12 triangles, `x` mm along from the origin. */
+const box = ([w, d, h]: Point, x = 0) =>
+  FACES.map(
+    (face) =>
+      face.map((i) => {
+        const [cx, cy, cz] = CORNERS[i];
+        return [x + cx * w, cy * d, cz * h];
+      }) as Triangle,
+  );
+
+function binaryStl(triangles: Triangle[]) {
+  const bytes = new Uint8Array(84 + triangles.length * 50);
+  // Some programs start binary files with "solid" too
+  bytes.set(strToU8("solid box"));
+  const view = new DataView(bytes.buffer);
+  view.setUint32(80, triangles.length, true);
+  triangles.forEach((triangle, t) => {
+    triangle.flat().forEach((n, i) => {
+      view.setFloat32(84 + t * 50 + 12 + i * 4, n, true);
+    });
+  });
+  return bytes;
+}
+
+const textStl = (triangles: Triangle[]) =>
+  strToU8(
+    `solid box\n${triangles
+      .map(
+        (triangle) =>
+          `facet normal 0 0 0\nouter loop\n${triangle
+            .map((p) => `vertex ${p.join(" ")}`)
+            .join("\n")}\nendloop\nendfacet`,
+      )
+      .join("\n")}\nendsolid box`,
+  );
+
+/** A 10 mm cube as 3MF object 1. */
+const CUBE_OBJECT = `<object id="1"><mesh><vertices>${CORNERS.map(
+  ([x, y, z]) => `<vertex x="${x * 10}" y="${y * 10}" z="${z * 10}"/>`,
+).join("")}</vertices><triangles>${FACES.map(
+  ([a, b, c]) => `<triangle v1="${a}" v2="${b}" v3="${c}"/>`,
+).join("")}</triangles></mesh></object>`;
+
+const model = (resources: string, build: string, unit = "millimeter") =>
+  strToU8(
+    `<?xml version="1.0"?><model unit="${unit}"><resources>${resources}</resources><build>${build}</build></model>`,
+  );
+
+test("a binary STL box is measured, closed and in one part", () => {
+  const check = checkModel("Box.STL", binaryStl(box([118, 64, 40])));
+  expect(check).toMatchObject({
+    ok: true,
+    sizeMm: [118, 64, 40],
+    parts: 1,
+    issues: [],
+  });
+  // Corners in the same place are joined: 8, not 3 for each triangle
+  expect(check.ok && check.mesh.positions).toHaveLength(8 * 3);
+  expect(check.ok && check.mesh.triangles).toHaveLength(12 * 3);
+});
+
+test("a text STL reads the same as a binary one", () => {
+  const triangles = box([118, 64, 40]);
+  expect(checkModel("box.stl", textStl(triangles))).toEqual(
+    checkModel("box.stl", binaryStl(triangles)),
+  );
+});
+
+test("a missing triangle is a gap", () => {
+  expect(
+    checkModel("box.stl", binaryStl(box([20, 20, 20]).slice(1))),
+  ).toMatchObject({ ok: true, sizeMm: [20, 20, 20], issues: ["gaps"] });
+});
+
+test("a single triangle is one part", () => {
+  const triangle: Triangle = [
+    [0, 0, 0],
+    [40, 0, 0],
+    [0, 30, 0],
+  ];
+  expect(checkModel("flat.stl", binaryStl([triangle]))).toMatchObject({
+    ok: true,
+    sizeMm: [40, 30, 0],
+    parts: 1,
+    issues: ["gaps"],
+  });
+});
+
+test("separate parts are counted, and the longest one gives the size", () => {
+  const file = binaryStl([
+    ...box([50, 10, 10], 100),
+    ...box([30, 30, 30]),
+    ...box([5, 5, 5], 200),
+  ]);
+  expect(checkModel("parts.stl", file)).toMatchObject({
+    ok: true,
+    sizeMm: [50, 10, 10],
+    parts: 3,
+    issues: [],
+  });
+});
+
+test.each([
+  { longest: 2.5, issues: ["tiny"] },
+  { longest: 3, issues: [] },
+  { longest: 1000, issues: [] },
+  { longest: 1001, issues: ["huge"] },
+])("a $longest mm model has issues $issues", ({ longest, issues }) => {
+  expect(checkModel("box.stl", binaryStl(box([1, longest, 1])))).toMatchObject({
+    ok: true,
+    issues,
+  });
+});
+
+test("an OBJ file's four-sided faces become two triangles each", () => {
+  const points = CORNERS.map((p) => `v ${p.map((n) => n * 10).join(" ")}`);
+  const faces = SIDES.map(
+    (side) => `f ${side.map((i) => `${i + 1}/1/1`).join(" ")}`,
+  );
+  const check = checkModel(
+    "cube.obj",
+    strToU8(["# cube", ...points, ...faces].join("\r\n")),
+  );
+  expect(check).toMatchObject({
+    ok: true,
+    sizeMm: [10, 10, 10],
+    parts: 1,
+    issues: [],
+  });
+  expect(check.ok && check.mesh.triangles).toHaveLength(12 * 3);
+});
+
+test("an OBJ face can count back from the last point", () => {
+  const points = CORNERS.map((p) => `v ${p.map((n) => n * 10).join(" ")}`);
+  const faces = SIDES.map((side) => `f ${side.map((i) => i - 8).join(" ")}`);
+  expect(
+    checkModel("cube.obj", strToU8([...points, ...faces].join("\n"))),
+  ).toMatchObject({ ok: true, sizeMm: [10, 10, 10], parts: 1, issues: [] });
+});
+
+test.each([
+  ["millimeter", 10],
+  ["centimeter", 100],
+  ["inch", 254],
+])("a 3MF file in %ss is measured in mm", (unit, mm) => {
+  const check = checkModel(
+    "cube.3mf",
+    zipSync({
+      "3D/3dmodel.model": model(CUBE_OBJECT, '<item objectid="1"/>', unit),
+    }),
+  );
+  if (!check.ok) throw new Error(check.reason);
+  for (const side of check.sizeMm) expect(side).toBeCloseTo(mm);
+  expect(check).toMatchObject({ parts: 1, issues: [] });
+});
+
+test("a 3MF object is placed as often, as big and as turned as the plate says", () => {
+  const build = [
+    '<item objectid="1"/>',
+    // Twice as wide, then moved 100 mm along
+    '<item objectid="1" transform="2 0 0 0 1 0 0 0 1 100 0 0"/>',
+  ].join("");
+  expect(
+    checkModel(
+      "two.3mf",
+      zipSync({ "3D/3dmodel.model": model(CUBE_OBJECT, build) }),
+    ),
+  ).toMatchObject({ ok: true, sizeMm: [20, 10, 10], parts: 2, issues: [] });
+});
+
+test("a 3MF project with its objects in separate files is put together", () => {
+  // The part is made 3 times taller, then the plate turns it on its side
+  const root = model(
+    '<object id="5"><components><component p:path="/3D/Objects/cube.model" objectid="1" transform="1 0 0 0 1 0 0 0 3 0 0 0"/></components></object>',
+    '<item objectid="5" transform="0 0 1 0 1 0 -1 0 0 0 0 0"/>',
+  );
+  expect(
+    checkModel(
+      "project.3mf",
+      zipSync({
+        "3D/3dmodel.model": root,
+        "3D/Objects/cube.model": model(CUBE_OBJECT, ""),
+      }),
+    ),
+  ).toMatchObject({ ok: true, sizeMm: [30, 10, 10], parts: 1, issues: [] });
+});
+
+test.each([
+  ["bracket.step", "unsupported"],
+  ["bracket", "unsupported"],
+  ["empty.stl", "unreadable"],
+  ["empty.obj", "unreadable"],
+  ["empty.3mf", "unreadable"],
+])("%s with nothing in it is %s", (fileName, reason) => {
+  expect(checkModel(fileName, new Uint8Array())).toEqual({ ok: false, reason });
+});
+
+test("broken points or faces are unreadable, not a wrong size", () => {
+  const unreadable = { ok: false, reason: "unreadable" };
+  const points = "v 0 0 0\nv 10 0 0\nv 0 10 0\n";
+  expect(checkModel("a.obj", strToU8(`${points}f 1 2 9`))).toEqual(unreadable);
+  expect(checkModel("a.obj", strToU8(`${points}v 1 x 1\nf 1 2 4`))).toEqual(
+    unreadable,
+  );
+  expect(
+    checkModel("a.3mf", zipSync({ "notes.txt": strToU8("no model") })),
+  ).toEqual(unreadable);
+});
+
+test("a file too large to read on a phone is left for the Maker", () => {
+  expect(checkModel("big.stl", new Uint8Array(MAX_CHECK_BYTES + 1))).toEqual({
+    ok: false,
+    reason: "too-large",
+  });
+});
+
+test("sizes are shown in whole mm, or a tenth when small", () => {
+  expect(formatSize([118.4, 63.6, 9.96])).toBe("118 × 64 × 10 mm");
+  expect(formatSize([2.54, 0.4, 40])).toBe("2.5 × 0.4 × 40 mm");
+});

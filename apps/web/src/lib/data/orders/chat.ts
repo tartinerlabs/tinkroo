@@ -15,6 +15,7 @@ import {
 } from "@web/db/schema/orders";
 import { notify } from "@web/lib/push";
 import { and, desc, eq, or } from "drizzle-orm";
+import { CHAT_TEXT_MAX } from "../limits";
 import { fail, ok } from "../result";
 import { signedInUser } from "../session";
 import { blockBetween } from "../settings/privacy";
@@ -168,6 +169,11 @@ export async function sendOrderMessage(
     return fail("read_only", "Messages are closed for this order.");
   if (!text.trim() && !photo)
     return fail("invalid_input", "Write a message or add a photo.");
+  if (text.trim().length > CHAT_TEXT_MAX)
+    return fail(
+      "invalid_input",
+      `Keep the message to ${CHAT_TEXT_MAX} characters.`,
+    );
   const badPhoto = photo && photoError(photo);
   if (badPhoto) return fail("invalid_input", badPhoto);
   const blocked = await blockBetween(s.me, chat.ownerId);
@@ -364,6 +370,11 @@ export async function sendChatMessage(
     return fail("read_only", "Messages are closed for this order.");
   if (!text.trim() && !photo)
     return fail("invalid_input", "Write a message or add a photo.");
+  if (text.trim().length > CHAT_TEXT_MAX)
+    return fail(
+      "invalid_input",
+      `Keep the message to ${CHAT_TEXT_MAX} characters.`,
+    );
   const badPhoto = photo && photoError(photo);
   if (badPhoto) return fail("invalid_input", badPhoto);
   const blocked = await blockBetween(s.me, row.customerId);

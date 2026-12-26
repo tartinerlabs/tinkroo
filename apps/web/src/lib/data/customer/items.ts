@@ -203,7 +203,8 @@ export async function saveModel(
     return fail("invalid_input", "This model can't be saved.");
   const photoKey =
     model.photoKey?.startsWith(savedPhotoPrefix(user.id)) &&
-    !model.photoKey.includes("..")
+    !model.photoKey.includes("..") &&
+    model.photoKey.length <= 500
       ? model.photoKey
       : null;
   await postgres

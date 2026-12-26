@@ -13,7 +13,7 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { after } from "next/server";
 import { start } from "workflow/api";
 import { COLOURS, MATERIALS } from "../catalogue";
-import { MAX_TOTAL_CENTS } from "../limits";
+import { MAX_TOTAL_CENTS, REASON_MAX } from "../limits";
 import { fail, ok } from "../result";
 import { blockBetween, lockPair } from "../settings/privacy";
 import { requestSettingsRow } from "../settings/requests";
@@ -313,9 +313,15 @@ export async function declineRequest(
     return fail("not_found", "Request not found.");
   if (requestState(s, row) !== "open")
     return fail("invalid_state", "This request is no longer open.");
+  const note = reason?.trim();
+  if (note && note.length > REASON_MAX)
+    return fail(
+      "invalid_input",
+      `Keep the reason to ${REASON_MAX} characters.`,
+    );
   const declined = await setMyCandidate(s, row, "waiting", {
     state: "declined",
-    note: reason?.trim() || null,
+    note: note || null,
   });
   return declined
     ? ok

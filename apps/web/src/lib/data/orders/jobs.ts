@@ -10,6 +10,7 @@ import {
 import { notify } from "@web/lib/push";
 import { and, eq, isNull } from "drizzle-orm";
 import { io } from "next/cache";
+import { REASON_MAX } from "../limits";
 import { MODEL_FILE_BUCKET, MODEL_FILE_LINK_SECONDS } from "../model-files";
 import { fail, ok } from "../result";
 import { signedInUser } from "../session";
@@ -310,6 +311,14 @@ export async function setLinePrinted(
   return saved ? ok : fail("invalid_state", "This job is past printing.");
 }
 
+/** Longest pickup window text. */
+const WINDOW_MAX = 100;
+
+const windowTooLong = fail(
+  "invalid_input",
+  `Keep the pickup time under ${WINDOW_MAX} characters.`,
+);
+
 export async function markReady(
   id: string,
   window: string,
@@ -326,6 +335,7 @@ export async function markReady(
     );
   const pickupWindow = window.trim();
   if (!pickupWindow) return fail("invalid_input", "Choose a pickup window.");
+  if (pickupWindow.length > WINDOW_MAX) return windowTooLong;
   const at = new Date();
   const ready = await postgres.transaction(async (tx) => {
     // Recheck under the lock, so an untick that landed meanwhile counts
@@ -372,9 +382,6 @@ export async function markReady(
   return ok;
 }
 
-/** Longest pickup window text. */
-const WINDOW_MAX = 100;
-
 /** Change the pickup time of a ready order, before handover. Tells the customer in chat. */
 export async function changePickupWindow(
   id: string,
@@ -390,11 +397,7 @@ export async function changePickupWindow(
   if (row.status !== "ready" || row.handedOverAt) return notWaiting;
   const next = window.trim();
   if (!next) return fail("invalid_input", "Choose a pickup window.");
-  if (next.length > WINDOW_MAX)
-    return fail(
-      "invalid_input",
-      `Keep the pickup time under ${WINDOW_MAX} characters.`,
-    );
+  if (next.length > WINDOW_MAX) return windowTooLong;
   if (next === row.pickupWindow)
     return fail("invalid_input", "That's already the pickup time.");
   const result = await postgres.transaction(async (tx) => {
@@ -485,6 +488,11 @@ export async function releaseJob(
     return notReleasable;
   if (!reason.trim())
     return fail("invalid_input", "Tell the customer why you're releasing it.");
+  if (reason.trim().length > REASON_MAX)
+    return fail(
+      "invalid_input",
+      `Keep the reason to ${REASON_MAX} characters.`,
+    );
   const at = new Date();
   const result = await postgres.transaction(async (tx) => {
     const current = await lockOrder(tx, id);

@@ -470,6 +470,8 @@ async function writeStock(
 ): Promise<ActionResult> {
   if (!MATERIALS.some((m) => m.id === material))
     return fail("invalid_input", "Unknown material.");
+  if (spools !== undefined && !Number.isInteger(spools))
+    return fail("invalid_input", "Enter the spools as a whole number.");
   const ids = colourIds.filter((id) => COLOURS[id]);
   const count = spools === undefined ? undefined : Math.max(0, spools);
   await postgres
@@ -498,6 +500,8 @@ export async function saveFilament(
     return fail("invalid_input", "Choose at least one colour you have now.");
   if (stock.some((s) => !MATERIALS.some((m) => m.id === s.material)))
     return fail("invalid_input", "Unknown material.");
+  if (stock.some((s) => s.spools !== undefined && !Number.isInteger(s.spools)))
+    return fail("invalid_input", "Enter the spools as a whole number.");
   const user = await signedInUser();
   const owner = makerRow(user.id, await loadMaker(user.id));
   await ensureMaker(user.id);

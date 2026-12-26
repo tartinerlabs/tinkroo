@@ -7,12 +7,12 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
-import { ratingTags } from "@mobile/data/mock";
 import { firstName } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/orders-store";
 import type { RatingTag } from "@mobile/data/types";
 import { useToast } from "@mobile/lib/use-toast";
 import { isTRPCClientError } from "@trpc/client";
+import { RATING_TAG_LABELS } from "@web/lib/format";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Label,
@@ -159,7 +159,7 @@ export default function RateScreen() {
         onSelectionChange={(keys) => setTags(new Set(keys) as Set<RatingTag>)}
       >
         <TagGroup.List>
-          {ratingTags.map((tag) => (
+          {RATING_TAG_LABELS.map((tag) => (
             <TagGroup.Item key={tag.id} id={tag.id}>
               {tag.label}
             </TagGroup.Item>

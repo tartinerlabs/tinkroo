@@ -13,8 +13,7 @@ import {
   listStatements,
 } from "@web/lib/data/settings/payouts";
 import { singaporeMonth } from "@web/lib/data/settings/statements";
-import { formatDay, formatMonth, formatSgd } from "@web/lib/format";
-import type { PayoutAccount } from "@web/lib/payouts";
+import { balanceText, formatMonth, formatSgd } from "@web/lib/format";
 import { Download, Landmark } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -121,15 +120,6 @@ async function GettingPaid() {
       ) : null}
     </>
   );
-}
-
-function balanceText({ nextPayout, balanceCents }: PayoutAccount) {
-  if (nextPayout)
-    return `Next payout ${formatSgd(nextPayout.cents)} on ${formatDay(nextPayout.arrivesAt)}`;
-  if (balanceCents > 0) return `${formatSgd(balanceCents)} waiting to be paid`;
-  if (balanceCents < 0)
-    return `${formatSgd(-balanceCents)} comes off your next earnings, after a refund`;
-  return "Nothing waiting to be paid";
 }
 
 /** What Stripe knows. If Stripe is down, only this row says so. */

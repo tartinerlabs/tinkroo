@@ -1,4 +1,4 @@
-import type { Colour, Order, RatingTag, SavedModel } from "@mobile/data/types";
+import type { Colour, Order, SavedModel } from "@mobile/data/types";
 
 // Sample data copied from the approved design canvas. Replace with API calls later.
 
@@ -162,15 +162,6 @@ export const linePhotos: Record<string, string> = {
   "Cable clip": photo("photo-1603539444875-76e7684265f6"),
   "Shower caddy hook": photo("photo-1738521717525-7622d37199f6"),
 };
-
-/** Quick tags on the rating sheet, in order. */
-export const ratingTags: { id: RatingTag; label: string }[] = [
-  { id: "clean", label: "Clean prints" },
-  { id: "on-time", label: "On time" },
-  { id: "easy-pickup", label: "Easy pickup" },
-  { id: "quick-replies", label: "Quick replies" },
-  { id: "well-packed", label: "Well packed" },
-];
 
 const STATUS_LABEL: Record<Order["status"], string> = {
   requested: "Requested",

@@ -15,8 +15,8 @@ import { authClient } from "@mobile/lib/auth-client";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { singaporeMonth } from "@web/lib/data/settings/statements";
-import { formatDay, formatMonth, formatSgd } from "@web/lib/format";
-import type { PayoutAccount, PayoutSchedule } from "@web/lib/payouts";
+import { balanceText, formatMonth, formatSgd } from "@web/lib/format";
+import type { PayoutSchedule } from "@web/lib/payouts";
 import { createURL } from "expo-linking";
 import { router, useFocusEffect } from "expo-router";
 import { openAuthSessionAsync } from "expo-web-browser";
@@ -32,15 +32,6 @@ const SCHEDULES: { value: PayoutSchedule; label: string }[] = [
 
 /** How many statements show before "All statements". */
 const FIRST = 3;
-
-function balanceText({ nextPayout, balanceCents }: PayoutAccount) {
-  if (nextPayout)
-    return `Next payout ${formatSgd(nextPayout.cents)} on ${formatDay(nextPayout.arrivesAt)}`;
-  if (balanceCents > 0) return `${formatSgd(balanceCents)} waiting to be paid`;
-  if (balanceCents < 0)
-    return `${formatSgd(-balanceCents)} comes off your next earnings, after a refund`;
-  return "Nothing waiting to be paid";
-}
 
 export default function PayoutsSettingsScreen() {
   const trpc = useTRPC();

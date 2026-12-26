@@ -16,17 +16,10 @@ import {
 import { isRedirect } from "@web/components/is-redirect";
 import { rateOrderAction } from "@web/lib/actions";
 import type { RatingTag } from "@web/lib/data/types";
+import { RATING_TAG_LABELS } from "@web/lib/format";
 import { Star } from "lucide-react";
 import { useState, useTransition } from "react";
 import { ErrorAlert } from "../../../components/error-alert";
-
-const RATING_TAGS: { id: RatingTag; label: string }[] = [
-  { id: "clean", label: "Clean prints" },
-  { id: "on-time", label: "On time" },
-  { id: "easy-pickup", label: "Easy pickup" },
-  { id: "quick-replies", label: "Quick replies" },
-  { id: "well-packed", label: "Well packed" },
-];
 
 /** Rates the Maker of a collected order, once: stars, quick tags and a comment. */
 export function RateButton({
@@ -119,7 +112,7 @@ export function RateButton({
               >
                 <Label>What went well?</Label>
                 <TagGroup.List>
-                  {RATING_TAGS.map((t) => (
+                  {RATING_TAG_LABELS.map((t) => (
                     <Tag key={t.id} id={t.id}>
                       {t.label}
                     </Tag>

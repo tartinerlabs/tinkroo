@@ -19,6 +19,7 @@ import {
   toast,
 } from "@heroui/react";
 import { Segment } from "@heroui-pro/react";
+import { isRedirect } from "@web/components/is-redirect";
 import {
   areaForPostalCodeAction,
   chooseMakersAgainAction,
@@ -50,7 +51,6 @@ import {
 import { serializeOrder } from "../orders/[id]/search-params";
 import {
   type CartLine,
-  isRedirect,
   toRequestLines,
   useCustomerStore,
 } from "./customer-store";

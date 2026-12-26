@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import {
   clearCartAction,
   logModelUploadFailureAction,
@@ -109,12 +110,6 @@ async function mergeLocalItems() {
     for (const key of Object.values(LOCAL_KEYS)) localStorage.removeItem(key);
   return result.ok;
 }
-
-/** An action that went to another page, such as login, rejects with this. */
-export const isRedirect = (error: unknown) =>
-  error instanceof Error &&
-  "digest" in error &&
-  String(error.digest).startsWith("NEXT_REDIRECT");
 
 let failedToast: string | undefined;
 

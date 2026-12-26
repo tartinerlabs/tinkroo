@@ -1,6 +1,7 @@
 import { Avatar, buttonVariants, Card, Skeleton } from "@heroui/react";
 import { PayoutsCard } from "@web/app/maker/components/payouts";
-import { getOnboarding, getOrderOptions, getOwnerProfile } from "@web/lib/data";
+import { getOnboarding, getOwnerProfile } from "@web/lib/data";
+import { getOrderOptions } from "@web/lib/data/order-options";
 import { formatDimensions } from "@web/lib/format";
 import type { Metadata } from "next";
 import Link from "next/link";

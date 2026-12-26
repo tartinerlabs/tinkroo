@@ -1,8 +1,8 @@
 import * as data from "@web/lib/data";
-
 import * as modelFiles from "@web/lib/data/model-files";
-
+import * as orderOptions from "@web/lib/data/order-options";
 import * as postal from "@web/lib/data/postal";
+import * as pushTokens from "@web/lib/data/push-tokens";
 
 import {
   COLOUR_SYSTEMS,
@@ -156,7 +156,7 @@ const modelPhoto = z.string().max(1_000_000);
 const modelId = z.object({ modelId: z.string().min(1) });
 
 export const appRouter = router({
-  options: publicProcedure.query(() => data.getOrderOptions()),
+  options: publicProcedure.query(() => orderOptions.getOrderOptions()),
 
   areaForPostalCode: protectedProcedure
     .input(z.object({ postalCode: z.string() }))
@@ -396,7 +396,7 @@ export const appRouter = router({
       const [state, profile, options, printerModels] = await Promise.all([
         data.getOnboarding(),
         data.getOwnerProfile(),
-        data.getOrderOptions(),
+        orderOptions.getOrderOptions(),
         data.getPrinterModels(),
       ]);
       return { state, profile, options, printerModels };
@@ -490,13 +490,13 @@ export const appRouter = router({
     registerPushToken: protectedProcedure
       .input(pushToken.extend({ hasQuietChannel: z.boolean().optional() }))
       .mutation(({ input }) =>
-        data.registerPushToken(input.token, input.hasQuietChannel),
+        pushTokens.registerPushToken(input.token, input.hasQuietChannel),
       ),
 
     /** Called before logging out, so the next person on this phone gets none. */
     unregisterPushToken: protectedProcedure
       .input(pushToken)
-      .mutation(({ input }) => data.unregisterPushToken(input.token)),
+      .mutation(({ input }) => pushTokens.unregisterPushToken(input.token)),
   }),
 
   orders: router({

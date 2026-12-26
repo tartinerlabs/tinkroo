@@ -36,7 +36,6 @@ import {
   makerProfiles,
   makerStock,
 } from "@web/db/schema/makers";
-import { pushTokens } from "@web/db/schema/notifications";
 import {
   orderCandidates,
   orderChatMessages,
@@ -87,7 +86,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { cacheLife, cacheTag, io } from "next/cache";
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { cache } from "react";
@@ -117,7 +116,7 @@ import type {
 import { areaFor, makerDistance } from "./postal";
 import { makerEstimate, SERVICE_FEE_CENTS } from "./pricing";
 import { fail, ok } from "./result";
-import { signedInSessionId, signedInUser } from "./session";
+import { signedInUser } from "./session";
 import { hasAskedOthers, matchMaker } from "./settings/matching";
 import { blockBetween, lockPair } from "./settings/privacy";
 import { requestSettingsRow } from "./settings/requests";
@@ -173,7 +172,6 @@ import {
   type OrderChatSummary,
   type OrderLine,
   type OrderNotification,
-  type OrderOptions,
   type OrderStatus,
   type OrderTotals,
   type OwnerNavCounts,
@@ -941,33 +939,6 @@ function toOrder(s: Snapshot, row: OrderRow): Order {
 
 export const byUpdated = (a: { updatedAt: string }, b: { updatedAt: string }) =>
   b.updatedAt.localeCompare(a.updatedAt);
-
-/**
- * Materials, and the colours live Makers have in stock. The same for everyone,
- * so cached; the Maker writes that change it update the "order:options" tag.
- */
-export async function getOrderOptions(): Promise<OrderOptions> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("order:options");
-  const stock = await postgres
-    .select({ colourIds: makerStock.colourIds })
-    .from(makerStock)
-    .innerJoin(makerProfiles, eq(makerProfiles.userId, makerStock.makerUserId))
-    .where(
-      and(
-        eq(makerProfiles.acceptingJobs, true),
-        isNull(makerProfiles.suspendedAt),
-      ),
-    );
-  const colourIds = new Set(stock.flatMap((st) => st.colourIds));
-  return {
-    materials: MATERIALS,
-    colours: Object.values(COLOURS).filter((c) => colourIds.has(c.id)),
-    palette: Object.values(COLOURS),
-    areas: AREAS,
-  };
-}
 
 export async function listMyOrders(): Promise<Order[]> {
   const s = await readSnapshot();
@@ -3120,35 +3091,6 @@ export async function markNotificationsRead(): Promise<ActionResult> {
       target: customerProfiles.userId,
       set: { notificationsReadAt: now },
     });
-  return ok;
-}
-
-/** This phone gets push notifications for the signed-in account. */
-export async function registerPushToken(
-  token: string,
-  hasQuietChannel = false,
-): Promise<ActionResult> {
-  const user = await signedInUser();
-  const values = {
-    userId: user.id,
-    sessionId: await signedInSessionId(),
-    hasQuietChannel,
-  };
-  await postgres
-    .insert(pushTokens)
-    .values({ token, ...values })
-    .onConflictDoUpdate({ target: pushTokens.token, set: values });
-  return ok;
-}
-
-/** This phone stops getting them, e.g. on logging out. */
-export async function unregisterPushToken(
-  token: string,
-): Promise<ActionResult> {
-  const user = await signedInUser();
-  await postgres
-    .delete(pushTokens)
-    .where(and(eq(pushTokens.token, token), eq(pushTokens.userId, user.id)));
   return ok;
 }
 

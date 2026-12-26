@@ -9,12 +9,12 @@ import {
 import {
   getJob,
   getOnboarding,
-  getOrderOptions,
   getOwnerProfile,
   getReadyOnOptions,
   getRequest,
   listRequests,
 } from "@web/lib/data";
+import { getOrderOptions } from "@web/lib/data/order-options";
 import { getNotificationSettings } from "@web/lib/data/settings/notifications";
 import { getRequestSettings } from "@web/lib/data/settings/requests";
 import type { Material, OwnerProfile } from "@web/lib/data/types";

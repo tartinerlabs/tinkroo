@@ -14,7 +14,7 @@ import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { cache } from "react";
 import { fail, ok } from "../result";
-import { signedInUser } from "../session";
+import { readSession, signedInUser } from "../session";
 import type { ActionResult } from "../types";
 import type { LoggedInDevice } from "./types";
 
@@ -163,7 +163,7 @@ function deviceFrom(userAgent: string | null) {
 }
 
 async function currentSessionId() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await readSession(await headers());
   return session?.session.id;
 }
 

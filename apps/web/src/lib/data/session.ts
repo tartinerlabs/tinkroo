@@ -6,11 +6,23 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+/**
+ * Reads the login. Only a browser's POST may renew it (once a day): it sends an
+ * Origin and keeps the new cookie. The app can't keep a cookie from the API and
+ * a page can't set one, so renewing there would use up the day's renewal and
+ * log an active person out after 7 days. The app renews with its own check.
+ */
+export const readSession = (requestHeaders: Headers) =>
+  auth.api.getSession({
+    headers: requestHeaders,
+    query: { disableRefresh: !requestHeaders.has("origin") },
+  });
+
 const currentSession = cache(async () => {
   const requestHeaders = await headers();
   // Better Auth reads the clock to check the session: do it at request time
   await io();
-  return auth.api.getSession({ headers: requestHeaders });
+  return readSession(requestHeaders);
 });
 
 /** Logs in, then comes back to this page when the proxy passed on which it is. */

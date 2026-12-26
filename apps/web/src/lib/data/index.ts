@@ -2505,6 +2505,8 @@ export async function listNearbyMakers(
         )
       : null;
   }
+  // The cart can't hold this many, so no page or screen sends it
+  if (input.lines.length > REQUEST_LINES_MAX) return null;
   const s = await baseSnapshot();
   const measured = await measuredLines(s.me, input.lines.map(toLineRow));
   return nearbyMakers(
@@ -2541,6 +2543,16 @@ export async function sendRequest(input: {
 }): Promise<ActionResult<{ id: string }>> {
   if (input.lines.length === 0)
     return fail("invalid_input", "Your cart is empty.");
+  if (input.lines.length > REQUEST_LINES_MAX)
+    return fail(
+      "invalid_input",
+      `You can request up to ${REQUEST_LINES_MAX} models at a time.`,
+    );
+  if (input.lines.some((l) => l.note && l.note.length > LINE_NOTE_MAX))
+    return fail(
+      "invalid_input",
+      `Keep each note to ${LINE_NOTE_MAX} characters.`,
+    );
   if (input.lines.some((l) => !Object.hasOwn(COLOURS, l.colourId)))
     return fail("invalid_input", "Pick one of the colours on offer.");
   const ownerIds = [...new Set(input.ownerIds)];
@@ -3364,6 +3376,13 @@ const SAVED_PHOTO_BUCKET = "saved-photos";
 /** Longest model name, as in the app and on the web. */
 const MODEL_NAME_MAX = 80;
 const CART_QTY_MAX = 20;
+/** Models a customer can add to their cart. */
+const CART_LINES_MAX = 100;
+/**
+ * Models in one request. Logging in can add a full cart from the phone or
+ * browser to a full one in the account, and that must still check out.
+ */
+const REQUEST_LINES_MAX = 2 * CART_LINES_MAX;
 const LINE_NOTE_MAX = 300;
 const MODEL_LINK =
   /^https:\/\/(?:www\.printables\.com|makerworld\.com|www\.thingiverse\.com)\//;
@@ -3655,6 +3674,17 @@ export async function upsertCartLine(
     where: { userId: user.id, modelId: checked.columns.id },
     columns: { fileKey: true, material: true },
   });
+  if (
+    !before &&
+    (await postgres.$count(
+      customerCartLines,
+      eq(customerCartLines.userId, user.id),
+    )) >= CART_LINES_MAX
+  )
+    return fail(
+      "invalid_input",
+      `Your cart is full. It holds up to ${CART_LINES_MAX} models.`,
+    );
   // A line saved without a file keeps the one it has
   const fileKey = file?.key ?? before?.fileKey ?? undefined;
   const remeasure =

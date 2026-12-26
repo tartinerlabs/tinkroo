@@ -30,7 +30,17 @@ import { commissionOn } from "@web/lib/data/pricing";
 import type { PaymentMethod } from "@web/lib/data/types";
 import { notify } from "@web/lib/push";
 import { getStripe } from "@web/lib/stripe";
-import { and, desc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import type Stripe from "stripe";
 
 type PaymentRow = typeof orderPayments.$inferSelect;
@@ -553,14 +563,9 @@ export async function cancelOpenPayments(
   }
 }
 
-/**
- * Refunds every payment of this order marked `due`, in full. The transfer to
- * the Maker is reversed and Tinkroo's fee is returned with it, so the
- * customer gets everything back and the Maker keeps nothing. Failures stay
- * `due` and are tried again on the next call.
- */
-export async function issueRefunds(orderId: string) {
-  const due = await db
+/** Payments of this order whose money still has to go back to the customer. */
+export const refundsDue = (orderId: string) =>
+  db
     .select()
     .from(orderPayments)
     .where(
@@ -570,69 +575,156 @@ export async function issueRefunds(orderId: string) {
         inArray(orderPayments.refundStatus, ["due", "failed"]),
       ),
     );
-  const stripe = getStripe();
-  for (const row of due) {
+
+/**
+ * Refunds every payment of this order marked `due`: all that is left of each,
+ * if part was refunded by hand. The transfer to the Maker is reversed and
+ * Tinkroo's fee is returned with it, so the customer gets everything back and
+ * the Maker keeps nothing. Returns how many are still due, to try again.
+ *
+ * Safe by several at once. The same try has the same key, so it is the same
+ * refund. Without an amount, Stripe never refunds more than what is left.
+ */
+export async function issueRefunds(orderId: string): Promise<number> {
+  let left = 0;
+  for (const row of await refundsDue(orderId)) {
     if (!row.stripePaymentIntentId) continue;
     try {
-      const refund = await stripe.refunds.create(
-        {
-          payment_intent: row.stripePaymentIntentId,
-          reverse_transfer: true,
-          refund_application_fee: true,
-          metadata: { orderId, paymentId: row.id },
-        },
-        // A new key after a failed refund, so the retry is a new refund
-        {
-          idempotencyKey: `order-refund:${row.id}:${row.stripeRefundId ?? "first"}`,
-        },
-      );
-      await applyRefund(refund);
+      await refundRest(row, row.stripePaymentIntentId);
+      const now = await syncRefunds(row.stripePaymentIntentId);
+      if (now?.isDue) left++;
     } catch (error) {
+      left++;
       console.error(`[stripe] refund for payment ${row.id} failed`, error);
     }
   }
+  return left;
 }
 
-/** Copies a refund's state onto its payment. From the webhook and after creating it. */
-export async function applyRefund(refund: Stripe.Refund) {
-  const intentId =
-    typeof refund.payment_intent === "string"
-      ? refund.payment_intent
-      : refund.payment_intent?.id;
-  if (!intentId) return false;
-  const status =
-    refund.status === "succeeded"
-      ? "succeeded"
-      : refund.status === "failed" || refund.status === "canceled"
-        ? "failed"
-        : "pending";
-  const updated = await db
-    .update(orderPayments)
-    .set({
-      stripeRefundId: refund.id,
-      refundStatus: status,
-      refundedCents: status === "succeeded" ? refund.amount : 0,
-      refundedAt:
-        status === "succeeded" ? new Date(refund.created * 1000) : null,
-    })
-    .where(
-      and(
-        eq(orderPayments.stripePaymentIntentId, intentId),
-        // Reports can arrive out of order: an older "pending" must not undo
-        // the same refund's success
-        status === "pending"
-          ? or(
-              isNull(orderPayments.refundStatus),
-              ne(orderPayments.refundStatus, "succeeded"),
-              isNull(orderPayments.stripeRefundId),
-              ne(orderPayments.stripeRefundId, refund.id),
-            )
-          : undefined,
-      ),
-    )
-    .returning({ id: orderPayments.id });
-  return updated.length > 0;
+/**
+ * Someone may be waiting, and the refund workflow tries again. A refund whose
+ * reply was lost is found by its key, or in Stripe's list.
+ */
+const REFUND_REQUEST = { timeout: 8000, maxNetworkRetries: 1 };
+
+/** After this many failed refunds a new one won't help: a person must look. */
+const MAX_FAILED_REFUNDS = 3;
+
+async function refundRest(row: PaymentRow, paymentIntentId: string) {
+  let lastRefundId = row.stripeRefundId;
+  if (row.refundStatus === "failed") {
+    // A new one may have been made since, which we haven't heard of
+    const now = await syncRefunds(paymentIntentId);
+    if (!now?.isDue || now.failures >= MAX_FAILED_REFUNDS) return;
+    lastRefundId = now.lastRefundId;
+  }
+  try {
+    await getStripe().refunds.create(
+      {
+        payment_intent: paymentIntentId,
+        reverse_transfer: true,
+        refund_application_fee: true,
+        metadata: { orderId: row.orderId, paymentId: row.id },
+      },
+      {
+        ...REFUND_REQUEST,
+        // A new key after a failed refund, so the retry is a new refund
+        idempotencyKey: `order-refund:${row.id}:${lastRefundId ?? "first"}`,
+      },
+    );
+  } catch (error) {
+    // Refunded before, and Stripe has forgotten the key: the list has it
+    const { code } = error as Partial<Stripe.errors.StripeError>;
+    if (code !== "charge_already_refunded") throw error;
+  }
 }
+
+/**
+ * Copies the state of a payment's refunds from Stripe's list of them, so it
+ * can run any number of times, in any order. Only refunds that add up to the
+ * whole payment count as its refund: with less, the order is still paid and
+ * only the amount is saved. Null when the payment isn't ours.
+ */
+export async function syncRefunds(paymentIntentId: string) {
+  const [row] = await db
+    .select()
+    .from(orderPayments)
+    .where(eq(orderPayments.stripePaymentIntentId, paymentIntentId));
+  // Production and local share one Stripe sandbox
+  if (!row) return null;
+  // Newest first
+  const { data: refunds } = await getStripe().refunds.list(
+    { payment_intent: paymentIntentId, limit: 100 },
+    REFUND_REQUEST,
+  );
+  const failed = refunds.filter(isFailed);
+  const live = refunds.filter((refund) => !isFailed(refund));
+  const done = live.filter((refund) => refund.status === "succeeded");
+  const refundedCents = totalOf(done);
+  const refunded = {
+    refundedCents,
+    refundedAt: done[0] ? new Date(done[0].created * 1000) : null,
+  };
+  const save = (set: Partial<PaymentRow>, only?: SQL) =>
+    db
+      .update(orderPayments)
+      .set(set)
+      .where(and(eq(orderPayments.id, row.id), only));
+  const result = {
+    orderId: row.orderId,
+    failures: failed.length,
+    lastRefundId: row.stripeRefundId,
+  };
+
+  if (totalOf(live) >= row.amountCents) {
+    const isDone = refundedCents >= row.amountCents;
+    await save(
+      {
+        ...refunded,
+        stripeRefundId: live[0].id,
+        refundStatus: isDone ? "succeeded" : "pending",
+      },
+      // Reads can end out of order: an older "pending" must not undo how the
+      // same refund ended
+      isDone
+        ? undefined
+        : or(
+            isNull(orderPayments.refundStatus),
+            inArray(orderPayments.refundStatus, ["due", "pending"]),
+            isNull(orderPayments.stripeRefundId),
+            ne(orderPayments.stripeRefundId, live[0].id),
+          ),
+    );
+    return { ...result, isDue: false };
+  }
+
+  const isWhole =
+    row.refundStatus !== null ||
+    failed.some((refund) => refund.amount >= row.amountCents);
+  if (!isWhole || failed.length === 0) {
+    if (refundedCents !== row.refundedCents) await save(refunded);
+    return { ...result, isDue: isWhole };
+  }
+  const [{ id: lastRefundId }] = failed;
+  // Unchanged stays unsaved, so updatedAt says since when it is due
+  if (
+    row.refundStatus !== "failed" ||
+    row.stripeRefundId !== lastRefundId ||
+    row.refundedCents !== refundedCents
+  )
+    await save({
+      ...refunded,
+      stripeRefundId: lastRefundId,
+      refundStatus: "failed",
+    });
+  return { ...result, lastRefundId, isDue: true };
+}
+
+const isFailed = ({ status }: Stripe.Refund) =>
+  status === "failed" || status === "canceled";
+
+const totalOf = (refunds: Stripe.Refund[]) =>
+  refunds.reduce((total, refund) => total + refund.amount, 0);
 
 /**
  * A customer disputed a payment with their bank. Stripe takes the disputed

@@ -25,6 +25,9 @@ jobs:
         ports:
           - 5432:5432
         options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    permissions:
+      contents: read
+      id-token: write # Lets the job log in to Vercel Remote Cache without a stored token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +46,12 @@ jobs:
         env:
           # The HeroUI Pro packages download their code during install
           HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
+      # Reuses lint and type check results from earlier runs when nothing they read has changed
+      - uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
+        # Pull requests from forks can't log in, so they run without the cache
+        continue-on-error: true
+        with:
+          team: ${{ vars.TURBO_TEAM }}
       - parallel:
           - run: pnpm lint
           - run: pnpm check-types

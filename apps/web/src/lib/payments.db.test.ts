@@ -541,6 +541,13 @@ test("Stripe sends refund.failed again when the workflow can't start", async () 
   expect(refundRuns()).toEqual([ORDER, ORDER]);
 });
 
+test("refund.failed is fine while the order's workflow is running", async () => {
+  await pay({ refundStatus: "pending", stripeRefundId: "re_1" });
+  stripe.add(INTENT, AMOUNT, "failed");
+  tokens.add(`refund-order:${ORDER}`);
+  expect((await refundEvent("refund.failed")).status).toBe(200);
+});
+
 test("a failed part refund by hand starts nothing", async () => {
   await pay();
   stripe.add(INTENT, 5025, "failed");

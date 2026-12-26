@@ -18,6 +18,7 @@ import {
   allRefunds,
   bankReturnsRefund,
   failNext,
+  getStripe,
   intentIds,
   pay,
 } from "@web/test/stripe";
@@ -173,6 +174,15 @@ describe("if two payments succeed, one is kept and one is refunded", () => {
 
   test("and two tabs that start to pay get the same payment", async () => {
     const id = await addOwnOrder("accepted");
+    // Neither gets an answer until both have asked Stripe for a payment
+    const { paymentIntents } = getStripe();
+    const create = paymentIntents.create.bind(paymentIntents);
+    let asked = 0;
+    vi.spyOn(paymentIntents, "create").mockImplementation(async (...args) => {
+      asked++;
+      await vi.waitFor(() => expect(asked).toBe(2));
+      return create(...args);
+    });
     const tab = () => as(customerId, () => startPayment(id));
     const [first, second] = await Promise.all([tab(), tab()]);
     expect(first.ok && first.data.clientSecret).toBeTruthy();

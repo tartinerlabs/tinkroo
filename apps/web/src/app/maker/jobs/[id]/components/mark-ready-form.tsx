@@ -10,6 +10,7 @@ import {
   Spinner,
   toast,
 } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { markReadyAction } from "@web/lib/actions";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -50,12 +51,19 @@ export function MarkReadyForm({
     if (!pickupWindow) return;
     setError(undefined);
     startTransition(async () => {
-      const result = await markReadyAction(jobId, pickupWindow);
-      if (result.ok) {
-        succeeded.current = true;
-        toast.success(`Marked ready. ${customerName} has your pickup window.`);
-      } else {
-        setError(result.error);
+      try {
+        const result = await markReadyAction(jobId, pickupWindow);
+        if (result.ok) {
+          succeeded.current = true;
+          toast.success(
+            `Marked ready. ${customerName} has your pickup window.`,
+          );
+        } else {
+          setError(result.error);
+        }
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Check your connection and try again.");
       }
     });
   };

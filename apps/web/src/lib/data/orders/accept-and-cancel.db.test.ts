@@ -167,15 +167,13 @@ describe("a printing order cannot be cancelled", () => {
     expect(allRefunds()).toEqual([]);
   }
 
-  // Remove .fails once cancelOrder no longer allows "printing" (NEW-4, issue 48)
-  test.fails("while it prints", async () => {
+  test("while it prints", async () => {
     const id = await addOrder("printing", { customerId, makerIds });
     expect((await cancel(id)()).ok).toBe(false);
     await expectKept(id, "printing");
   });
 
-  // Remove .fails once cancelOrder no longer allows "printing" (NEW-4, issue 48)
-  test.fails("when the print starts just ahead of the cancel", async () => {
+  test("when the print starts just ahead of the cancel", async () => {
     const id = await addOrder("paid", { customerId, makerIds });
     const results = await together({ table: "orders", id }, [
       print(id),

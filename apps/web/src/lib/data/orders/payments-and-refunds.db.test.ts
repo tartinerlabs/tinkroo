@@ -234,8 +234,7 @@ describe("a refund is issued once", () => {
     await expectRefundedOnce(id);
   });
 
-  // Remove .fails once a failed refund is tried again (server-refund-retry-missing)
-  test.fails.each([
+  test.each([
     ["cancelled", cancel],
     ["released", release],
   ])("and without anyone asking again, when Stripe was down as the order was %s", async (_, end) => {
@@ -246,8 +245,7 @@ describe("a refund is issued once", () => {
     await expectRefundedOnce(id);
   });
 
-  // Remove .fails once a failed refund is tried again (server-refund-retry-missing)
-  test.fails("and made again after the customer's bank returns it", async () => {
+  test("and made again after the customer's bank returns it", async () => {
     const id = await addOwnOrder("paid");
     await cancel(id)();
     await finishBackgroundWork();

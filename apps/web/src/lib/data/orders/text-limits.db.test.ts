@@ -9,9 +9,10 @@ import { addOrder, addPeople, CUSTOMER, MAKER, removeAll } from "./test-order";
 
 const signedIn = vi.hoisted(() => ({ id: "" }));
 
-vi.mock("@web/lib/payments", () => ({
+vi.mock("@web/lib/payments", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@web/lib/payments")>()),
   cancelOpenPayments: vi.fn(),
-  issueRefunds: vi.fn(),
+  settleRefunds: vi.fn(),
 }));
 vi.mock("@web/lib/push", () => ({ notify: vi.fn() }));
 vi.mock("next/cache", () => ({ io: vi.fn() }));

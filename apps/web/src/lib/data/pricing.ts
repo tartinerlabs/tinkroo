@@ -72,3 +72,7 @@ export const SERVICE_FEE_CENTS = 50;
  * pays on every destination charge.
  */
 export const MAKER_COMMISSION_PERCENT = 5;
+
+/** Tinkroo's commission on a Maker's total, in cents. */
+export const commissionOn = (quoteCents: number) =>
+  Math.round((quoteCents * MAKER_COMMISSION_PERCENT) / 100);

@@ -18,7 +18,7 @@ import { RadioButtonGroup } from "@heroui-pro/react";
 import { serializeOnboarding } from "@web/app/maker/onboarding/search-params";
 import { ModelLink } from "@web/components/model-link";
 import { acceptRequestAction } from "@web/lib/actions";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
+import { commissionOn, MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
 import type {
   MakerPrices,
   MaterialId,
@@ -268,12 +268,7 @@ export function AcceptRequestButton({
                     <span className="block">
                       You get{" "}
                       <span className="font-mono tabular-nums">
-                        {formatSgd(
-                          totalCents -
-                            Math.round(
-                              (totalCents * MAKER_COMMISSION_PERCENT) / 100,
-                            ),
-                        )}
+                        {formatSgd(totalCents - commissionOn(totalCents))}
                       </span>{" "}
                       after Tinkroo's {MAKER_COMMISSION_PERCENT}% fee.
                     </span>

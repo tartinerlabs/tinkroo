@@ -105,6 +105,14 @@ import {
   POSTAL_SECTOR_AREA,
   PRINTER_MODELS,
 } from "./catalogue";
+import {
+  CART_LINES_MAX,
+  CART_QTY_MAX,
+  LINE_NOTE_MAX,
+  MAX_TOTAL_CENTS,
+  MODEL_NAME_MAX,
+  REQUEST_LINES_MAX,
+} from "./limits";
 import type {
   ChatRow,
   LineRow,
@@ -119,71 +127,71 @@ import { sessionUser, signedInSessionId, signedInUser } from "./session";
 import { hasAskedOthers, matchMaker } from "./settings/matching";
 import { blockBetween, lockPair } from "./settings/privacy";
 import { requestSettingsRow } from "./settings/requests";
-import type {
-  ActionResult,
-  ChatState,
-  CustomerCartLine,
-  CustomerItems,
-  CustomerModel,
-  Job,
-  JobChat,
-  JobGroup,
-  JobStatus,
-  JobStep,
-  LineCheck,
-  LineMeasure,
-  LocalCustomerItems,
-  Maker,
-  MakerPrices,
-  MakerProfileInput,
-  MaterialId,
-  ModelUpload,
-  NearbyMakers,
-  NewRequestLine,
-  Order,
-  OrderChat,
-  OrderChatSummary,
-  OrderLine,
-  OrderNotification,
-  OrderOptions,
-  OrderStatus,
-  OrderTotals,
-  OwnerNavCounts,
-  OwnerOnboarding,
-  OwnerProfile,
-  OwnerSummary,
-  PriceEstimate,
-  PrinterInput,
-  PrinterModel,
-  PrinterPhotos,
-  Quote,
-  RatingInput,
-  ReadyOnOption,
-  ReleaseCause,
-  ReportReason,
-  Request,
-  UploadedFile,
-} from "./types";
 import {
+  CHAT_KEEP_MS,
+  DAY_MS,
+  dayLabel,
+  iso,
+  PAY_REMINDER_MS,
+  PAY_WITHIN_MS,
+  plural,
+  timeLabel,
+} from "./time";
+import {
+  type ActionResult,
+  type ChatState,
   COLOUR_SYSTEMS,
+  type CustomerCartLine,
+  type CustomerItems,
+  type CustomerModel,
+  type Job,
+  type JobChat,
+  type JobGroup,
+  type JobStatus,
+  type JobStep,
+  type LineCheck,
+  type LineMeasure,
+  type LocalCustomerItems,
+  type Maker,
+  type MakerPrices,
+  type MakerProfileInput,
+  type MaterialId,
+  type ModelUpload,
+  type NearbyMakers,
+  type NewRequestLine,
   NOZZLE_SIZES_MM,
+  type Order,
+  type OrderChat,
+  type OrderChatSummary,
+  type OrderLine,
+  type OrderNotification,
+  type OrderOptions,
+  type OrderStatus,
+  type OrderTotals,
+  type OwnerNavCounts,
+  type OwnerOnboarding,
+  type OwnerProfile,
+  type OwnerSummary,
   PRINTER_BRANDS,
   PRINTER_TECHNOLOGIES,
+  type PriceEstimate,
+  type PrinterInput,
+  type PrinterModel,
+  type PrinterPhotos,
+  type Quote,
   RATING_TAGS,
+  type RatingInput,
   REPORT_REASONS,
+  type ReadyOnOption,
+  type ReleaseCause,
+  type ReportReason,
+  type Request,
   SAVED_PHOTO,
+  type UploadedFile,
 } from "./types";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-/** Chats are deleted this long after handover + collection, or after release/cancel. */
-const CHAT_KEEP_MS = 7 * DAY_MS;
-
-/** The customer pays within a day of acceptance to keep the maker's date. */
-const PAY_WITHIN_MS = DAY_MS;
-/** How long before that the customer is reminded. */
-const PAY_REMINDER_MS = 3 * 60 * 60 * 1000;
 /** Saved as the release's reason when the time to pay ran out. */
-const UNPAID = "Not paid in 24 hours";
+export const UNPAID = "Not paid in 24 hours";
 
 // ---------- loading orders from Postgres ----------
 
@@ -191,7 +199,7 @@ const UNPAID = "Not paid in 24 hours";
  * What one request needs about the signed-in person's orders, in the row
  * shapes the views below use. Loaded per call, never shared between requests.
  */
-type Snapshot = {
+export type Snapshot = {
   /** The signed-in account. */
   me: string;
   users: UserRow[];
@@ -202,9 +210,7 @@ type Snapshot = {
   orderCounts: Record<string, number>;
 };
 
-const iso = (d: Date | null | undefined) => d?.toISOString();
-
-const emptySnapshot = (me: string): Snapshot => ({
+export const emptySnapshot = (me: string): Snapshot => ({
   me,
   users: [],
   owners: [],
@@ -214,10 +220,11 @@ const emptySnapshot = (me: string): Snapshot => ({
 });
 
 /** The account and nothing loaded yet. */
-const baseSnapshot = async () => emptySnapshot((await signedInUser()).id);
+export const baseSnapshot = async () =>
+  emptySnapshot((await signedInUser()).id);
 
 /** Orders this account placed, was asked to print, accepted or released. */
-function loadOrders(me: string, id?: string) {
+export function loadOrders(me: string, id?: string) {
   return postgres.query.orders.findMany({
     where: {
       ...(id === undefined ? {} : { id }),
@@ -251,7 +258,7 @@ function releaseCause({
   return reason === UNPAID ? "notPaid" : "priceDeclined";
 }
 
-function orderRow(o: LoadedOrder): OrderRow {
+export function orderRow(o: LoadedOrder): OrderRow {
   const releasedBy = o.releases.map((r) => r.makerUserId);
   // Paid to the current Maker and not being refunded
   const payment = o.payments.find(
@@ -358,7 +365,7 @@ function orderRow(o: LoadedOrder): OrderRow {
   };
 }
 
-function chatRows(o: LoadedOrder): ChatRow[] {
+export function chatRows(o: LoadedOrder): ChatRow[] {
   return o.chats.map((c) => ({
     orderId: c.orderId,
     ownerId: c.makerUserId,
@@ -378,7 +385,7 @@ function chatRows(o: LoadedOrder): ChatRow[] {
 }
 
 /** People by id, with the area of their saved postal code. */
-async function loadPeople(ids: string[]): Promise<UserRow[]> {
+export async function loadPeople(ids: string[]): Promise<UserRow[]> {
   if (ids.length === 0) return [];
   const rows = await postgres
     .select({
@@ -405,13 +412,13 @@ async function loadPeople(ids: string[]): Promise<UserRow[]> {
   });
 }
 
-const MAKER_WITH = {
+export const MAKER_WITH = {
   printers: { orderBy: { createdAt: "asc" } },
   stock: true,
 } as const;
 
 /** Saved Makers in the shape the views use, with their collected orders counted. */
-async function toOwners(records: MakerRecord[]): Promise<OwnerRow[]> {
+export async function toOwners(records: MakerRecord[]): Promise<OwnerRow[]> {
   const ids = records.map((m) => m.userId);
   const done = ids.length
     ? await postgres
@@ -431,7 +438,7 @@ async function toOwners(records: MakerRecord[]): Promise<OwnerRow[]> {
 }
 
 /** Adds Makers (and their accounts) the snapshot doesn't have yet. */
-async function withMakers(s: Snapshot, records: MakerRecord[]) {
+export async function withMakers(s: Snapshot, records: MakerRecord[]) {
   const fresh = records.filter(
     (m) => !s.owners.some((o) => o.userId === m.userId),
   );
@@ -451,7 +458,7 @@ async function withMakers(s: Snapshot, records: MakerRecord[]) {
  * The signed-in person's orders (or just order `id`), everyone on them, and
  * their chats. Expired requests are swept first.
  */
-async function loadSnapshot(id?: string): Promise<Snapshot> {
+export async function loadSnapshot(id?: string): Promise<Snapshot> {
   const s = await baseSnapshot();
   // The sweep reads the clock
   await io();
@@ -501,7 +508,7 @@ async function loadSnapshot(id?: string): Promise<Snapshot> {
  * they read again after writing, and this would hand back what they read
  * before.
  */
-const readSnapshot = cache(loadSnapshot);
+export const readSnapshot = cache(loadSnapshot);
 
 /**
  * Requests nobody accepted in 24 h go to other Makers if the customer chose
@@ -640,27 +647,27 @@ async function askOtherMakers(
 
 // ---------- shaping rows for each viewer ----------
 
-function userRow(s: Snapshot, userId: string): UserRow {
+export function userRow(s: Snapshot, userId: string): UserRow {
   const u = s.users.find((x) => x.id === userId);
   if (!u) throw new Error(`Unknown user ${userId}`);
   return u;
 }
 
 /** First name + initial, e.g. "Ru Chern C." */
-const displayName = (u: UserRow) =>
+export const displayName = (u: UserRow) =>
   u.lastInitial ? `${u.firstName} ${u.lastInitial}.` : u.firstName;
 
-function ownerRow(s: Snapshot, userId: string): OwnerRow {
+export function ownerRow(s: Snapshot, userId: string): OwnerRow {
   const o = s.owners.find((x) => x.userId === userId);
   if (!o) throw new Error(`Unknown owner ${userId}`);
   return o;
 }
 
 /** "Bambu Lab P1S" */
-const printerName = (p: Pick<PrinterRow, "brand" | "model">) =>
+export const printerName = (p: Pick<PrinterRow, "brand" | "model">) =>
   p.brand === "Other" ? p.model : `${p.brand} ${p.model}`;
 
-function ownerSummary(s: Snapshot, userId: string): OwnerSummary {
+export function ownerSummary(s: Snapshot, userId: string): OwnerSummary {
   const u = userRow(s, userId);
   const o = ownerRow(s, userId);
   return {
@@ -674,7 +681,7 @@ function ownerSummary(s: Snapshot, userId: string): OwnerSummary {
 }
 
 /** An owner as customers see them: never the UEN, phone or other private fields. */
-function maker(s: Snapshot, userId: string, distanceKm: number): Maker {
+export function maker(s: Snapshot, userId: string, distanceKm: number): Maker {
   const o = ownerRow(s, userId);
   const summary = ownerSummary(s, userId);
   return {
@@ -699,7 +706,7 @@ function maker(s: Snapshot, userId: string, distanceKm: number): Maker {
   };
 }
 
-function toLine(row: LineRow): OrderLine {
+export function toLine(row: LineRow): OrderLine {
   return {
     id: row.id,
     name: row.name,
@@ -731,7 +738,7 @@ function knownSum(lines: LineRow[], each: (l: LineRow) => number | undefined) {
     : undefined;
 }
 
-function totals(lines: LineRow[]): OrderTotals {
+export function totals(lines: LineRow[]): OrderTotals {
   const sides = lines.flatMap((l) => l.sizeMm ?? []);
   return {
     models: lines.length,
@@ -748,7 +755,7 @@ function totals(lines: LineRow[]): OrderTotals {
  * colour is in stock. A model sent as a link has no size: it counts as fitting
  * (with at least one printer) and the maker checks the link.
  */
-function lineCheck(line: LineRow, owner: OwnerRow): LineCheck {
+export function lineCheck(line: LineRow, owner: OwnerRow): LineCheck {
   const size = [...(line.sizeMm ?? [])].sort((a, b) => a - b);
   const stock = owner.stock.find((s) => s.material === line.material);
   return {
@@ -814,10 +821,10 @@ function customerChatInfo(
 }
 
 /** A message from someone other than the signed-in person or Tinkroo. */
-const isFromOther = (s: Snapshot, authorId: string) =>
+export const isFromOther = (s: Snapshot, authorId: string) =>
   authorId !== "system" && authorId !== s.me;
 
-function customerChatSummary(
+export function customerChatSummary(
   s: Snapshot,
   row: OrderRow,
 ): OrderChatSummary | undefined {
@@ -924,7 +931,7 @@ function toOrder(s: Snapshot, row: OrderRow): Order {
   };
 }
 
-const byUpdated = (a: { updatedAt: string }, b: { updatedAt: string }) =>
+export const byUpdated = (a: { updatedAt: string }, b: { updatedAt: string }) =>
   b.updatedAt.localeCompare(a.updatedAt);
 
 /**
@@ -1203,22 +1210,22 @@ export async function getMaker(
 }
 
 /** How far a Maker's pickup postal code is from a point, or null if unknown. */
-async function makerDistance(postalCode: string | null, from: Point) {
+export async function makerDistance(postalCode: string | null, from: Point) {
   const to = postalCode ? await locatePostalCode(postalCode) : null;
   return to ? distanceKm(from, to) : null;
 }
 
 // ---------- owner view ----------
 
-const myCandidate = (s: Snapshot, row: OrderRow) =>
+export const myCandidate = (s: Snapshot, row: OrderRow) =>
   row.candidates.find((c) => c.ownerId === s.me);
 
 /** Rows that went to this owner as a request. Never the owner's own orders. */
-function requestRows(s: Snapshot) {
+export function requestRows(s: Snapshot) {
   return s.orders.filter((o) => o.customerId !== s.me && myCandidate(s, o));
 }
 
-function requestState(s: Snapshot, row: OrderRow): Request["state"] {
+export function requestState(s: Snapshot, row: OrderRow): Request["state"] {
   const c = myCandidate(s, row);
   if (!c) return "expired";
   if (c.state === "accepted") return "accepted";
@@ -1254,22 +1261,22 @@ function toRequest(s: Snapshot, row: OrderRow): Request {
 }
 
 /** Rows this owner accepted, including ones they released or the customer cancelled. */
-function jobRows(s: Snapshot) {
+export function jobRows(s: Snapshot) {
   return s.orders.filter(
     (o) => o.ownerId === s.me || o.releases.some((r) => r.ownerId === s.me),
   );
 }
 
-function jobStatus(s: Snapshot, row: OrderRow): JobStatus {
+export function jobStatus(s: Snapshot, row: OrderRow): JobStatus {
   if (row.releases.some((r) => r.ownerId === s.me)) return "released";
   return row.status as JobStatus;
 }
 
-function chatRow(s: Snapshot, orderId: string) {
+export function chatRow(s: Snapshot, orderId: string) {
   return s.chats.find((c) => c.orderId === orderId && c.ownerId === s.me);
 }
 
-function chatInfo(
+export function chatInfo(
   s: Snapshot,
   row: OrderRow,
   chat: ChatRow | undefined,
@@ -1293,7 +1300,7 @@ function chatInfo(
   return { state, deletesOn };
 }
 
-function unreadCount(s: Snapshot, chat: ChatRow | undefined) {
+export function unreadCount(s: Snapshot, chat: ChatRow | undefined) {
   if (!chat || chat.deletedOn) return 0;
   return chat.messages.filter(
     (m) =>
@@ -1623,19 +1630,19 @@ export async function sealChatSignal(
 
 // ---------- Maker setup: Postgres and the printer-photos bucket ----------
 
-type MakerRecord = typeof makerProfiles.$inferSelect & {
+export type MakerRecord = typeof makerProfiles.$inferSelect & {
   printers: (typeof makerPrinters.$inferSelect)[];
   stock: (typeof makerStock.$inferSelect)[];
 };
 
-const PHOTO_BUCKET = "printer-photos";
+export const PHOTO_BUCKET = "printer-photos";
 /** How long a link to a printer or chat photo works. */
-const PHOTO_LINK_SECONDS = 15 * 60;
+export const PHOTO_LINK_SECONDS = 15 * 60;
 
 /** Reads the bucket's credentials, endpoint and region from the AWS_* variables Neon sets. */
-const photoStore = new S3Client({ forcePathStyle: true });
+export const photoStore = new S3Client({ forcePathStyle: true });
 
-const isUuid = (id: string) =>
+export const isUuid = (id: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
 /**
@@ -1650,7 +1657,9 @@ export const getCurrentUser = cache(async () => {
 });
 
 /** The Maker's saved setup, or undefined before their first save. */
-async function loadMaker(userId: string): Promise<MakerRecord | undefined> {
+export async function loadMaker(
+  userId: string,
+): Promise<MakerRecord | undefined> {
   return postgres.query.makerProfiles.findFirst({
     where: { userId },
     with: {
@@ -1661,7 +1670,7 @@ async function loadMaker(userId: string): Promise<MakerRecord | undefined> {
 }
 
 /** Makes the Maker row on the first save of any setup step. */
-async function ensureMaker(userId: string) {
+export async function ensureMaker(userId: string) {
   await postgres.insert(makerProfiles).values({ userId }).onConflictDoNothing();
 }
 
@@ -1693,7 +1702,7 @@ function printerFromRecord(p: MakerRecord["printers"][number]): PrinterRow {
 }
 
 /** A checked printer as table columns. Its photos must already be keys. */
-const printerColumns = (p: PrinterRow) => ({
+export const printerColumns = (p: PrinterRow) => ({
   brand: p.brand,
   model: p.model,
   nickname: p.nickname ?? null,
@@ -1715,7 +1724,7 @@ const printerColumns = (p: PrinterRow) => ({
 });
 
 /** The saved setup in the shape the setup checks use. */
-function makerRow(
+export function makerRow(
   userId: string,
   m: MakerRecord | undefined,
   printsDone = 0,
@@ -1750,7 +1759,7 @@ function makerRow(
 }
 
 /** Saves the new photos (data URLs) to the bucket and returns every photo as a key. */
-async function storePhotos(
+export async function storePhotos(
   userId: string,
   printerId: string,
   photos: PrinterPhotos,
@@ -1779,7 +1788,7 @@ async function storePhotos(
 }
 
 /** Deletes photos no longer used. A failed delete only leaves a stray file. */
-async function deletePhotos(keys: (string | undefined)[]) {
+export async function deletePhotos(keys: (string | undefined)[]) {
   await Promise.allSettled(
     keys
       .filter((key): key is string => !!key)
@@ -1794,7 +1803,7 @@ async function deletePhotos(keys: (string | undefined)[]) {
 const CHAT_PHOTO_BUCKET = "chat-photos";
 
 /** Saves a checked chat photo (a data URL) to the bucket and returns its key. */
-async function storeChatPhoto(
+export async function storeChatPhoto(
   orderId: string,
   makerUserId: string,
   photo: string,
@@ -1814,7 +1823,7 @@ async function storeChatPhoto(
 }
 
 /** A short-lived link to a chat photo, for the people in that chat. */
-function chatPhotoLink(key: string) {
+export function chatPhotoLink(key: string) {
   return getSignedUrl(
     photoStore,
     new GetObjectCommand({ Bucket: CHAT_PHOTO_BUCKET, Key: key }),
@@ -1824,14 +1833,14 @@ function chatPhotoLink(key: string) {
 
 // ---------- Model files: the private model-files bucket ----------
 
-const MODEL_FILE_BUCKET = "model-files";
+export const MODEL_FILE_BUCKET = "model-files";
 /** Largest model file a customer can upload. */
 const MODEL_FILE_MAX_BYTES = 100 * 1024 * 1024;
 const MODEL_FILE_TYPES = ["stl", "3mf", "obj"];
 /** Every model file is uploaded and stored as plain bytes. */
 const MODEL_FILE_CONTENT_TYPE = "application/octet-stream";
 /** How long an upload or download link works. */
-const MODEL_FILE_LINK_SECONDS = 10 * 60;
+export const MODEL_FILE_LINK_SECONDS = 10 * 60;
 
 const modelFilePrefix = (userId: string) => `customers/${userId}/models/`;
 const modelFileType = (name: string) =>
@@ -1906,7 +1915,7 @@ export async function logModelUploadFailure(failure: {
  * The uploaded file as stored, if it is this customer's and passes the checks.
  * The size comes from storage, not the client; a file over the limit is deleted.
  */
-async function uploadedFile(
+export async function uploadedFile(
   userId: string,
   file: UploadedFile,
 ): Promise<UploadedFile | null> {
@@ -2078,7 +2087,7 @@ export async function getAreaForPostalCode(
   return area && (await locatePostalCode(postalCode)) ? area : null;
 }
 
-function areaFor(postalCode: string) {
+export function areaFor(postalCode: string) {
   if (!/^\d{6}$/.test(postalCode)) return null;
   return POSTAL_SECTOR_AREA[postalCode.slice(0, 2)] ?? null;
 }
@@ -2100,8 +2109,6 @@ export async function getPickupWindowOptions(): Promise<string[]> {
 
 // ---------- writes (called only from ../actions.ts) ----------
 
-/** Highest total a maker can give for one order: S$ 10,000. */
-const MAX_TOTAL_CENTS = 1_000_000;
 /** Longest note a maker can add to their total. */
 const NOTE_MAX = 300;
 /** Highest single rate: S$ 1,000. */
@@ -2113,7 +2120,7 @@ type Tx = Parameters<Parameters<typeof postgres.transaction>[0]>[0];
  * Locks the order for the rest of the transaction and returns it as it is
  * now, so checks that race (accepting, paying, releasing) see the latest state.
  */
-async function lockOrder(tx: Tx, id: string) {
+export async function lockOrder(tx: Tx, id: string) {
   const [current] = await tx
     .select()
     .from(orderTable)
@@ -2126,7 +2133,7 @@ async function lockOrder(tx: Tx, id: string) {
  * Moves the order to `status` and adds the event, but only if it is still in
  * one of `from` (and matches `also`). False if someone changed it first.
  */
-async function setStatus(
+export async function setStatus(
   tx: Tx,
   id: string,
   from: OrderStatus[],
@@ -2146,7 +2153,7 @@ async function setStatus(
 }
 
 /** A message from Tinkroo in the chat with that owner, if there is one. */
-async function postSystem(
+export async function postSystem(
   tx: Tx,
   s: Snapshot,
   orderId: string,
@@ -2165,7 +2172,12 @@ async function postSystem(
 }
 
 /** Turns the chat with that owner read-only. */
-async function closeChat(tx: Tx, orderId: string, ownerId: string, at: Date) {
+export async function closeChat(
+  tx: Tx,
+  orderId: string,
+  ownerId: string,
+  at: Date,
+) {
   await tx
     .update(orderChats)
     .set({ closedAt: at })
@@ -2175,7 +2187,7 @@ async function closeChat(tx: Tx, orderId: string, ownerId: string, at: Date) {
 }
 
 /** Marks the order's payment for a full refund; settlePayments issues it after the commit. */
-async function refundDue(tx: Tx, orderId: string) {
+export async function refundDue(tx: Tx, orderId: string) {
   await tx
     .update(orderPayments)
     .set({ refundStatus: "due" })
@@ -2188,30 +2200,13 @@ async function refundDue(tx: Tx, orderId: string) {
     );
 }
 
-const dayLabel = (at = new Date()) =>
-  new Intl.DateTimeFormat("en-SG", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Singapore",
-  }).format(at);
-
-const timeLabel = (at = new Date()) =>
-  new Intl.DateTimeFormat("en-SG", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "Asia/Singapore",
-  }).format(at);
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 // customer
 
-const myOrderRow = (s: Snapshot, id: string) =>
+export const myOrderRow = (s: Snapshot, id: string) =>
   s.orders.find((o) => o.id === id && o.customerId === s.me);
 
 /** Most owners a customer can choose for a new request, and when choosing again. */
-const MAX_MAKERS_FIRST = 3;
+export const MAX_MAKERS_FIRST = 3;
 const MAX_MAKERS_AGAIN = 5;
 
 /** Why this owner can't print every line, in the customer's words. */
@@ -2272,7 +2267,7 @@ async function countOpenJobs(makerIds: string[]) {
  * nearest first, never the customer themself. Makers hidden by their own
  * settings or by a block are left out without a word.
  */
-async function nearbyMakers(
+export async function nearbyMakers(
   s: Snapshot,
   customerId: string,
   lines: LineRow[],
@@ -2357,17 +2352,19 @@ async function nearbyMakers(
 }
 
 /** This maker's estimate for the lines, if they have prices and every line is measured. */
-function estimateFor(s: Snapshot, ownerId: string, lines: LineRow[]) {
+export function estimateFor(s: Snapshot, ownerId: string, lines: LineRow[]) {
   const prices = ownerRow(s, ownerId).prices;
   return prices && makerEstimate(prices, lines);
 }
 
 /** Order lines carry their measurements; one without can't be estimated. */
-const measuredState = (lines: LineRow[]): NearbyMakers["estimateState"] =>
+export const measuredState = (
+  lines: LineRow[],
+): NearbyMakers["estimateState"] =>
   lines.every(isMeasured) ? "ready" : "unavailable";
 
 /** A cart line's measurement, as the customer sees it. Unset with no file. */
-function lineMeasure(row: {
+export function lineMeasure(row: {
   fileKey: string | null;
   measureState: "measuring" | "done" | "failed" | null;
   gramsEach: number | null;
@@ -2418,21 +2415,21 @@ function measuresState(
   return measures.some((m) => m?.state === "measuring") ? "measuring" : "ready";
 }
 
-const isMeasured = (l: LineRow) =>
+export const isMeasured = (l: LineRow) =>
   l.gramsEach !== undefined && l.minutesEach !== undefined;
 
 /**
  * An order's lines. One sent before its measurement finished takes it from
  * the cart, if the line is still there and measured now.
  */
-async function measuredOrderLines(userId: string, lines: LineRow[]) {
+export async function measuredOrderLines(userId: string, lines: LineRow[]) {
   if (lines.every(isMeasured)) return lines;
   const measured = await measuredLines(userId, lines);
   return lines.map((l, i) => (isMeasured(l) ? l : measured.lines[i]));
 }
 
 /** The lines with Tinkroo's measurements in place of whatever was sent. */
-async function measuredLines(userId: string, lines: LineRow[]) {
+export async function measuredLines(userId: string, lines: LineRow[]) {
   const measures = await cartMeasures(
     userId,
     lines.map((l) => ({
@@ -2453,7 +2450,7 @@ async function measuredLines(userId: string, lines: LineRow[]) {
   };
 }
 
-function toLineRow(line: NewRequestLine, index: number): LineRow {
+export function toLineRow(line: NewRequestLine, index: number): LineRow {
   return {
     id: `l${index + 1}`,
     // Also the order's title, which goes into alerts and email subjects
@@ -2479,7 +2476,7 @@ function toLineRow(line: NewRequestLine, index: number): LineRow {
 }
 
 /** Owners asked before, in this round, or who released it: never asked again. */
-const alreadyAsked = (row: OrderRow) => [
+export const alreadyAsked = (row: OrderRow) => [
   ...new Set([
     ...row.askedBefore,
     ...row.candidates.map((c) => c.ownerId),
@@ -2520,7 +2517,11 @@ export async function listNearbyMakers(
   );
 }
 
-const newRequestPush = (id: string, models: number, area: string): Push => ({
+export const newRequestPush = (
+  id: string,
+  models: number,
+  area: string,
+): Push => ({
   kind: "newRequest",
   title: `New print request in ${area}`,
   body: `The request has ${plural(models, "model")}. If you can do this work, accept the request in less than 24 hours.`,
@@ -2528,7 +2529,7 @@ const newRequestPush = (id: string, models: number, area: string): Push => ({
 });
 
 /** Expires this request on time. Without it, the next read does. */
-function expireLater(expiresAt: Date) {
+export function expireLater(expiresAt: Date) {
   after(() =>
     start(expireRequest, [expiresAt]).catch((error) =>
       console.error("[orders] couldn't start the expiry timer", error),
@@ -2673,7 +2674,7 @@ export async function sendRequest(input: {
  * Starts the order's next round with these Makers. False if someone changed
  * the order first: only one caller can start each round.
  */
-async function sendRound(
+export async function sendRound(
   s: Snapshot,
   row: OrderRow,
   from: OrderStatus[],
@@ -3034,7 +3035,7 @@ export async function confirmPayment(
 }
 
 /** After an order leaves "accepted": stop unpaid payments and refund paid ones. */
-async function settlePayments(id: string, makerUserId?: string) {
+export async function settlePayments(id: string, makerUserId?: string) {
   try {
     await cancelOpenPayments(id, makerUserId);
     await issueRefunds(id);
@@ -3097,7 +3098,7 @@ export async function declinePrice(id: string): Promise<ActionResult> {
 }
 
 /** Takes an accepted, unpaid order from its Maker, for the customer to choose again. */
-async function backToCustomer(
+export async function backToCustomer(
   tx: Tx,
   order: typeof orderTable.$inferSelect,
   ownerId: string,
@@ -3258,7 +3259,7 @@ export async function releaseUnpaid(
  * Releases orders whose time to pay ended without their timer. After the
  * response, since it asks Stripe: the next look shows it.
  */
-function releaseOverdue(rows: OrderRow[]) {
+export function releaseOverdue(rows: OrderRow[]) {
   const now = Date.now();
   for (const { id, status, payment, acceptedAt } of rows) {
     if (status !== "accepted" || payment || !acceptedAt) continue;
@@ -3373,24 +3374,15 @@ export async function unregisterPushToken(
 
 // customer: Saved, cart and pickup postal code, kept in the account
 
-const SAVED_PHOTO_BUCKET = "saved-photos";
-/** Longest model name, as in the app and on the web. */
-const MODEL_NAME_MAX = 80;
-const CART_QTY_MAX = 20;
-/** Models a customer can add to their cart. */
-const CART_LINES_MAX = 100;
-/**
- * Models in one request. Logging in can add a full cart from the phone or
- * browser to a full one in the account, and that must still check out.
- */
-const REQUEST_LINES_MAX = 2 * CART_LINES_MAX;
-const LINE_NOTE_MAX = 300;
+export const SAVED_PHOTO_BUCKET = "saved-photos";
+
 const MODEL_LINK =
   /^https:\/\/(?:www\.printables\.com|makerworld\.com|www\.thingiverse\.com)\//;
 
-const savedPhotoPrefix = (userId: string) => `customers/${userId}/saved/`;
+export const savedPhotoPrefix = (userId: string) =>
+  `customers/${userId}/saved/`;
 
-function savedPhotoLink(key: string) {
+export function savedPhotoLink(key: string) {
   return getSignedUrl(
     photoStore,
     new GetObjectCommand({ Bucket: SAVED_PHOTO_BUCKET, Key: key }),
@@ -3399,7 +3391,7 @@ function savedPhotoLink(key: string) {
 }
 
 /** Saves a checked photo (a data URL) of a saved model and returns its key. */
-async function storeSavedPhoto(userId: string, photo: string) {
+export async function storeSavedPhoto(userId: string, photo: string) {
   const match = /^data:(image\/(\w+));base64,(.+)$/.exec(photo);
   if (!match) throw new Error("Not a photo");
   const key = `${savedPhotoPrefix(userId)}${crypto.randomUUID()}.${match[2] === "jpeg" ? "jpg" : match[2]}`;
@@ -4142,11 +4134,11 @@ export async function dismissRequest(id: string): Promise<ActionResult> {
 
 // owner: jobs
 
-const myJobRow = (s: Snapshot, id: string) =>
+export const myJobRow = (s: Snapshot, id: string) =>
   s.orders.find((o) => o.id === id && o.ownerId === s.me);
 
 /** Still this owner's job. */
-const stillMine = (s: Snapshot) => eq(orderTable.makerUserId, s.me);
+export const stillMine = (s: Snapshot) => eq(orderTable.makerUserId, s.me);
 
 export async function startPrinting(id: string): Promise<ActionResult> {
   const s = await loadSnapshot(id);
@@ -4648,7 +4640,7 @@ function printerPhotosError(
 }
 
 /** Why a photo (an image data URL) can't be saved, if it can't. */
-function photoError(photo: string) {
+export function photoError(photo: string) {
   const match =
     /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(photo);
   if (!match) return "Add photos as JPEG, PNG or WebP files.";

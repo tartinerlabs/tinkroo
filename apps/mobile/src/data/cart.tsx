@@ -112,18 +112,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [userId, isLocalLoaded, local, mergeAsync, setLocal]);
 
   const synced = account.items?.cart.map(toCartLine) ?? [];
+  const onlyLocal = local.filter(
+    (p) => !synced.some((l) => l.modelId === p.modelId),
+  );
   // Until the merge finishes, lines from this phone still show.
-  const lines = [
-    ...synced,
-    ...local.filter((p) => !synced.some((l) => l.modelId === p.modelId)),
-  ];
+  const lines = [...synced, ...onlyLocal];
 
-  // A line the merge at login left on this phone. The account doesn't have it,
-  // so changing it saves the whole line.
+  // Lines the merge at login left on this phone. The account doesn't have them,
+  // so changing one saves the whole line. A ref, because a file is set once its
+  // upload ends, and the line may have changed or gone by then.
+  const leftovers = useRef<CartLine[]>([]);
+  useEffect(() => {
+    leftovers.current = account.items ? onlyLocal : [];
+  });
   const leftover = (modelId: string) =>
-    account.items && !synced.some((l) => l.modelId === modelId)
-      ? local.find((l) => l.modelId === modelId)
-      : undefined;
+    leftovers.current.find((l) => l.modelId === modelId);
 
   const changeCart = (
     change: (cart: CustomerCartLine[]) => CustomerCartLine[],

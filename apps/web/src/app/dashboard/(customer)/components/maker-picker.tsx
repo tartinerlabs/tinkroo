@@ -205,15 +205,22 @@ function PostalCodeCard({ onDone }: { onDone: () => void }) {
       return;
     }
     startTransition(async () => {
-      const area = await areaForPostalCodeAction(code);
-      if (!area) {
+      try {
+        const area = await areaForPostalCodeAction(code);
+        if (!area) {
+          setError(
+            "We don't have Makers around this postal code yet. Try another one nearby.",
+          );
+          return;
+        }
+        setPickup({ postalCode: code, area });
+        onDone();
+      } catch (e) {
+        if (isRedirect(e)) throw e;
         setError(
-          "We don't have Makers around this postal code yet. Try another one nearby.",
+          "Couldn't check this postal code. Check your connection and try again.",
         );
-        return;
       }
-      setPickup({ postalCode: code, area });
-      onDone();
     });
   };
 

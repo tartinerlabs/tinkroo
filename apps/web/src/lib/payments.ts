@@ -716,17 +716,37 @@ async function refundRest(row: PaymentRow, paymentIntentId: string) {
  * again while the order stands. Null when the payment isn't ours.
  */
 export async function syncRefunds(paymentIntentId: string) {
-  const [row] = await db
-    .select()
+  // Reads can end out of order. One that ends after another saved is old, so
+  // it reads again instead of saving
+  for (let read = 0; read < MAX_REFUND_READS; read++) {
+    const result = await syncRefundsOnce(paymentIntentId);
+    if (result !== "changed") return result;
+  }
+  throw new Error(`Refunds of ${paymentIntentId} keep changing.`);
+}
+
+const MAX_REFUND_READS = 5;
+
+async function syncRefundsOnce(paymentIntentId: string) {
+  const [found] = await db
+    // Postgres changes xmin at every update of the row
+    .select({ row: orderPayments, version: sql<string>`xmin::text` })
     .from(orderPayments)
     .where(eq(orderPayments.stripePaymentIntentId, paymentIntentId));
   // Production and local share one Stripe sandbox
-  if (!row) return null;
+  if (!found) return null;
+  const { row } = found;
+  const isUnchanged = and(
+    eq(orderPayments.id, row.id),
+    sql`xmin::text = ${found.version}`,
+  );
   // Newest first
-  const { data: refunds } = await getStripe().refunds.list(
+  const refunds: Stripe.Refund[] = [];
+  for await (const refund of getStripe().refunds.list(
     { payment_intent: paymentIntentId, limit: 100 },
     REFUND_REQUEST,
-  );
+  ))
+    refunds.push(refund);
   const failed = refunds.filter(isFailed);
   const live = refunds.filter((refund) => !isFailed(refund));
   const done = live.filter((refund) => refund.status === "succeeded");
@@ -735,11 +755,14 @@ export async function syncRefunds(paymentIntentId: string) {
     refundedCents,
     refundedAt: done[0] ? new Date(done[0].created * 1000) : null,
   };
-  const save = (set: Partial<PaymentRow>, only?: SQL) =>
-    db
+  const save = async (set: Partial<PaymentRow>) => {
+    const saved = await db
       .update(orderPayments)
       .set(set)
-      .where(and(eq(orderPayments.id, row.id), only));
+      .where(isUnchanged)
+      .returning({ id: orderPayments.id });
+    return saved.length > 0;
+  };
   const result = {
     orderId: row.orderId,
     failures: failed.length,
@@ -748,23 +771,20 @@ export async function syncRefunds(paymentIntentId: string) {
 
   if (totalOf(live) >= row.amountCents) {
     const isDone = refundedCents >= row.amountCents;
-    await save(
-      {
+    // An older "pending" must not undo how the same refund ended
+    const isOld =
+      !isDone &&
+      (row.refundStatus === "succeeded" || row.refundStatus === "failed") &&
+      row.stripeRefundId === live[0].id;
+    if (
+      !isOld &&
+      !(await save({
         ...refunded,
         stripeRefundId: live[0].id,
         refundStatus: isDone ? "succeeded" : "pending",
-      },
-      // Reads can end out of order: an older "pending" must not undo how the
-      // same refund ended
-      isDone
-        ? undefined
-        : or(
-            isNull(orderPayments.refundStatus),
-            inArray(orderPayments.refundStatus, ["due", "pending"]),
-            isNull(orderPayments.stripeRefundId),
-            ne(orderPayments.stripeRefundId, live[0].id),
-          ),
-    );
+      }))
+    )
+      return "changed";
     return { ...result, isDue: false };
   }
 
@@ -772,27 +792,34 @@ export async function syncRefunds(paymentIntentId: string) {
     row.refundStatus !== null ||
     failed.some((refund) => refund.amount >= row.amountCents);
   if (!isWhole || failed.length === 0) {
-    if (refundedCents !== row.refundedCents) await save(refunded);
+    if (refundedCents !== row.refundedCents && !(await save(refunded)))
+      return "changed";
     return { ...result, isDue: isWhole };
   }
   // Only we mark a refund as due, and our refunds carry the payment's id
   const isOurs =
     row.refundStatus === "due" ||
     failed.some((refund) => refund.metadata?.paymentId === row.id);
-  if (!isOurs && (await keepPaid(row, refunded)))
-    return { ...result, isDue: false };
+  if (!isOurs) {
+    const kept = await keepPaid(row, refunded, isUnchanged);
+    if (kept === "changed") return kept;
+    if (kept) return { ...result, isDue: false };
+  }
   const [{ id: lastRefundId }] = failed;
   // Unchanged stays unsaved, so updatedAt says since when it is due
+  const isSaved =
+    row.refundStatus === "failed" &&
+    row.stripeRefundId === lastRefundId &&
+    row.refundedCents === refundedCents;
   if (
-    row.refundStatus !== "failed" ||
-    row.stripeRefundId !== lastRefundId ||
-    row.refundedCents !== refundedCents
-  )
-    await save({
+    !isSaved &&
+    !(await save({
       ...refunded,
       stripeRefundId: lastRefundId,
       refundStatus: "failed",
-    });
+    }))
+  )
+    return "changed";
   return { ...result, lastRefundId, isDue: true };
 }
 
@@ -807,6 +834,7 @@ const PAID_FOR = ["accepted", "printing", "ready", "collected"];
 const keepPaid = (
   row: PaymentRow,
   refunded: Pick<PaymentRow, "refundedCents" | "refundedAt">,
+  isUnchanged: SQL | undefined,
 ) =>
   db.transaction(async (tx) => {
     // Locked, so that a cancel at the same time sees it as paid, or we see the cancel
@@ -832,18 +860,12 @@ const keepPaid = (
         ),
       );
     if (other) return false;
-    await tx
+    const kept = await tx
       .update(orderPayments)
       .set({ ...refunded, refundStatus: null, stripeRefundId: null })
-      .where(
-        and(
-          eq(orderPayments.id, row.id),
-          // Unless it changed since we read it. Either can be null
-          sql`${orderPayments.refundStatus} is not distinct from ${row.refundStatus}`,
-          sql`${orderPayments.stripeRefundId} is not distinct from ${row.stripeRefundId}`,
-        ),
-      );
-    return true;
+      .where(isUnchanged)
+      .returning({ id: orderPayments.id });
+    return kept.length > 0 || ("changed" as const);
   });
 
 const isFailed = ({ status }: Stripe.Refund) =>

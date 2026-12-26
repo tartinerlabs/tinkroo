@@ -110,14 +110,12 @@ const client = {
       })),
     retrieve: (id: string) => find(refunds, id),
     /** Newest first, as Stripe lists them. */
-    list: async ({ payment_intent }: Stripe.RefundListParams) => {
+    list: async function* ({ payment_intent }: Stripe.RefundListParams) {
       await travel();
-      return {
-        data: [...refunds.values()]
-          .filter((refund) => refund.payment_intent === payment_intent)
-          .map((refund) => ({ ...refund }))
-          .reverse(),
-      };
+      yield* [...refunds.values()]
+        .filter((refund) => refund.payment_intent === payment_intent)
+        .map((refund) => ({ ...refund }))
+        .reverse();
     },
   },
   customers: { create: async () => ({ id: `cus_${++count}` }) },

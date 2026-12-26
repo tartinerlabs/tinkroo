@@ -87,11 +87,13 @@ const stripe = vi.hoisted(() => {
     add,
     realCreate: create,
     create: vi.fn(create),
-    list: vi.fn(async ({ payment_intent }: Stripe.RefundListParams) => ({
-      data: refunds
-        .filter((r) => r.payment_intent === payment_intent)
-        .map((r) => ({ ...r })),
-    })),
+    // Every page, as Stripe's list gives them when it is looped over
+    list: vi.fn(async function* ({ payment_intent }: Stripe.RefundListParams) {
+      for (const r of refunds.filter(
+        (r) => r.payment_intent === payment_intent,
+      ))
+        yield { ...r };
+    }),
     retrieveIntent: vi.fn(),
   };
 });
@@ -347,6 +349,29 @@ test("a part refund keeps the order paid and saves the amount", async () => {
     refundStatus: null,
     refundedCents: 5025,
     refundedAt: new Date("2026-12-20T00:00:00Z"),
+  });
+});
+
+test("a read that ends late doesn't undo what a newer one saved", async () => {
+  await pay();
+  stripe.add(INTENT, 5025);
+  const half = { ...stripe.refunds[0] };
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
+  // Stripe answers this read with one half, but slowly
+  stripe.list.mockImplementationOnce(async function* () {
+    await released;
+    yield half;
+  });
+  const late = syncRefunds(INTENT);
+  await vi.waitFor(() => expect(stripe.list).toHaveBeenCalledTimes(1));
+  // Meanwhile the other half goes back too, and that is saved
+  stripe.add(INTENT, 5025);
+  await syncRefunds(INTENT);
+  release();
+  expect(await late).toMatchObject({ isDue: false });
+  expect(await payment()).toMatchObject({
+    refundStatus: "succeeded",
+    refundedCents: AMOUNT,
   });
 });
 

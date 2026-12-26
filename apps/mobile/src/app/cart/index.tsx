@@ -10,7 +10,7 @@ import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { useWays, WayList } from "@mobile/components/ways-to-add";
-import { colours } from "@mobile/data/mock";
+import { colourOf } from "@mobile/data/mock";
 import {
   pickModelFile,
   useCart,
@@ -97,7 +97,7 @@ export default function CartScreen() {
   const items = lines.map((line) => ({
     line,
     model: line.model,
-    colour: colours.find((c) => c.id === line.colourId) ?? colours[0],
+    colour: colourOf(line.colourId),
   }));
 
   const pieces = items.reduce((sum, { line }) => sum + line.qty, 0);

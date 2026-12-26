@@ -18,7 +18,7 @@ import { MenuToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { SetupFallback } from "@mobile/components/maker-setup";
 import { ModelTile } from "@mobile/components/model-tile";
-import { colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
+import { colourOf, colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
 import { plural, toOwner } from "@mobile/data/orders";
 import { sizeMm, useCart, useOrders, useProfile } from "@mobile/data/store";
 import type { Material, Owner } from "@mobile/data/types";
@@ -740,8 +740,7 @@ export default function ChooseOwnersScreen() {
         qty: line.qty,
       }))
     : lines.map((line) => {
-        const colour =
-          colours.find((c) => c.id === line.colourId) ?? colours[0];
+        const colour = colourOf(line.colourId);
         return {
           key: line.modelId,
           hex: colour.hex,

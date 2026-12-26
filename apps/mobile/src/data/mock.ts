@@ -12,7 +12,16 @@ export const colours: Colour[] = [
   { id: "grey", name: "Grey", hex: "#9a9ea8" },
   { id: "sand", name: "Sand", hex: "#d8c3a0" },
   { id: "blue", name: "Deep blue", hex: "#2f4a8a" },
+  { id: "black", name: "Black", hex: "#1d1e22" },
 ];
+
+/** A line's colour. One this version doesn't know never gets another's name. */
+export const colourOf = (id: string): Colour =>
+  colours.find((c) => c.id === id) ?? {
+    id,
+    name: "Another colour",
+    hex: "#e7e5e4",
+  };
 
 export const materials = [
   { id: "PLA", label: "PLA", hint: "Rigid, indoor use" },

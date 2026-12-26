@@ -19,7 +19,7 @@ import { useFieldStyle } from "@mobile/components/field-style";
 import { CloseToolbar } from "@mobile/components/header-actions";
 import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
-import { colours, formatMinutes, materials } from "@mobile/data/mock";
+import { colourOf, colours, formatMinutes, materials } from "@mobile/data/mock";
 import {
   pickModelFile,
   useCart,
@@ -188,7 +188,7 @@ export default function AddToCartScreen() {
     );
   }
 
-  const colour = colours.find((c) => c.id === colourId) ?? colours[0];
+  const colour = colourOf(colourId);
   const materialHint = materials.find((m) => m.id === material)?.hint;
   /** Gives the small text buttons a 44pt tap target. */
   const tapTarget =

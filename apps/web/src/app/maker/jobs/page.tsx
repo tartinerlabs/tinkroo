@@ -1,5 +1,5 @@
 import { Card } from "@heroui/react";
-import { listMyJobs } from "@web/lib/data";
+import { listMyJobs } from "@web/lib/data/orders/jobs";
 import { formatDay } from "@web/lib/format";
 import type { Metadata } from "next";
 import NextLink from "next/link";

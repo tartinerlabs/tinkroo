@@ -3,7 +3,7 @@ import { db } from "@web/db";
 import { customerProfiles } from "@web/db/schema/customers";
 import { userSettings } from "@web/db/schema/settings";
 import { eq } from "drizzle-orm";
-import { COLOURS, POSTAL_SECTOR_AREA } from "../mock-store";
+import { COLOURS, POSTAL_SECTOR_AREA } from "../catalogue";
 import { fail, ok } from "../result";
 import { signedInUser } from "../session";
 import { type ActionResult, MATERIAL_IDS, type MaterialId } from "../types";

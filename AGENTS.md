@@ -22,15 +22,15 @@ Tests sit beside the code they cover. `*.test.ts` files need no database. `*.db.
 
 ## Layers
 
-- tRPC procedures (for the app) and server actions (for the website) stay thin. Both call `apps/web/src/lib/data`.
+- tRPC procedures (for the app) and server actions (for the website) stay thin. Both call `apps/web/src/lib/data`, which has one file per area: `orders/`, `customer/`, `maker/` and `settings/`, with shared files beside them.
 - Rules and input checks live in the data layer, so the website and the app follow the same ones. It returns `fail(...)` for expected problems instead of throwing.
 - Database tables and Stripe are not touched from pages, components, tRPC procedures or server actions, except the waitlist form on the marketing page.
 - Every customer and Maker feature ships on both the website and the app.
 
 ## Imports
 
-- Import from the file that defines a symbol. No barrel files, and no re-exports to keep an old path working: update the callers.
-- The app bundles some `apps/web` files. They must not import server code. When the app starts or stops importing one, update the paths in `apps/mobile/.eas/workflows/deploy.yml`, or changes to it won't reach phones.
+- Import from the file that defines a symbol. No barrel files, and no re-exports to keep an old path working: update the callers. Biome checks this, and import cycles.
+- The app bundles some `apps/web` files. They must not import server code. `lib/data/catalogue.ts` and `lib/data/pricing.ts` are two of them. When the app starts or stops importing one, update the paths in `apps/mobile/.eas/workflows/deploy.yml`, or changes to it won't reach phones.
 
 ## Installed apps
 

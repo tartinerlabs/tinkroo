@@ -4,7 +4,10 @@
  * does the second part too, so a timer that never fires only makes it late.
  */
 
-import { releaseUnpaid, remindToPay } from "@web/lib/data";
+import {
+  releaseUnpaid,
+  remindToPay,
+} from "@web/lib/data/orders/payment-deadline";
 import { RetryableError, sleep } from "workflow";
 
 export type PaymentDeadline = {

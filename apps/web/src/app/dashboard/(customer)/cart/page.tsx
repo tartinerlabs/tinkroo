@@ -1,5 +1,5 @@
 import { Skeleton } from "@heroui/react";
-import { getOrderOptions } from "@web/lib/data";
+import { getOrderOptions } from "@web/lib/data/order-options";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CartView } from "./components/cart-view";

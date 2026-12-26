@@ -1,4 +1,17 @@
-import * as data from "@web/lib/data";
+import * as customerItems from "@web/lib/data/customer/items";
+import * as payoutsLink from "@web/lib/data/maker/payouts-link";
+import * as makerSetup from "@web/lib/data/maker/setup";
+import * as modelFiles from "@web/lib/data/model-files";
+import * as orderOptions from "@web/lib/data/order-options";
+import * as chats from "@web/lib/data/orders/chat";
+import * as customerOrders from "@web/lib/data/orders/customer-orders";
+import * as jobs from "@web/lib/data/orders/jobs";
+import * as notifications from "@web/lib/data/orders/notifications";
+import * as payment from "@web/lib/data/orders/payment";
+import * as requests from "@web/lib/data/orders/requests";
+import * as send from "@web/lib/data/orders/send";
+import * as postal from "@web/lib/data/postal";
+import * as pushTokens from "@web/lib/data/push-tokens";
 import {
   COLOUR_SYSTEMS,
   type CustomerModel,
@@ -151,18 +164,18 @@ const modelPhoto = z.string().max(1_000_000);
 const modelId = z.object({ modelId: z.string().min(1) });
 
 export const appRouter = router({
-  options: publicProcedure.query(() => data.getOrderOptions()),
+  options: publicProcedure.query(() => orderOptions.getOrderOptions()),
 
   areaForPostalCode: protectedProcedure
     .input(z.object({ postalCode: z.string() }))
-    .query(({ input }) => data.getAreaForPostalCode(input.postalCode)),
+    .query(({ input }) => postal.getAreaForPostalCode(input.postalCode)),
 
   /**
    * Saved, the cart and the pickup postal code, kept in the account so the app
    * and the web show the same. Reads and writes only the signed-in account's.
    */
   customer: router({
-    items: protectedProcedure.query(() => data.getCustomerItems()),
+    items: protectedProcedure.query(() => customerItems.getCustomerItems()),
 
     /** Undo passes back savedAt and photoKey, so the model returns as it was. */
     save: protectedProcedure
@@ -172,32 +185,32 @@ export const appRouter = router({
           photoKey: z.string().max(500).optional(),
         }),
       )
-      .mutation(({ input }) => data.saveModel(input)),
+      .mutation(({ input }) => customerItems.saveModel(input)),
 
     unsave: protectedProcedure
       .input(modelId)
-      .mutation(({ input }) => data.unsaveModel(input.modelId)),
+      .mutation(({ input }) => customerItems.unsaveModel(input.modelId)),
 
     rename: protectedProcedure
       .input(modelId.extend({ name: z.string().max(200) }))
       .mutation(({ input }) =>
-        data.renameSavedModel(input.modelId, input.name),
+        customerItems.renameSavedModel(input.modelId, input.name),
       ),
 
     setPhoto: protectedProcedure
       .input(modelId.extend({ photo: modelPhoto }))
       .mutation(({ input }) =>
-        data.setSavedModelPhoto(input.modelId, input.photo),
+        customerItems.setSavedModelPhoto(input.modelId, input.photo),
       ),
 
     upsertLine: protectedProcedure
       .input(cartLine)
-      .mutation(({ input }) => data.upsertCartLine(input)),
+      .mutation(({ input }) => customerItems.upsertCartLine(input)),
 
     /** A short-lived link to upload a model file straight to storage. */
     prepareUpload: protectedProcedure
       .input(z.object({ name: z.string().max(500), sizeBytes: z.number() }))
-      .mutation(({ input }) => data.prepareModelUpload(input)),
+      .mutation(({ input }) => modelFiles.prepareModelUpload(input)),
 
     /** Logs a model file upload that failed, with storage's error code. */
     logUploadFailure: protectedProcedure
@@ -208,28 +221,30 @@ export const appRouter = router({
           sizeBytes: z.number().int(),
         }),
       )
-      .mutation(({ input }) => data.logModelUploadFailure(input)),
+      .mutation(({ input }) => modelFiles.logModelUploadFailure(input)),
 
     /** Adds an uploaded model file to a cart line. */
     setLineFile: protectedProcedure
       .input(modelId.extend({ file: uploadedFile }))
-      .mutation(({ input }) => data.setCartLineFile(input.modelId, input.file)),
+      .mutation(({ input }) =>
+        customerItems.setCartLineFile(input.modelId, input.file),
+      ),
 
     setQuantity: protectedProcedure
       .input(modelId.extend({ quantity: z.number().int() }))
       .mutation(({ input }) =>
-        data.setCartQuantity(input.modelId, input.quantity),
+        customerItems.setCartQuantity(input.modelId, input.quantity),
       ),
 
     removeLine: protectedProcedure
       .input(modelId)
-      .mutation(({ input }) => data.removeCartLine(input.modelId)),
+      .mutation(({ input }) => customerItems.removeCartLine(input.modelId)),
 
-    clearCart: protectedProcedure.mutation(() => data.clearCart()),
+    clearCart: protectedProcedure.mutation(() => customerItems.clearCart()),
 
     setPostalCode: protectedProcedure
       .input(z.object({ postalCode }))
-      .mutation(({ input }) => data.setPickupPostalCode(input.postalCode)),
+      .mutation(({ input }) => postal.setPickupPostalCode(input.postalCode)),
 
     /** What the phone kept before logging in, merged into the account once. */
     merge: protectedProcedure
@@ -247,7 +262,7 @@ export const appRouter = router({
           postalCode: z.string().optional(),
         }),
       )
-      .mutation(({ input }) => data.mergeCustomerItems(input)),
+      .mutation(({ input }) => customerItems.mergeCustomerItems(input)),
   }),
 
   makers: router({
@@ -259,14 +274,14 @@ export const appRouter = router({
           z.object({ lines: requestLines, postalCode }),
         ]),
       )
-      .query(({ input }) => data.listNearbyMakers(input)),
+      .query(({ input }) => send.listNearbyMakers(input)),
 
     /** One Maker's profile as customers see it. */
     byId: protectedProcedure
       .input(
         z.object({ id: z.string().min(1), postalCode: postalCode.optional() }),
       )
-      .query(({ input }) => data.getMaker(input.id, input.postalCode)),
+      .query(({ input }) => send.getMaker(input.id, input.postalCode)),
   }),
 
   /**
@@ -276,16 +291,16 @@ export const appRouter = router({
    */
   maker: router({
     /** Open requests and jobs still running, for the tab badge. */
-    counts: protectedProcedure.query(() => data.getOwnerNavCounts()),
+    counts: protectedProcedure.query(() => jobs.getOwnerNavCounts()),
 
     /** Open requests, plus "accepted by someone else" cards not yet dismissed. */
-    requests: protectedProcedure.query(() => data.listRequests()),
+    requests: protectedProcedure.query(() => requests.listRequests()),
 
     /** One request in any state, with the days the Maker can pick when accepting. */
     request: protectedProcedure.input(orderId).query(async ({ input }) => {
       const [request, readyOn] = await Promise.all([
-        data.getRequest(input.id),
-        data.getReadyOnOptions(input.id),
+        requests.getRequest(input.id),
+        requests.getReadyOnOptions(input.id),
       ]);
       return request && { request, readyOn };
     }),
@@ -301,29 +316,29 @@ export const appRouter = router({
         }),
       )
       .mutation(({ input }) =>
-        data.acceptRequest(input.id, input.readyOn, input.quote),
+        requests.acceptRequest(input.id, input.readyOn, input.quote),
       ),
 
     declineRequest: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.declineRequest(input.id)),
+      .mutation(({ input }) => requests.declineRequest(input.id)),
 
     undoDeclineRequest: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.undoDeclineRequest(input.id)),
+      .mutation(({ input }) => requests.undoDeclineRequest(input.id)),
 
     dismissRequest: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.dismissRequest(input.id)),
+      .mutation(({ input }) => requests.dismissRequest(input.id)),
 
     /** Jobs grouped Ready, Printing, Accepted, Collected, Released or cancelled. */
-    jobs: protectedProcedure.query(() => data.listMyJobs()),
+    jobs: protectedProcedure.query(() => jobs.listMyJobs()),
 
     /** One job, with the pickup windows the Maker can offer. */
     job: protectedProcedure.input(orderId).query(async ({ input }) => {
       const [job, windows] = await Promise.all([
-        data.getJob(input.id),
-        data.getPickupWindowOptions(),
+        jobs.getJob(input.id),
+        jobs.getPickupWindowOptions(),
       ]);
       return job && { job, windows };
     }),
@@ -331,42 +346,42 @@ export const appRouter = router({
     /** A short-lived link to download one of the job's model files. */
     fileLink: protectedProcedure
       .input(orderId.extend({ fileId: z.string() }))
-      .mutation(({ input }) => data.getJobFileLink(input.id, input.fileId)),
+      .mutation(({ input }) => jobs.getJobFileLink(input.id, input.fileId)),
 
     startPrinting: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.startPrinting(input.id)),
+      .mutation(({ input }) => jobs.startPrinting(input.id)),
 
     setLinePrinted: protectedProcedure
       .input(
         orderId.extend({ lineId: z.string().min(1), printed: z.boolean() }),
       )
       .mutation(({ input }) =>
-        data.setLinePrinted(input.id, input.lineId, input.printed),
+        jobs.setLinePrinted(input.id, input.lineId, input.printed),
       ),
 
     markReady: protectedProcedure
       .input(orderId.extend({ window: z.string().min(1) }))
-      .mutation(({ input }) => data.markReady(input.id, input.window)),
+      .mutation(({ input }) => jobs.markReady(input.id, input.window)),
 
     changePickupWindow: protectedProcedure
       .input(orderId.extend({ window: z.string().min(1) }))
-      .mutation(({ input }) => data.changePickupWindow(input.id, input.window)),
+      .mutation(({ input }) => jobs.changePickupWindow(input.id, input.window)),
 
     /** The Maker types the customer's 4-digit code; the server compares it. */
     confirmHandover: protectedProcedure
       .input(orderId.extend({ code: z.string() }))
-      .mutation(({ input }) => data.confirmHandover(input.id, input.code)),
+      .mutation(({ input }) => jobs.confirmHandover(input.id, input.code)),
 
     releaseJob: protectedProcedure
       .input(orderId.extend({ reason: z.string().trim().min(1).max(300) }))
-      .mutation(({ input }) => data.releaseJob(input.id, input.reason)),
+      .mutation(({ input }) => jobs.releaseJob(input.id, input.reason)),
 
     /** The chat with the job's customer. Opening it marks their messages read. */
     jobChat: protectedProcedure.input(orderId).query(async ({ input }) => {
-      const chat = await data.getJobChat(input.id);
+      const chat = await chats.getJobChat(input.id);
       // A request, not a render: the app relies on this to mark them read
-      if (chat) await data.markJobChatRead(input.id);
+      if (chat) await chats.markJobChatRead(input.id);
       return chat;
     }),
 
@@ -383,16 +398,16 @@ export const appRouter = router({
           }),
       )
       .mutation(({ input }) =>
-        data.sendChatMessage(input.id, input.text ?? "", input.photo),
+        chats.sendChatMessage(input.id, input.text ?? "", input.photo),
       ),
 
     /** Everything the setup steps show, as the web's /maker/onboarding reads it. Saved photos come as SAVED_PHOTO. */
     setup: protectedProcedure.query(async () => {
       const [state, profile, options, printerModels] = await Promise.all([
-        data.getOnboarding(),
-        data.getOwnerProfile(),
-        data.getOrderOptions(),
-        data.getPrinterModels(),
+        makerSetup.getOnboarding(),
+        makerSetup.getOwnerProfile(),
+        orderOptions.getOrderOptions(),
+        makerSetup.getPrinterModels(),
       ]);
       return { state, profile, options, printerModels };
     }),
@@ -400,24 +415,26 @@ export const appRouter = router({
     /** One printer's photos, for its edit form; null if there's no such printer. */
     printerPhotos: protectedProcedure
       .input(z.object({ id: z.string().min(1) }))
-      .query(({ input }) => data.getPrinterPhotos(input.id)),
+      .query(({ input }) => makerSetup.getPrinterPhotos(input.id)),
 
     saveProfile: protectedProcedure
       .input(makerProfile)
-      .mutation(({ input }) => data.saveMakerProfile(input)),
+      .mutation(({ input }) => makerSetup.saveMakerProfile(input)),
 
     addPrinter: protectedProcedure
       .input(printer)
-      .mutation(({ input }) => data.addPrinter(input)),
+      .mutation(({ input }) => makerSetup.addPrinter(input)),
 
     /** Send SAVED_PHOTO in place of a saved photo to keep it. */
     updatePrinter: protectedProcedure
       .input(z.object({ id: z.string().min(1), printer }))
-      .mutation(({ input }) => data.updatePrinter(input.id, input.printer)),
+      .mutation(({ input }) =>
+        makerSetup.updatePrinter(input.id, input.printer),
+      ),
 
     removePrinter: protectedProcedure
       .input(z.object({ id: z.string().min(1) }))
-      .mutation(({ input }) => data.removePrinter(input.id)),
+      .mutation(({ input }) => makerSetup.removePrinter(input.id)),
 
     /** Every material at once; materials left out are switched off. */
     saveFilament: protectedProcedure
@@ -431,7 +448,7 @@ export const appRouter = router({
         ),
       )
       .mutation(async ({ input }) => {
-        const result = await data.saveFilament(input);
+        const result = await makerSetup.saveFilament(input);
         // The colours customers can pick come from live Makers' stock
         revalidateTag("order:options", { expire: 0 });
         return result;
@@ -439,16 +456,16 @@ export const appRouter = router({
 
     savePickup: protectedProcedure
       .input(z.object({ postalCode: z.string(), area: z.string().optional() }))
-      .mutation(({ input }) => data.updatePickupLocation(input)),
+      .mutation(({ input }) => makerSetup.updatePickupLocation(input)),
 
     savePrices: protectedProcedure
       .input(prices)
-      .mutation(({ input }) => data.savePrices(input)),
+      .mutation(({ input }) => makerSetup.savePrices(input)),
 
     setAcceptingJobs: protectedProcedure
       .input(z.object({ on: z.boolean() }))
       .mutation(async ({ input }) => {
-        const result = await data.setAcceptingJobs(input.on);
+        const result = await makerSetup.setAcceptingJobs(input.on);
         // The colours customers can pick come from live Makers' stock
         revalidateTag("order:options", { expire: 0 });
         return result;
@@ -466,46 +483,50 @@ export const appRouter = router({
         }),
       )
       .mutation(({ input }) =>
-        data.payoutsLink(input.kind, { app: input.returnUrl }),
+        payoutsLink.payoutsLink(input.kind, { app: input.returnUrl }),
       ),
 
     /** Re-reads payout status from Stripe, after the app's browser closes. */
-    refreshPayouts: protectedProcedure.mutation(() => data.refreshPayouts()),
+    refreshPayouts: protectedProcedure.mutation(() =>
+      payoutsLink.refreshPayouts(),
+    ),
   }),
 
   settings: settingsRouter,
 
   notifications: router({
     /** Newest first, from the customer's orders and their makers' photos. */
-    list: protectedProcedure.query(() => data.listMyNotifications()),
+    list: protectedProcedure.query(() => notifications.listMyNotifications()),
 
-    markRead: protectedProcedure.mutation(() => data.markNotificationsRead()),
+    markRead: protectedProcedure.mutation(() =>
+      notifications.markNotificationsRead(),
+    ),
 
     /** This phone's Expo push token: push notifications go to it from now on. */
     registerPushToken: protectedProcedure
       .input(pushToken.extend({ hasQuietChannel: z.boolean().optional() }))
       .mutation(({ input }) =>
-        data.registerPushToken(input.token, input.hasQuietChannel),
+        pushTokens.registerPushToken(input.token, input.hasQuietChannel),
       ),
 
     /** Called before logging out, so the next person on this phone gets none. */
     unregisterPushToken: protectedProcedure
       .input(pushToken)
-      .mutation(({ input }) => data.unregisterPushToken(input.token)),
+      .mutation(({ input }) => pushTokens.unregisterPushToken(input.token)),
   }),
 
   orders: router({
-    list: protectedProcedure.query(() => data.listMyOrders()),
+    list: protectedProcedure.query(() => customerOrders.listMyOrders()),
 
     byId: protectedProcedure
       .input(orderId)
-      .query(({ input }) => data.getMyOrder(input.id)),
+      .query(({ input }) => customerOrders.getMyOrder(input.id)),
 
     /** The chat with the order's maker. Opening it marks their messages read. */
     chat: protectedProcedure.input(orderId).query(async ({ input }) => {
-      const chat = await data.getMyOrderChat(input.id);
+      const chat = await chats.getMyOrderChat(input.id);
       // A request, not a render: the app relies on this to mark them read
-      if (chat) await data.markOrderChatRead(input.id);
+      if (chat) await chats.markOrderChatRead(input.id);
       return chat;
     }),
 
@@ -516,7 +537,7 @@ export const appRouter = router({
      */
     chatSignal: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.sealChatSignal(input.id)),
+      .mutation(({ input }) => chats.sealChatSignal(input.id)),
 
     /** Text, a photo (an image data URL), or both. */
     sendMessage: protectedProcedure
@@ -531,7 +552,7 @@ export const appRouter = router({
           }),
       )
       .mutation(({ input }) =>
-        data.sendOrderMessage(input.id, input.text, input.photo),
+        chats.sendOrderMessage(input.id, input.text, input.photo),
       ),
 
     /** Rate the maker of a collected order, once. */
@@ -543,27 +564,29 @@ export const appRouter = router({
           comment: z.string().trim().max(500).optional(),
         }),
       )
-      .mutation(({ input: { id, ...rating } }) => data.rateOrder(id, rating)),
+      .mutation(({ input: { id, ...rating } }) =>
+        customerOrders.rateOrder(id, rating),
+      ),
 
     /** Sends the cart as one request to the chosen owners. */
     send: protectedProcedure
       .input(z.object({ lines: requestLines, ownerIds, postalCode }))
-      .mutation(({ input }) => data.sendRequest(input)),
+      .mutation(({ input }) => send.sendRequest(input)),
 
     /** Sends an expired or released order to new owners. */
     chooseAgain: protectedProcedure
       .input(orderId.extend({ ownerIds, postalCode }))
       .mutation(({ input }) =>
-        data.chooseMakersAgain(input.id, input.ownerIds, input.postalCode),
+        send.chooseMakersAgain(input.id, input.ownerIds, input.postalCode),
       ),
 
     cancel: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.cancelOrder(input.id)),
+      .mutation(({ input }) => customerOrders.cancelOrder(input.id)),
 
     confirmCollected: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.confirmCollected(input.id)),
+      .mutation(({ input }) => customerOrders.confirmCollected(input.id)),
 
     /**
      * Opens Stripe payment for the maker's total plus the service fee; the app
@@ -571,17 +594,17 @@ export const appRouter = router({
      */
     startPayment: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.startPayment(input.id)),
+      .mutation(({ input }) => payment.startPayment(input.id)),
 
     /** Re-reads the payment from Stripe straight after PaymentSheet closes. */
     confirmPayment: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.confirmPayment(input.id)),
+      .mutation(({ input }) => payment.confirmPayment(input.id)),
 
     /** Turns down the maker's price; the order goes back to choosing makers. */
     declinePrice: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.declinePrice(input.id)),
+      .mutation(({ input }) => payment.declinePrice(input.id)),
 
     /** Reports a problem with a paid order. */
     report: protectedProcedure
@@ -592,7 +615,7 @@ export const appRouter = router({
         }),
       )
       .mutation(({ input }) =>
-        data.reportProblem(input.id, input.reason, input.details),
+        customerOrders.reportProblem(input.id, input.reason, input.details),
       ),
   }),
 });

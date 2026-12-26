@@ -1,7 +1,8 @@
 import { AppShell } from "@web/components/app-shell";
 import { DeviceTheme } from "@web/components/device-theme";
 import { NotificationsBell } from "@web/components/notifications-bell";
-import { getCurrentUser, getOwnerNavCounts } from "@web/lib/data";
+import { getOwnerNavCounts } from "@web/lib/data/orders/jobs";
+import { getCurrentUser } from "@web/lib/data/session";
 import { Suspense } from "react";
 
 export default function MakerLayout({ children }: LayoutProps<"/maker">) {

@@ -1,5 +1,5 @@
 import { plural, sgd, weekdayDay, weekdayDayTime } from "@mobile/data/orders";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
+import { commissionOn, MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
 import type { Job, MaterialId, Request } from "@web/lib/data/types";
 import { jobEnding } from "@web/lib/format";
 
@@ -12,7 +12,7 @@ export const materialName = (id: MaterialId) => id.toUpperCase();
 
 /** "You get S$ 38.00 after Tinkroo's 5% fee", rounded as the payment does. */
 export const youGet = (totalCents: number) =>
-  `You get ${sgd(totalCents - Math.round((totalCents * MAKER_COMMISSION_PERCENT) / 100))} after Tinkroo's ${MAKER_COMMISSION_PERCENT}% fee`;
+  `You get ${sgd(totalCents - commissionOn(totalCents))} after Tinkroo's ${MAKER_COMMISSION_PERCENT}% fee`;
 
 /** "1.9 km" */
 export const km = (n: number) => `${n.toFixed(1)} km`;

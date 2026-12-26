@@ -26,7 +26,7 @@ import {
   orders,
 } from "@web/db/schema/orders";
 import { userSettings } from "@web/db/schema/settings";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
+import { commissionOn } from "@web/lib/data/pricing";
 import type { PaymentMethod } from "@web/lib/data/types";
 import { notify } from "@web/lib/push";
 import { getStripe } from "@web/lib/stripe";
@@ -111,10 +111,6 @@ export type StartedPayment =
     }
   | { kind: "processing" }
   | { kind: "paid" };
-
-/** Tinkroo's commission on a Maker's total, in cents. */
-const commissionOn = (quoteCents: number) =>
-  Math.round((quoteCents * MAKER_COMMISSION_PERCENT) / 100);
 
 /** The commission in a PaymentIntent's fee: a rate change never alters it. */
 const commissionIn = (intent: Stripe.PaymentIntent, serviceFeeCents: number) =>

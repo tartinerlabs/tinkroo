@@ -21,7 +21,7 @@ import {
 } from "@mobile/components/maker-setup";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useMutation } from "@tanstack/react-query";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
 import { useThemeColor } from "heroui-native";
 import { useRef, useTransition } from "react";
 import { Platform } from "react-native";

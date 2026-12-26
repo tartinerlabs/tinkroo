@@ -13,7 +13,7 @@ import {
   NumberField,
 } from "@heroui/react";
 import { savePricesAction } from "@web/lib/actions";
-import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/mock-store";
+import { MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
 import type { MakerPrices, Material, MaterialId } from "@web/lib/data/types";
 import NextLink from "next/link";
 import { type FormEvent, useState, useTransition } from "react";

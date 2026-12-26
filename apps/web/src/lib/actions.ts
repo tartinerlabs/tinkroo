@@ -2,12 +2,21 @@
 
 /**
  * Server Actions for every mutation. They call the data layer, then refresh the
- * current route. When the API lands, only `@/lib/data` changes; auth checks
- * (Better Auth session, owner capability) also belong here.
+ * current route.
  */
 
 import { serializeOrder } from "@web/app/dashboard/(customer)/orders/[id]/search-params";
-import * as data from "@web/lib/data";
+import * as customerItems from "@web/lib/data/customer/items";
+import * as makerSetup from "@web/lib/data/maker/setup";
+import * as modelFiles from "@web/lib/data/model-files";
+import * as chats from "@web/lib/data/orders/chat";
+import * as customerOrders from "@web/lib/data/orders/customer-orders";
+import * as jobs from "@web/lib/data/orders/jobs";
+import * as notifications from "@web/lib/data/orders/notifications";
+import * as payment from "@web/lib/data/orders/payment";
+import * as requests from "@web/lib/data/orders/requests";
+import * as send from "@web/lib/data/orders/send";
+import * as postal from "@web/lib/data/postal";
 import type {
   ActionResult,
   CustomerCartLine,
@@ -62,21 +71,21 @@ function sitePath(path: string, fallback: Route): Route {
 export async function saveModelAction(
   model: CustomerModel & { savedAt?: string; photoKey?: string },
 ) {
-  return done(data.saveModel(model));
+  return done(customerItems.saveModel(model));
 }
 
 export async function unsaveModelAction(modelId: string) {
-  return done(data.unsaveModel(modelId));
+  return done(customerItems.unsaveModel(modelId));
 }
 
 export async function renameSavedModelAction(modelId: string, name: string) {
-  return done(data.renameSavedModel(modelId, name));
+  return done(customerItems.renameSavedModel(modelId, name));
 }
 
 export async function upsertCartLineAction(
   line: Omit<CustomerCartLine, "model"> & { model: CustomerModel },
 ) {
-  return done(data.upsertCartLine(line));
+  return done(customerItems.upsertCartLine(line));
 }
 
 /** A short-lived link to upload a model file straight to storage. */
@@ -84,7 +93,7 @@ export async function prepareModelUploadAction(file: {
   name: string;
   sizeBytes: number;
 }) {
-  return data.prepareModelUpload(file);
+  return modelFiles.prepareModelUpload(file);
 }
 
 /** Logs a model file upload that failed, with storage's error code. */
@@ -93,7 +102,7 @@ export async function logModelUploadFailureAction(failure: {
   code?: string;
   sizeBytes: number;
 }) {
-  await data.logModelUploadFailure({
+  await modelFiles.logModelUploadFailure({
     status: Math.trunc(Number(failure.status)) || 0,
     code: failure.code?.slice(0, 100),
     sizeBytes: Math.trunc(Number(failure.sizeBytes)) || 0,
@@ -104,38 +113,38 @@ export async function setCartLineFileAction(
   modelId: string,
   file: UploadedFile,
 ) {
-  return done(data.setCartLineFile(modelId, file));
+  return done(customerItems.setCartLineFile(modelId, file));
 }
 
 /** A short-lived link to download one of the job's model files. */
 export async function jobFileLinkAction(id: string, fileId: string) {
-  return data.getJobFileLink(id, fileId);
+  return jobs.getJobFileLink(id, fileId);
 }
 
 export async function setCartQuantityAction(modelId: string, quantity: number) {
-  return done(data.setCartQuantity(modelId, quantity));
+  return done(customerItems.setCartQuantity(modelId, quantity));
 }
 
 export async function removeCartLineAction(modelId: string) {
-  return done(data.removeCartLine(modelId));
+  return done(customerItems.removeCartLine(modelId));
 }
 
 export async function clearCartAction() {
-  return done(data.clearCart());
+  return done(customerItems.clearCart());
 }
 
 export async function setPickupPostalCodeAction(postalCode: string) {
-  return done(data.setPickupPostalCode(postalCode));
+  return done(postal.setPickupPostalCode(postalCode));
 }
 
 /** What this browser kept before Saved and the cart moved to the account. */
 export async function mergeCustomerItemsAction(items: LocalCustomerItems) {
-  return done(data.mergeCustomerItems(items));
+  return done(customerItems.mergeCustomerItems(items));
 }
 
 /** Pickup area for a postal code, or null if it isn't one we cover. Read only. */
 export async function areaForPostalCodeAction(postalCode: string) {
-  return data.getAreaForPostalCode(postalCode);
+  return postal.getAreaForPostalCode(postalCode);
 }
 
 /** Makers who can print a cart, or an expired or released order. Read only. */
@@ -144,7 +153,7 @@ export async function nearbyMakersAction(
     postalCode: string;
   },
 ) {
-  return data.listNearbyMakers(input);
+  return send.listNearbyMakers(input);
 }
 
 export async function sendRequestAction(
@@ -152,7 +161,7 @@ export async function sendRequestAction(
   ownerIds: string[],
   postalCode: string,
 ) {
-  return done(data.sendRequest({ lines, ownerIds, postalCode }));
+  return done(send.sendRequest({ lines, ownerIds, postalCode }));
 }
 
 export async function chooseMakersAgainAction(
@@ -160,7 +169,7 @@ export async function chooseMakersAgainAction(
   ownerIds: string[],
   postalCode: string,
 ) {
-  const result = await done(data.chooseMakersAgain(id, ownerIds, postalCode));
+  const result = await done(send.chooseMakersAgain(id, ownerIds, postalCode));
   if (result.ok)
     redirect(
       serializeOrder(`/dashboard/orders/${encodeURIComponent(id)}`, {
@@ -171,23 +180,23 @@ export async function chooseMakersAgainAction(
 }
 
 export async function cancelOrderAction(id: string) {
-  return done(data.cancelOrder(id));
+  return done(customerOrders.cancelOrder(id));
 }
 
 export async function startPaymentAction(id: string) {
-  return done(data.startPayment(id));
+  return done(payment.startPayment(id));
 }
 
 export async function confirmPaymentAction(id: string) {
-  return done(data.confirmPayment(id));
+  return done(payment.confirmPayment(id));
 }
 
 export async function declinePriceAction(id: string) {
-  return done(data.declinePrice(id));
+  return done(payment.declinePrice(id));
 }
 
 export async function rateOrderAction(id: string, input: RatingInput) {
-  return done(data.rateOrder(id, input));
+  return done(customerOrders.rateOrder(id, input));
 }
 
 export async function reportProblemAction(
@@ -195,7 +204,7 @@ export async function reportProblemAction(
   reason: ReportReason,
   details?: string,
 ) {
-  return done(data.reportProblem(id, reason, details));
+  return done(customerOrders.reportProblem(id, reason, details));
 }
 
 export async function sendOrderMessageAction(
@@ -203,7 +212,7 @@ export async function sendOrderMessageAction(
   text: string,
   photo?: string,
 ) {
-  return done(data.sendOrderMessage(id, text, photo));
+  return done(chats.sendOrderMessage(id, text, photo));
 }
 
 /**
@@ -211,15 +220,15 @@ export async function sendOrderMessageAction(
  * refresh: the open chat keeps its "new" divider until the next one.
  */
 export async function markOrderChatReadAction(id: string) {
-  return data.markOrderChatRead(id);
+  return chats.markOrderChatRead(id);
 }
 
 export async function markNotificationsReadAction() {
-  return done(data.markNotificationsRead());
+  return done(notifications.markNotificationsRead());
 }
 
 export async function confirmCollectedAction(id: string) {
-  return done(data.confirmCollected(id));
+  return done(customerOrders.confirmCollected(id));
 }
 
 // ---------- owner: requests ----------
@@ -229,7 +238,7 @@ export async function acceptRequestAction(
   readyOn: string,
   quote: Quote,
 ) {
-  return done(data.acceptRequest(id, readyOn, quote));
+  return done(requests.acceptRequest(id, readyOn, quote));
 }
 
 /** With `next`, goes there after declining. */
@@ -238,24 +247,24 @@ export async function declineRequestAction(
   reason?: string,
   next?: string,
 ) {
-  const result = await done(data.declineRequest(id, reason));
+  const result = await done(requests.declineRequest(id, reason));
   if (result.ok && next !== undefined)
     redirect(sitePath(next, "/maker/requests"));
   return result;
 }
 
 export async function undoDeclineRequestAction(id: string) {
-  return done(data.undoDeclineRequest(id));
+  return done(requests.undoDeclineRequest(id));
 }
 
 export async function dismissRequestAction(id: string) {
-  return done(data.dismissRequest(id));
+  return done(requests.dismissRequest(id));
 }
 
 // ---------- owner: jobs ----------
 
 export async function startPrintingAction(id: string) {
-  return done(data.startPrinting(id));
+  return done(jobs.startPrinting(id));
 }
 
 export async function setLinePrintedAction(
@@ -263,23 +272,23 @@ export async function setLinePrintedAction(
   lineId: string,
   printed: boolean,
 ) {
-  return done(data.setLinePrinted(id, lineId, printed));
+  return done(jobs.setLinePrinted(id, lineId, printed));
 }
 
 export async function markReadyAction(id: string, window: string) {
-  return done(data.markReady(id, window));
+  return done(jobs.markReady(id, window));
 }
 
 export async function changePickupWindowAction(id: string, window: string) {
-  return done(data.changePickupWindow(id, window));
+  return done(jobs.changePickupWindow(id, window));
 }
 
 export async function confirmHandoverAction(id: string, code: string) {
-  return done(data.confirmHandover(id, code));
+  return done(jobs.confirmHandover(id, code));
 }
 
 export async function releaseJobAction(id: string, reason: string) {
-  return done(data.releaseJob(id, reason));
+  return done(jobs.releaseJob(id, reason));
 }
 
 export async function sendChatMessageAction(
@@ -287,7 +296,7 @@ export async function sendChatMessageAction(
   text: string,
   photo?: string,
 ) {
-  return done(data.sendChatMessage(id, text, photo));
+  return done(chats.sendChatMessage(id, text, photo));
 }
 
 /**
@@ -295,14 +304,14 @@ export async function sendChatMessageAction(
  * refresh: the open chat keeps its "new" divider until the next one.
  */
 export async function markJobChatReadAction(id: string) {
-  return data.markJobChatRead(id);
+  return chats.markJobChatRead(id);
 }
 
 // ---------- owner: profile and onboarding ----------
 
 /** With `next`, goes there after saving. */
 export async function setAcceptingJobsAction(on: boolean, next?: string) {
-  const result = await done(data.setAcceptingJobs(on));
+  const result = await done(makerSetup.setAcceptingJobs(on));
   updateTag("order:options");
   if (result.ok && next !== undefined)
     redirect(sitePath(next, "/maker/requests"));
@@ -314,21 +323,21 @@ export async function saveMakerProfileAction(
   input: MakerProfileInput,
   next: string,
 ) {
-  const result = await done(data.saveMakerProfile(input));
+  const result = await done(makerSetup.saveMakerProfile(input));
   if (result.ok) redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }
 
 export async function addPrinterAction(input: PrinterInput) {
-  return done(data.addPrinter(input));
+  return done(makerSetup.addPrinter(input));
 }
 
 export async function updatePrinterAction(id: string, input: PrinterInput) {
-  return done(data.updatePrinter(id, input));
+  return done(makerSetup.updatePrinter(id, input));
 }
 
 export async function removePrinterAction(id: string) {
-  return done(data.removePrinter(id));
+  return done(makerSetup.removePrinter(id));
 }
 
 export async function setMaterialStockAction(
@@ -336,7 +345,9 @@ export async function setMaterialStockAction(
   colourIds: string[],
   spools?: number,
 ) {
-  const result = await done(data.setMaterialStock(material, colourIds, spools));
+  const result = await done(
+    makerSetup.setMaterialStock(material, colourIds, spools),
+  );
   updateTag("order:options");
   return result;
 }
@@ -345,7 +356,7 @@ export async function saveFilamentAction(
   stock: { material: MaterialId; colourIds: string[]; spools?: number }[],
   next: string,
 ) {
-  const result = await done(data.saveFilament(stock));
+  const result = await done(makerSetup.saveFilament(stock));
   updateTag("order:options");
   if (result.ok) redirect(sitePath(next, "/maker/onboarding"));
   return result;
@@ -359,14 +370,14 @@ export async function updatePickupLocationAction(
   },
   next?: string,
 ) {
-  const result = await done(data.updatePickupLocation(input));
+  const result = await done(makerSetup.updatePickupLocation(input));
   if (result.ok && next !== undefined)
     redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }
 
 export async function savePricesAction(prices: MakerPrices, next: string) {
-  const result = await done(data.savePrices(prices));
+  const result = await done(makerSetup.savePrices(prices));
   if (result.ok) redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }

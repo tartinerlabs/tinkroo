@@ -18,7 +18,7 @@ import {
   linkedModel,
   type ModelLink,
   parseModelLink,
-} from "@mobile/lib/model-link";
+} from "@web/lib/model-link";
 import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import { Typography, useThemeColor } from "heroui-native";

@@ -1,5 +1,5 @@
 import { useSaved } from "@mobile/data/store";
-import { linkedModel, parseModelLink } from "@mobile/lib/model-link";
+import { linkedModel, parseModelLink } from "@web/lib/model-link";
 import { router } from "expo-router";
 import { clearSharedPayloads, getSharedPayloads } from "expo-sharing";
 import { useEffect, useRef } from "react";

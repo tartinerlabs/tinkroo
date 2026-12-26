@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@web/db";
 import { users } from "@web/db/schema/auth";
 import { userSettings, webPushSubscriptions } from "@web/db/schema/settings";
-import { getOnboarding } from "@web/lib/data";
+import { getOnboarding } from "@web/lib/data/maker/setup";
 import type { ActionResult } from "@web/lib/data/types";
 import { canEmail } from "@web/lib/email";
 import { readStopLink, type StopLink } from "@web/lib/email-stop";

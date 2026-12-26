@@ -31,7 +31,7 @@ import {
   useThemeColor,
 } from "heroui-native";
 import { EmptyState } from "heroui-native-pro";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -74,6 +74,7 @@ export default function JobChatScreen() {
   const [hasDraft, setHasDraft] = useState(false);
   /** The picked photo, shrunk to a JPEG data URL. */
   const [photo, setPhoto] = useState<string>();
+  const [isPending, startTransition] = useTransition();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const rootRef = useRef<ViewInstance>(null);
   const [topOffset, setTopOffset] = useState(0);
@@ -280,25 +281,31 @@ export default function JobChatScreen() {
   }
 
   const send = () => {
+    // One at a time, so a message that fails can go back in the box
+    if (isPending) return;
     const text = draft.get().trim();
     const sentPhoto = photo;
     if (!text && !sentPhoto) return;
     draft.set("");
     setHasDraft(false);
     setPhoto(undefined);
-    postMessage
-      .mutateAsync({ id: job.id, text: text || undefined, photo: sentPhoto })
-      .then((result) => {
+    startTransition(async () => {
+      try {
+        const result = await postMessage.mutateAsync({
+          id: job.id,
+          text: text || undefined,
+          photo: sentPhoto,
+        });
         if (!result.ok) throw new Error(result.error);
-        return refreshJob();
-      })
-      .catch(() => {
+        await refreshJob();
+      } catch {
         const restored = restoreDraft(text, draft.get());
         draft.set(restored);
         setHasDraft(!!restored);
         setPhoto((picked) => picked ?? sentPhoto);
         toast.show({ label: "Couldn’t send your message. Try again." });
-      });
+      }
+    });
   };
 
   const addPhoto = (source: "camera" | "library") =>
@@ -315,7 +322,7 @@ export default function JobChatScreen() {
       { text: "Cancel", style: "cancel" },
     ]);
 
-  const canSend = hasDraft || !!photo;
+  const canSend = !isPending && (hasDraft || !!photo);
   const tapTarget =
     Platform.OS === "ios"
       ? [frame({ minHeight: 44 }), contentShape(shapes.rectangle())]

@@ -55,6 +55,8 @@ const ACCOUNT_EVENTS = new Set([
 ]);
 
 async function thinEvent(payload: string, signature: string) {
+  if (!process.env.STRIPE_THIN_WEBHOOK_SECRET)
+    console.error("[stripe] STRIPE_THIN_WEBHOOK_SECRET isn't set");
   let notification: Stripe.V2.Core.EventNotification;
   try {
     notification = getStripe().parseEventNotification(
@@ -90,6 +92,8 @@ async function snapshotEvent(payload: string, signature: string) {
     process.env.STRIPE_WEBHOOK_SECRET,
     process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
   ].filter((s): s is string => !!s);
+  if (secrets.length < 2)
+    console.error("[stripe] a snapshot webhook secret isn't set");
   let event: Stripe.Event | undefined;
   for (const secret of secrets) {
     try {

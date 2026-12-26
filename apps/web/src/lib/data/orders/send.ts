@@ -9,9 +9,9 @@ import {
 } from "@web/db/schema/orders";
 import { locatePostalCode } from "@web/lib/geocode";
 import { notify } from "@web/lib/push";
-import { COLOURS } from "../catalogue";
+import { cartLineError, isModelLink } from "../customer/items";
 import { measuredLines, measuredOrderLines } from "../customer/measures";
-import { LINE_NOTE_MAX, REQUEST_LINES_MAX } from "../limits";
+import { REQUEST_LINES_MAX } from "../limits";
 import { MAKER_WITH } from "../maker/record";
 import { uploadedFile } from "../model-files";
 import { areaFor, makerDistance } from "../postal";
@@ -69,6 +69,8 @@ export async function listNearbyMakers(
     postalCode: string;
   },
 ): Promise<NearbyMakers | null> {
+  // No page or screen sends anything else
+  if (!/^\d{6}$/.test(input.postalCode)) return null;
   if ("orderId" in input) {
     const s = await loadSnapshot(input.orderId);
     const row = myOrderRow(s, input.orderId);
@@ -96,6 +98,25 @@ export async function listNearbyMakers(
   );
 }
 
+/**
+ * Why a line can't be sent, if it can't. A model without a size or a link is
+ * fine: the website sends a file it couldn't measure that way.
+ */
+function lineError(line: NewRequestLine) {
+  if (!line.name.trim()) return "Give the model a name.";
+  if (
+    line.sizeMm &&
+    !(
+      line.sizeMm.length === 3 &&
+      line.sizeMm.every((mm) => Number.isFinite(mm) && mm > 0)
+    )
+  )
+    return "This model's size isn't right.";
+  if (line.sourceUrl && !isModelLink(line.sourceUrl))
+    return "Use a link from Printables, MakerWorld or Thingiverse.";
+  return cartLineError(line);
+}
+
 /** Sends the whole cart as one request to up to 3 owners. */
 export async function sendRequest(input: {
   lines: NewRequestLine[];
@@ -109,13 +130,8 @@ export async function sendRequest(input: {
       "invalid_input",
       `You can request up to ${REQUEST_LINES_MAX} models at a time.`,
     );
-  if (input.lines.some((l) => l.note && l.note.length > LINE_NOTE_MAX))
-    return fail(
-      "invalid_input",
-      `Keep each note to ${LINE_NOTE_MAX} characters.`,
-    );
-  if (input.lines.some((l) => !Object.hasOwn(COLOURS, l.colourId)))
-    return fail("invalid_input", "Pick one of the colours on offer.");
+  const badLine = input.lines.map(lineError).find(Boolean);
+  if (badLine) return fail("invalid_input", badLine);
   const ownerIds = [...new Set(input.ownerIds)];
   if (ownerIds.length === 0 || ownerIds.length > MAX_MAKERS_FIRST)
     return fail("invalid_input", `Choose 1 to ${MAX_MAKERS_FIRST} Makers.`);

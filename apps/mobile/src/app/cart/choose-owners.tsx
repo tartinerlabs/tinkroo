@@ -21,7 +21,7 @@ import { ModelTile } from "@mobile/components/model-tile";
 import { sizeMm } from "@mobile/data/account-items";
 import { useCart } from "@mobile/data/cart";
 import { colourOf, colours, MAX_OWNERS_FIRST_ROUND } from "@mobile/data/mock";
-import { plural, toOwner } from "@mobile/data/orders";
+import { canCancel, plural, toOwner } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/orders-store";
 import { useProfile } from "@mobile/data/profile";
 import type { Material, Owner } from "@mobile/data/types";
@@ -1168,7 +1168,7 @@ export default function ChooseOwnersScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      {order ? (
+      {order && canCancel(order) ? (
         <MenuToolbar
           accessibilityLabel="Order actions"
           items={[

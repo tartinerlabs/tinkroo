@@ -5,7 +5,7 @@ import { Host } from "@mobile/components/host";
 import { ModelTile } from "@mobile/components/model-tile";
 import { StatusChip } from "@mobile/components/status-chip";
 import { MAX_OWNERS_AGAIN } from "@mobile/data/mock";
-import { firstName } from "@mobile/data/orders";
+import { canCancel, firstName } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/orders-store";
 import type { OrderStatus } from "@mobile/data/types";
 import { useOpenReceipt } from "@mobile/lib/use-open-receipt";
@@ -62,9 +62,6 @@ const plural = (count: number, word: string) =>
 const fullWidth = Platform.OS === "ios" ? [frame({ maxWidth: Infinity })] : [];
 /** Every filled primary button uses the large system size. */
 const large = Platform.OS === "ios" ? [controlSize("large")] : [];
-
-/** Statuses where the customer can still cancel the order. */
-const cancellable: OrderStatus[] = ["requested", "expired", "released"];
 
 /** How the order came back from the last Maker, for the card and the next round. */
 const RELEASED: Record<
@@ -494,7 +491,7 @@ export default function OrderDetailScreen() {
           headerTitleStyle: { fontFamily: "GeistMono_400Regular" },
         }}
       />
-      {cancellable.includes(order.status) ? (
+      {canCancel(order) ? (
         <MenuToolbar
           accessibilityLabel="More"
           items={[

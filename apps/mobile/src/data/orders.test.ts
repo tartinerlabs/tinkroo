@@ -1,4 +1,4 @@
-import { toAppOrder, toChatMessages } from "@mobile/data/orders";
+import { canCancel, toAppOrder, toChatMessages } from "@mobile/data/orders";
 import type { Order } from "@web/lib/data/types";
 import { expect, test } from "vitest";
 
@@ -89,6 +89,18 @@ test("asks for payment on an accepted, unpaid order", () => {
 
 test("leaves out a cancelled order", () => {
   expect(toAppOrder(order({ status: "cancelled" }), [])).toBeNull();
+});
+
+test.each([
+  ["requested", true],
+  ["expired", true],
+  ["released", true],
+  ["accepted", false],
+  ["printing", false],
+  ["ready", false],
+  ["collected", false],
+] as const)("a customer can cancel a %s order: %s", (status, can) => {
+  expect(canCancel({ status })).toBe(can);
 });
 
 test("says why an order came back", () => {

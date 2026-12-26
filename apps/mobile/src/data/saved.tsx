@@ -10,7 +10,14 @@ import { useTRPC } from "@mobile/lib/trpc";
 import { usePersisted } from "@mobile/lib/use-persisted";
 import { useMutation } from "@tanstack/react-query";
 import type { CustomerSavedModel } from "@web/lib/data/types";
-import { createContext, type ReactNode, use, useEffect, useRef } from "react";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from "react";
 
 type SavedStore = {
   /** Newest first. */
@@ -77,35 +84,47 @@ export function SavedProvider({ children }: { children: ReactNode }) {
   // Tried once per login, so a failed merge doesn't repeat on every render.
   const mergedFor = useRef<string>(undefined);
 
-  // At login, what was saved on this phone moves into the account.
+  /**
+   * Moves models from this phone into the account, with their photos. They
+   * stay on this phone if it fails, to try again at the next login or launch.
+   */
+  const moveToAccount = async (moved: SavedModel[]) => {
+    try {
+      const saved = await Promise.all(
+        moved.map(async (m) => ({
+          ...toCustomerModel(m),
+          photo: await localPhoto(m.image),
+          savedAt: m.savedAt,
+        })),
+      );
+      const result = await mergeAsync({ saved, cart: [] });
+      if (result.ok)
+        setLocal((current) =>
+          current.filter((m) => !moved.some((s) => s.id === m.id)),
+        );
+      return result.ok;
+    } catch {
+      return false;
+    }
+  };
+  const moveAtLogin = useEffectEvent(() => {
+    if (local.length > 0) moveToAccount(local);
+  });
+
+  // At login, what was saved on this phone moves into the account. Undo also
+  // keeps a model here while logged in, and sends it itself.
   useEffect(() => {
     // Forgotten at logout, so the next login merges again.
     if (!userId) mergedFor.current = undefined;
-    if (!userId || !isLocalLoaded || local.length === 0) return;
-    if (mergedFor.current === userId) return;
+    if (!userId || !isLocalLoaded || mergedFor.current === userId) return;
     mergedFor.current = userId;
-    Promise.all(
-      local.map(async (m) => ({
-        ...toCustomerModel(m),
-        photo: await localPhoto(m.image),
-        savedAt: m.savedAt,
-      })),
-    )
-      .then((saved) => mergeAsync({ saved, cart: [] }))
-      .then((result) => {
-        if (result.ok) setLocal(() => []);
-      })
-      .catch(() => {});
-  }, [userId, isLocalLoaded, local, mergeAsync, setLocal]);
+    moveAtLogin();
+  }, [userId, isLocalLoaded]);
 
   const synced = account.items?.saved.map(fromCustomerModel);
   // Until the merge finishes, models saved on this phone still show.
-  const saved = account.loggedIn
-    ? [
-        ...local.filter((m) => !synced?.some((s) => s.id === m.id)),
-        ...(synced ?? []),
-      ]
-    : local;
+  const onlyLocal = local.filter((m) => !synced?.some((s) => s.id === m.id));
+  const saved = account.loggedIn ? [...onlyLocal, ...(synced ?? [])] : local;
 
   const changeSaved = (
     change: (saved: CustomerSavedModel[]) => CustomerSavedModel[],
@@ -117,6 +136,35 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     photoKey: model.photoKey,
     savedAt: model.savedAt ?? new Date().toISOString(),
   });
+
+  /** Changes a model where it is kept. `send` makes the change in the account. */
+  const change = (
+    modelId: string,
+    changes: Pick<SavedModel, "name"> | Pick<SavedModel, "image">,
+    send: () => void,
+  ) => {
+    setLocal((current) =>
+      current.map((m) => (m.id === modelId ? { ...m, ...changes } : m)),
+    );
+    if (!account.loggedIn) return;
+    // Left on this phone by a failed merge: the account doesn't have it, so
+    // the whole model moves there first.
+    const leftover = onlyLocal.find((m) => m.id === modelId);
+    if (leftover) {
+      const changed = { ...leftover, ...changes };
+      changeSaved((current) => [
+        toSynced(changed),
+        ...current.filter((m) => m.id !== modelId),
+      ]);
+      // Sent too, in case the account got the model as it was in the meantime.
+      moveToAccount([changed]).then((moved) => moved && send());
+      return;
+    }
+    changeSaved((current) =>
+      current.map((m) => (m.id === modelId ? { ...m, ...changes } : m)),
+    );
+    send();
+  };
 
   const store: SavedStore = {
     models: saved,
@@ -140,22 +188,21 @@ export function SavedProvider({ children }: { children: ReactNode }) {
       return true;
     },
     remove: (modelId) => {
-      if (!account.loggedIn) {
-        setLocal((current) => current.filter((m) => m.id !== modelId));
-        return;
-      }
+      setLocal((current) => current.filter((m) => m.id !== modelId));
+      if (!account.loggedIn) return;
       changeSaved((current) => current.filter((m) => m.id !== modelId));
       unsave.mutate({ modelId });
     },
     restore: (model, index) => {
-      if (!account.loggedIn) {
+      // A photo the account has never had goes there with the whole model.
+      const isOnPhone = !account.loggedIn || !model.photoKey;
+      if (isOnPhone)
         setLocal((current) =>
           current.some((m) => m.id === model.id)
             ? current
             : [...current.slice(0, index), model, ...current.slice(index)],
         );
-        return;
-      }
+      if (!account.loggedIn) return;
       changeSaved((current) =>
         current.some((m) => m.id === model.id)
           ? current
@@ -165,6 +212,10 @@ export function SavedProvider({ children }: { children: ReactNode }) {
               ...current.slice(index),
             ],
       );
+      if (isOnPhone) {
+        moveToAccount([model]);
+        return;
+      }
       save.mutate({
         ...toCustomerModel(model),
         savedAt: model.savedAt,
@@ -174,29 +225,14 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     rename: (modelId, name) => {
       const next = name.trim().slice(0, MAX_NAME).trim();
       if (!next) return;
-      if (!account.loggedIn) {
-        setLocal((current) =>
-          current.map((m) => (m.id === modelId ? { ...m, name: next } : m)),
-        );
-        return;
-      }
-      changeSaved((current) =>
-        current.map((m) => (m.id === modelId ? { ...m, name: next } : m)),
+      change(modelId, { name: next }, () =>
+        rename.mutate({ modelId, name: next }),
       );
-      rename.mutate({ modelId, name: next });
     },
-    setImage: (modelId, image) => {
-      if (!account.loggedIn) {
-        setLocal((current) =>
-          current.map((m) => (m.id === modelId ? { ...m, image } : m)),
-        );
-        return;
-      }
-      changeSaved((current) =>
-        current.map((m) => (m.id === modelId ? { ...m, image } : m)),
-      );
-      setPhoto.mutate({ modelId, photo: image });
-    },
+    setImage: (modelId, image) =>
+      change(modelId, { image }, () =>
+        setPhoto.mutate({ modelId, photo: image }),
+      ),
     clear: () => {
       setLocal(() => []);
       if (!account.loggedIn) return;

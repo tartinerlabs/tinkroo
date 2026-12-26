@@ -16,6 +16,10 @@ import type {
 
 // Turns the API's orders into the app's Order, with the text the screens show.
 
+/** Whether a customer can still cancel: only before a Maker has the order. */
+export const canCancel = ({ status }: Pick<Order, "status">) =>
+  ["requested", "expired", "released"].includes(status);
+
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = [
   "Jan",

@@ -1,5 +1,5 @@
 import { read3mf } from "./3mf";
-import type { Mesh } from "./mesh";
+import { joinOpenPoints, type Mesh, openEdges } from "./mesh";
 import { readObj } from "./obj";
 import { readStl } from "./stl";
 
@@ -73,17 +73,8 @@ export function checkModel(fileName: string, bytes: Uint8Array): ModelCheck {
   }
 
   // Gaps: in a closed surface every edge is shared by two triangles.
-  const edges = new Map<number, number>();
-  for (let t = 0; t < triangles.length; t += 3) {
-    for (let e = 0; e < 3; e++) {
-      const a = triangles[t + e];
-      const b = triangles[t + ((e + 1) % 3)];
-      const key = Math.min(a, b) * points + Math.max(a, b);
-      edges.set(key, (edges.get(key) ?? 0) + 1);
-    }
-  }
-  let open = 0;
-  for (const n of edges.values()) if (n === 1) open++;
+  let open = openEdges(mesh);
+  if (open.length > 0 && joinOpenPoints(mesh, open)) open = openEdges(mesh);
 
   // Parts: groups of triangles joined by shared corners.
   const parent = Array.from({ length: points }, (_, i) => i);
@@ -130,7 +121,7 @@ export function checkModel(fileName: string, bytes: Uint8Array): ModelCheck {
 
   const longest = Math.max(...sizeMm);
   const issues: ModelIssue[] = [];
-  if (open > 0) issues.push("gaps");
+  if (open.length > 0) issues.push("gaps");
   // A part under 3 mm or over 1 m was most likely saved in metres or inches.
   if (longest < 3) issues.push("tiny");
   if (longest > 1000) issues.push("huge");

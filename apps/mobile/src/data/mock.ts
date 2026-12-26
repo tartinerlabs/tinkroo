@@ -37,7 +37,6 @@ export const savedModels: SavedModel[] = [
     parts: 3,
     size: "118 × 64 × 40 mm",
     hex: "#3a3d45",
-    isNew: true,
     grams: 46,
     minutes: 200,
   },

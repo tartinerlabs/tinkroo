@@ -27,13 +27,11 @@ export function readStl(bytes: Uint8Array): Mesh {
 
   const text = strFromU8(bytes);
   const vertex = /vertex\s+(\S+)\s+(\S+)\s+(\S+)/g;
-  const corners: number[] = [];
+  const { triangles } = builder;
   for (const m of text.matchAll(vertex)) {
-    corners.push(builder.point(Number(m[1]), Number(m[2]), Number(m[3])));
+    triangles.push(builder.point(Number(m[1]), Number(m[2]), Number(m[3])));
   }
   // Only whole triangles count.
-  builder.triangles.push(
-    ...corners.slice(0, corners.length - (corners.length % 3)),
-  );
+  triangles.length -= triangles.length % 3;
   return builder.mesh();
 }

@@ -162,8 +162,8 @@ export function LeavingRows() {
                 </AlertDialog.Header>
                 <AlertDialog.Body>
                   <p>
-                    You have paid orders or jobs that aren’t finished yet.
-                    Finish or cancel them, then delete your account.
+                    You have paid orders or jobs that aren’t finished yet. When
+                    they are finished, you can delete your account.
                   </p>
                 </AlertDialog.Body>
                 <AlertDialog.Footer>

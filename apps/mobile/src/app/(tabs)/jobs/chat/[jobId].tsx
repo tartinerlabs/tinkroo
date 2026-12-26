@@ -16,6 +16,7 @@ import { dayLabel, jobStatusName } from "@mobile/data/jobs";
 import { toChatMessages } from "@mobile/data/orders";
 import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
+import { restoreDraft } from "@mobile/lib/restore-draft";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -292,9 +293,10 @@ export default function JobChatScreen() {
         return refreshJob();
       })
       .catch(() => {
-        draft.set(text);
-        setHasDraft(!!text);
-        setPhoto(sentPhoto);
+        const restored = restoreDraft(text, draft.get());
+        draft.set(restored);
+        setHasDraft(!!restored);
+        setPhoto((picked) => picked ?? sentPhoto);
         toast.show({ label: "Couldn’t send your message. Try again." });
       });
   };

@@ -82,7 +82,6 @@ export default function UploadModelScreen() {
       name: name.trim().slice(0, MAX_NAME),
       source: file,
       hex: "#e7e5e4",
-      isNew: true,
       ...(check?.ok
         ? {
             size: formatSize(check.sizeMm),

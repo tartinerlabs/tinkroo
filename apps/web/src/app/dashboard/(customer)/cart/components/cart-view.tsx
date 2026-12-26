@@ -28,12 +28,14 @@ import { type ReactNode, useRef, useState, useTransition } from "react";
 import { AddToCartModal } from "../../components/add-to-cart-modal";
 import {
   type CartLine,
-  MAX_QTY,
-  MODEL_FILE_TYPES,
-  uploadModelFile,
   useCustomerStore,
 } from "../../components/customer-store";
+import { MAX_QTY } from "../../components/limits";
 import { ModelTile } from "../../components/model-tile";
+import {
+  MODEL_FILE_TYPES,
+  uploadModelFile,
+} from "../../components/model-upload";
 import { WaysToAdd } from "../../components/ways-to-add";
 
 /**

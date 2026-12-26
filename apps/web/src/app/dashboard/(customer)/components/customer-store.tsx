@@ -4,9 +4,7 @@ import { toast } from "@heroui/react";
 import { isRedirect } from "@web/components/is-redirect";
 import {
   clearCartAction,
-  logModelUploadFailureAction,
   mergeCustomerItemsAction,
-  prepareModelUploadAction,
   removeCartLineAction,
   renameSavedModelAction,
   saveModelAction,
@@ -23,12 +21,12 @@ import type {
   CustomerModel,
   LineMeasure,
   MaterialId,
-  NewRequestLine,
   SavedModel,
   UploadedFile,
 } from "@web/lib/data/types";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { withIdea } from "./ideas";
+import { MAX_NAME, MAX_QTY } from "./limits";
 
 export type CartLine = {
   modelId: string;
@@ -48,10 +46,6 @@ export type Pickup = { postalCode: string; area: string };
 
 /** The material and colour a new cart line starts with, from Settings. */
 type Usual = Pick<OrderingSettings, "usualMaterial" | "usualColourId">;
-
-/** Longest model name, as in the app. */
-export const MAX_NAME = 80;
-export const MAX_QTY = 20;
 
 /** Only what the account keeps of a model. */
 const toCustomerModel = (m: SavedModel): CustomerModel => ({
@@ -355,58 +349,6 @@ export function useCustomerStore() {
       "useCustomerStore must be used inside CustomerStoreProvider",
     );
   return store;
-}
-
-/** The cart as the API takes it: size and estimates only when known. */
-export const toRequestLines = (lines: CartLine[]): NewRequestLine[] =>
-  lines.map(({ model, ...line }) => ({
-    name: model.name,
-    material: line.material,
-    colourId: line.colourId,
-    quantity: line.qty,
-    sizeMm: model.sizeMm,
-    gramsEach: model.gramsEach,
-    minutesEach: model.minutesEach,
-    file: line.file,
-    sourceUrl: model.url,
-    note: line.note,
-  }));
-
-/** Model files customers can upload, for the file picker. */
-export const MODEL_FILE_TYPES = ".stl,.3mf,.obj";
-
-/**
- * Uploads a model file straight to storage. Returns the uploaded file, or a
- * message to show.
- */
-export async function uploadModelFile(
-  file: File,
-): Promise<{ file: UploadedFile } | { error: string }> {
-  const prepared = await prepareModelUploadAction({
-    name: file.name,
-    sizeBytes: file.size,
-  });
-  if (!prepared.ok) return { error: prepared.error };
-  const response = await fetch(prepared.data.url, {
-    method: "PUT",
-    body: file,
-    headers: prepared.data.headers,
-  }).catch(() => null);
-  if (!response?.ok) {
-    // Storage explains a refusal in XML, e.g. <Code>SignatureDoesNotMatch</Code>
-    const body = (await response?.text().catch(() => "")) ?? "";
-    void logModelUploadFailureAction({
-      status: response?.status ?? 0,
-      code: /<Code>([^<]{1,100})<\/Code>/.exec(body)?.[1],
-      sizeBytes: file.size,
-    }).catch(() => {});
-    return {
-      error: "Your file didn't upload. Check your connection and try again.",
-    };
-  }
-  return {
-    file: { key: prepared.data.key, name: file.name, sizeBytes: file.size },
-  };
 }
 
 /** The cart's count in the navigation. Nothing when empty. */

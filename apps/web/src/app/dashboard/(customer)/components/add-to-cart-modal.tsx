@@ -26,13 +26,10 @@ import { formatBytes } from "@web/lib/format";
 import { FileUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import {
-  MAX_QTY,
-  MODEL_FILE_TYPES,
-  uploadModelFile,
-  useCustomerStore,
-} from "./customer-store";
+import { useCustomerStore } from "./customer-store";
+import { MAX_QTY } from "./limits";
 import { ModelTile } from "./model-tile";
+import { MODEL_FILE_TYPES, uploadModelFile } from "./model-upload";
 
 /** Matches no swatch, so the picker shows nothing selected yet. */
 const NO_COLOUR = "#0000";

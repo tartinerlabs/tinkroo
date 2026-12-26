@@ -49,11 +49,8 @@ import {
   useTransition,
 } from "react";
 import { serializeOrder } from "../orders/[id]/search-params";
-import {
-  type CartLine,
-  toRequestLines,
-  useCustomerStore,
-} from "./customer-store";
+import { type CartLine, useCustomerStore } from "./customer-store";
+import { toRequestLines } from "./request-lines";
 
 const MATERIAL_NAME: Record<MaterialId, string> = {
   pla: "PLA",

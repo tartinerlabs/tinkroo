@@ -1,6 +1,7 @@
 import { Alert, Breadcrumbs, Card } from "@heroui/react";
 import { StatusChip } from "@web/components/status-chip";
-import { getJob, getOwnerProfile, getPickupWindowOptions } from "@web/lib/data";
+import { getJob, getPickupWindowOptions } from "@web/lib/data";
+import { getOwnerProfile } from "@web/lib/data/maker/setup";
 import { commissionOn, MAKER_COMMISSION_PERCENT } from "@web/lib/data/pricing";
 import type { Job } from "@web/lib/data/types";
 import {

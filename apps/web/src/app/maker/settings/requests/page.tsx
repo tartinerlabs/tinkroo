@@ -2,7 +2,7 @@ import { Separator, Skeleton } from "@heroui/react";
 import { LinkRow } from "@web/components/settings/link-row";
 import { SettingsGroup } from "@web/components/settings/settings-group";
 import { SettingsPage } from "@web/components/settings/settings-page";
-import { getOnboarding, getOwnerProfile } from "@web/lib/data";
+import { getOnboarding, getOwnerProfile } from "@web/lib/data/maker/setup";
 import { getRequestSettings } from "@web/lib/data/settings/requests";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";

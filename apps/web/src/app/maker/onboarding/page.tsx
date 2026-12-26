@@ -6,7 +6,7 @@ import {
   getOwnerProfile,
   getPrinterModels,
   getPrinterPhotos,
-} from "@web/lib/data";
+} from "@web/lib/data/maker/setup";
 import { getOrderOptions } from "@web/lib/data/order-options";
 import type {
   Material,

@@ -8,8 +8,8 @@
 
 import { serializeOrder } from "@web/app/dashboard/(customer)/orders/[id]/search-params";
 import * as data from "@web/lib/data";
-
 import * as customerItems from "@web/lib/data/customer/items";
+import * as makerSetup from "@web/lib/data/maker/setup";
 
 import * as modelFiles from "@web/lib/data/model-files";
 
@@ -309,7 +309,7 @@ export async function markJobChatReadAction(id: string) {
 
 /** With `next`, goes there after saving. */
 export async function setAcceptingJobsAction(on: boolean, next?: string) {
-  const result = await done(data.setAcceptingJobs(on));
+  const result = await done(makerSetup.setAcceptingJobs(on));
   updateTag("order:options");
   if (result.ok && next !== undefined)
     redirect(sitePath(next, "/maker/requests"));
@@ -321,21 +321,21 @@ export async function saveMakerProfileAction(
   input: MakerProfileInput,
   next: string,
 ) {
-  const result = await done(data.saveMakerProfile(input));
+  const result = await done(makerSetup.saveMakerProfile(input));
   if (result.ok) redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }
 
 export async function addPrinterAction(input: PrinterInput) {
-  return done(data.addPrinter(input));
+  return done(makerSetup.addPrinter(input));
 }
 
 export async function updatePrinterAction(id: string, input: PrinterInput) {
-  return done(data.updatePrinter(id, input));
+  return done(makerSetup.updatePrinter(id, input));
 }
 
 export async function removePrinterAction(id: string) {
-  return done(data.removePrinter(id));
+  return done(makerSetup.removePrinter(id));
 }
 
 export async function setMaterialStockAction(
@@ -343,7 +343,9 @@ export async function setMaterialStockAction(
   colourIds: string[],
   spools?: number,
 ) {
-  const result = await done(data.setMaterialStock(material, colourIds, spools));
+  const result = await done(
+    makerSetup.setMaterialStock(material, colourIds, spools),
+  );
   updateTag("order:options");
   return result;
 }
@@ -352,7 +354,7 @@ export async function saveFilamentAction(
   stock: { material: MaterialId; colourIds: string[]; spools?: number }[],
   next: string,
 ) {
-  const result = await done(data.saveFilament(stock));
+  const result = await done(makerSetup.saveFilament(stock));
   updateTag("order:options");
   if (result.ok) redirect(sitePath(next, "/maker/onboarding"));
   return result;
@@ -366,14 +368,14 @@ export async function updatePickupLocationAction(
   },
   next?: string,
 ) {
-  const result = await done(data.updatePickupLocation(input));
+  const result = await done(makerSetup.updatePickupLocation(input));
   if (result.ok && next !== undefined)
     redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }
 
 export async function savePricesAction(prices: MakerPrices, next: string) {
-  const result = await done(data.savePrices(prices));
+  const result = await done(makerSetup.savePrices(prices));
   if (result.ok) redirect(sitePath(next, "/maker/onboarding"));
   return result;
 }

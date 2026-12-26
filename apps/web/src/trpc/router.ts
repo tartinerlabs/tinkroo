@@ -1,6 +1,7 @@
 import * as data from "@web/lib/data";
 import * as customerItems from "@web/lib/data/customer/items";
 import * as payoutsLink from "@web/lib/data/maker/payouts-link";
+import * as makerSetup from "@web/lib/data/maker/setup";
 
 import * as modelFiles from "@web/lib/data/model-files";
 import * as orderOptions from "@web/lib/data/order-options";
@@ -399,10 +400,10 @@ export const appRouter = router({
     /** Everything the setup steps show, as the web's /maker/onboarding reads it. Saved photos come as SAVED_PHOTO. */
     setup: protectedProcedure.query(async () => {
       const [state, profile, options, printerModels] = await Promise.all([
-        data.getOnboarding(),
-        data.getOwnerProfile(),
+        makerSetup.getOnboarding(),
+        makerSetup.getOwnerProfile(),
         orderOptions.getOrderOptions(),
-        data.getPrinterModels(),
+        makerSetup.getPrinterModels(),
       ]);
       return { state, profile, options, printerModels };
     }),
@@ -410,24 +411,26 @@ export const appRouter = router({
     /** One printer's photos, for its edit form; null if there's no such printer. */
     printerPhotos: protectedProcedure
       .input(z.object({ id: z.string().min(1) }))
-      .query(({ input }) => data.getPrinterPhotos(input.id)),
+      .query(({ input }) => makerSetup.getPrinterPhotos(input.id)),
 
     saveProfile: protectedProcedure
       .input(makerProfile)
-      .mutation(({ input }) => data.saveMakerProfile(input)),
+      .mutation(({ input }) => makerSetup.saveMakerProfile(input)),
 
     addPrinter: protectedProcedure
       .input(printer)
-      .mutation(({ input }) => data.addPrinter(input)),
+      .mutation(({ input }) => makerSetup.addPrinter(input)),
 
     /** Send SAVED_PHOTO in place of a saved photo to keep it. */
     updatePrinter: protectedProcedure
       .input(z.object({ id: z.string().min(1), printer }))
-      .mutation(({ input }) => data.updatePrinter(input.id, input.printer)),
+      .mutation(({ input }) =>
+        makerSetup.updatePrinter(input.id, input.printer),
+      ),
 
     removePrinter: protectedProcedure
       .input(z.object({ id: z.string().min(1) }))
-      .mutation(({ input }) => data.removePrinter(input.id)),
+      .mutation(({ input }) => makerSetup.removePrinter(input.id)),
 
     /** Every material at once; materials left out are switched off. */
     saveFilament: protectedProcedure
@@ -441,7 +444,7 @@ export const appRouter = router({
         ),
       )
       .mutation(async ({ input }) => {
-        const result = await data.saveFilament(input);
+        const result = await makerSetup.saveFilament(input);
         // The colours customers can pick come from live Makers' stock
         revalidateTag("order:options", { expire: 0 });
         return result;
@@ -449,16 +452,16 @@ export const appRouter = router({
 
     savePickup: protectedProcedure
       .input(z.object({ postalCode: z.string(), area: z.string().optional() }))
-      .mutation(({ input }) => data.updatePickupLocation(input)),
+      .mutation(({ input }) => makerSetup.updatePickupLocation(input)),
 
     savePrices: protectedProcedure
       .input(prices)
-      .mutation(({ input }) => data.savePrices(input)),
+      .mutation(({ input }) => makerSetup.savePrices(input)),
 
     setAcceptingJobs: protectedProcedure
       .input(z.object({ on: z.boolean() }))
       .mutation(async ({ input }) => {
-        const result = await data.setAcceptingJobs(input.on);
+        const result = await makerSetup.setAcceptingJobs(input.on);
         // The colours customers can pick come from live Makers' stock
         revalidateTag("order:options", { expire: 0 });
         return result;

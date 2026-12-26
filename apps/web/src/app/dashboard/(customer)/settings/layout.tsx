@@ -1,5 +1,5 @@
 import { SettingsNav } from "@web/components/settings/settings-nav";
-import { getOnboarding } from "@web/lib/data";
+import { getOnboarding } from "@web/lib/data/maker/setup";
 
 export default function SettingsLayout({
   children,

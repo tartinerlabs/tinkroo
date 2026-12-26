@@ -2,7 +2,7 @@ import { buttonVariants, Separator, Skeleton } from "@heroui/react";
 import { SettingsGroup } from "@web/components/settings/settings-group";
 import { SettingsPage } from "@web/components/settings/settings-page";
 import { TextRow } from "@web/components/settings/text-row";
-import { getOnboarding } from "@web/lib/data";
+import { getOnboarding } from "@web/lib/data/maker/setup";
 import { getOrderOptions } from "@web/lib/data/order-options";
 import { getOrderingSettings } from "@web/lib/data/settings/ordering";
 import type { Metadata } from "next";

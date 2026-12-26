@@ -35,6 +35,19 @@ import type Stripe from "stripe";
 
 type PaymentRow = typeof orderPayments.$inferSelect;
 
+/** Paid, and not on its way back to the customer. */
+export const PAID_AND_KEPT = and(
+  eq(orderPayments.status, "succeeded"),
+  isNull(orderPayments.refundStatus),
+);
+
+/** Could still be paid. */
+export const STILL_OPEN = inArray(orderPayments.status, [
+  "requires_payment",
+  "processing",
+  "failed",
+]);
+
 /** Disputes Stripe hasn't decided yet. */
 const OPEN_DISPUTES = [
   "needs_response",
@@ -81,8 +94,7 @@ export async function hasUnsettledPayments(userId: string): Promise<boolean> {
         or(
           eq(orderPayments.status, "processing"),
           and(
-            eq(orderPayments.status, "succeeded"),
-            isNull(orderPayments.refundStatus),
+            PAID_AND_KEPT,
             inArray(orders.status, ["accepted", "printing", "ready"]),
           ),
           inArray(orderPayments.refundStatus, ["due", "pending", "failed"]),
@@ -150,11 +162,7 @@ export async function preparePayment(input: {
       and(
         eq(orderPayments.orderId, orderId),
         eq(orderPayments.makerUserId, makerUserId),
-        inArray(orderPayments.status, [
-          "requires_payment",
-          "processing",
-          "failed",
-        ]),
+        STILL_OPEN,
       ),
     );
   const stripe = getStripe();
@@ -426,13 +434,7 @@ export async function syncPayment(paymentIntentId: string) {
     const [already] = await tx
       .select({ id: orderPayments.id })
       .from(orderPayments)
-      .where(
-        and(
-          eq(orderPayments.orderId, row.orderId),
-          eq(orderPayments.status, "succeeded"),
-          isNull(orderPayments.refundStatus),
-        ),
-      );
+      .where(and(eq(orderPayments.orderId, row.orderId), PAID_AND_KEPT));
     const keep = stillWanted && !already;
     const moved = await tx
       .update(orderPayments)

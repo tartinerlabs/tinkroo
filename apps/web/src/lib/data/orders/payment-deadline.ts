@@ -2,7 +2,7 @@ import "server-only";
 import { db as postgres } from "@web/db";
 import { orderPayments, orders as orderTable } from "@web/db/schema/orders";
 import { formatDateTime } from "@web/lib/format";
-import { cancelOpenPayments, syncPayment } from "@web/lib/payments";
+import { cancelOpenPayments, STILL_OPEN, syncPayment } from "@web/lib/payments";
 import { notify } from "@web/lib/push";
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { after } from "next/server";
@@ -30,16 +30,7 @@ async function waitingForPayment(id: string, acceptedAt: Date) {
   const open = await postgres
     .select({ intentId: orderPayments.stripePaymentIntentId })
     .from(orderPayments)
-    .where(
-      and(
-        eq(orderPayments.orderId, id),
-        inArray(orderPayments.status, [
-          "requires_payment",
-          "processing",
-          "failed",
-        ]),
-      ),
-    );
+    .where(and(eq(orderPayments.orderId, id), STILL_OPEN));
   for (const { intentId } of open) if (intentId) await syncPayment(intentId);
   const [[order], payments] = await Promise.all([
     postgres.select().from(orderTable).where(waiting),

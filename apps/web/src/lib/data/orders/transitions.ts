@@ -8,8 +8,12 @@ import {
   orderReleases,
   orders as orderTable,
 } from "@web/db/schema/orders";
-import { cancelOpenPayments, issueRefunds } from "@web/lib/payments";
-import { and, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import {
+  cancelOpenPayments,
+  issueRefunds,
+  PAID_AND_KEPT,
+} from "@web/lib/payments";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { dayLabel, timeLabel } from "../time";
 import type { OrderStatus } from "../types";
 import type { Snapshot } from "./rows";
@@ -91,13 +95,7 @@ export async function refundDue(tx: Tx, orderId: string) {
   await tx
     .update(orderPayments)
     .set({ refundStatus: "due" })
-    .where(
-      and(
-        eq(orderPayments.orderId, orderId),
-        eq(orderPayments.status, "succeeded"),
-        isNull(orderPayments.refundStatus),
-      ),
-    );
+    .where(and(eq(orderPayments.orderId, orderId), PAID_AND_KEPT));
 }
 
 /** After an order leaves "accepted": stop unpaid payments and refund paid ones. */

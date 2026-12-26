@@ -15,7 +15,10 @@ Use pnpm for everything. Before finishing, run:
 ```bash
 pnpm lint
 pnpm check-types
+pnpm test
 ```
+
+Tests sit beside the code they cover. `*.test.ts` files need no database. `*.db.test.ts` files run the real migrations on a throwaway local Postgres, and refuse any other host.
 
 ## Layers
 

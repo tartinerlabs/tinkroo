@@ -42,12 +42,18 @@ const stripe = vi.hoisted(() => {
   const answers = new Map<string, Stripe.Refund>();
   const isLive = (r: Stripe.Refund) =>
     r.status !== "failed" && r.status !== "canceled";
-  const add = (intent: string, amount: number, status = "succeeded") => {
+  const add = (
+    intent: string,
+    amount: number,
+    status = "succeeded",
+    metadata: Stripe.MetadataParam = {},
+  ) => {
     const refund = {
       id: `re_${refunds.length + 1}`,
       payment_intent: intent,
       amount,
       status,
+      metadata,
       created: Date.UTC(2026, 11, 20) / 1000 + refunds.length,
     } as Stripe.Refund;
     refunds.unshift(refund);
@@ -65,7 +71,12 @@ const stripe = vi.hoisted(() => {
       throw Object.assign(new Error("Charge has already been refunded."), {
         code: "charge_already_refunded",
       });
-    const refund = add(intent, 10_050 - returned);
+    const refund = add(
+      intent,
+      10_050 - returned,
+      "succeeded",
+      params.metadata as Stripe.MetadataParam,
+    );
     // The answer is kept as it was, whatever happens to the refund later
     answers.set(key, { ...refund });
     return refund;
@@ -554,6 +565,85 @@ test("a failed part refund by hand starts nothing", async () => {
   stripe.add(INTENT, 5025, "failed");
   await refundEvent("refund.failed");
   expect(refundRuns()).toEqual([]);
+});
+
+const setOrder = (set: Partial<typeof orders.$inferInsert>) =>
+  db.update(orders).set(set).where(eq(orders.id, ORDER));
+
+test.each([
+  "failed",
+  "canceled",
+])("a full refund by hand that ends %s leaves a printing order paid", async (ended) => {
+  await setOrder({ status: "printing", makerUserId: MAKER });
+  await pay();
+  stripe.add(INTENT, AMOUNT, "pending");
+  await refundEvent("refund.created");
+  expect((await payment()).refundStatus).toBe("pending");
+  stripe.refunds[0].status = ended;
+  for (const type of ["refund.failed", "refund.updated"])
+    expect((await refundEvent(type)).status).toBe(200);
+  expect(refundRuns()).toEqual([]);
+  expect(await issueRefunds(ORDER)).toBe(0);
+  expect(stripe.create).not.toHaveBeenCalled();
+  expect(await payment()).toMatchObject({
+    refundStatus: null,
+    stripeRefundId: null,
+    refundedCents: 0,
+  });
+});
+
+test("a part refund after a failed full one by hand is saved", async () => {
+  await setOrder({ status: "printing", makerUserId: MAKER });
+  await pay();
+  stripe.add(INTENT, AMOUNT, "canceled");
+  stripe.add(INTENT, 5025);
+  expect(await syncRefunds(INTENT)).toMatchObject({ isDue: false });
+  expect(await payment()).toMatchObject({
+    refundStatus: null,
+    refundedCents: 5025,
+  });
+});
+
+test("a cancel after a failed refund by hand still refunds it", async () => {
+  await acceptedOrder();
+  await pay({ refundStatus: "pending", stripeRefundId: "re_1" });
+  stripe.add(INTENT, AMOUNT, "canceled");
+  await syncRefunds(INTENT);
+  expect((await cancelOrder(ORDER)).ok).toBe(true);
+  expect(stripe.refunds.map((r) => r.status)).toEqual([
+    "succeeded",
+    "canceled",
+  ]);
+  expect((await payment()).refundStatus).toBe("succeeded");
+});
+
+test("a refund by hand that fails on a cancelled order is made again", async () => {
+  await pay({ refundStatus: "pending", stripeRefundId: "re_1" });
+  stripe.add(INTENT, AMOUNT, "failed");
+  await refundEvent("refund.failed");
+  expect(refundRuns()).toEqual([ORDER]);
+  await refundOrder(ORDER);
+  expect(stripe.refunds.map((r) => r.status)).toEqual(["succeeded", "failed"]);
+});
+
+test("a refund by hand that fails on a second payment is made again", async () => {
+  await acceptedOrder();
+  await pay({ stripePaymentIntentId: "pi_2" });
+  await pay({ refundStatus: "pending", stripeRefundId: "re_1" });
+  stripe.add(INTENT, AMOUNT, "failed");
+  await refundEvent("refund.failed");
+  expect(refundRuns()).toEqual([ORDER]);
+});
+
+test("our own refund that fails is made again, whatever the order", async () => {
+  await acceptedOrder();
+  await pay({ refundStatus: "due" });
+  await issueRefunds(ORDER);
+  stripe.refunds[0].status = "failed";
+  await refundEvent("refund.failed");
+  expect(refundRuns()).toEqual([ORDER]);
+  await refundOrder(ORDER);
+  expect(stripe.refunds.map((r) => r.status)).toEqual(["succeeded", "failed"]);
 });
 
 test("out of retries, support gets one email about the payment", async () => {

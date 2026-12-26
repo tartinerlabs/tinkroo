@@ -44,6 +44,7 @@ import {
   ne,
   or,
   type SQL,
+  sql,
 } from "drizzle-orm";
 import { after } from "next/server";
 import type Stripe from "stripe";
@@ -705,7 +706,8 @@ async function refundRest(row: PaymentRow, paymentIntentId: string) {
  * Copies the state of a payment's refunds from Stripe's list of them, so it
  * can run any number of times, in any order. Only refunds that add up to the
  * whole payment count as its refund: with less, the order is still paid and
- * only the amount is saved. Null when the payment isn't ours.
+ * only the amount is saved. A full refund made by hand that fails is not made
+ * again while the order stands. Null when the payment isn't ours.
  */
 export async function syncRefunds(paymentIntentId: string) {
   const [row] = await db
@@ -767,6 +769,12 @@ export async function syncRefunds(paymentIntentId: string) {
     if (refundedCents !== row.refundedCents) await save(refunded);
     return { ...result, isDue: isWhole };
   }
+  // Only we mark a refund as due, and our refunds carry the payment's id
+  const isOurs =
+    row.refundStatus === "due" ||
+    failed.some((refund) => refund.metadata?.paymentId === row.id);
+  if (!isOurs && (await keepPaid(row, refunded)))
+    return { ...result, isDue: false };
   const [{ id: lastRefundId }] = failed;
   // Unchanged stays unsaved, so updatedAt says since when it is due
   if (
@@ -781,6 +789,56 @@ export async function syncRefunds(paymentIntentId: string) {
     });
   return { ...result, lastRefundId, isDue: true };
 }
+
+/** Orders that a paid Maker is working on, or finished. */
+const PAID_FOR = ["accepted", "printing", "ready", "collected"];
+
+/**
+ * A full refund made by hand failed, or was cancelled: the order is paid
+ * again if it still stands. False when the money has to go back anyway,
+ * because the order ended or another payment is kept for it.
+ */
+const keepPaid = (
+  row: PaymentRow,
+  refunded: Pick<PaymentRow, "refundedCents" | "refundedAt">,
+) =>
+  db.transaction(async (tx) => {
+    // Locked, so that a cancel at the same time sees it as paid, or we see the cancel
+    const [order] = await tx
+      .select({ status: orders.status, makerUserId: orders.makerUserId })
+      .from(orders)
+      .where(eq(orders.id, row.orderId))
+      .for("update");
+    if (
+      !order ||
+      !PAID_FOR.includes(order.status) ||
+      order.makerUserId !== row.makerUserId
+    )
+      return false;
+    const [other] = await tx
+      .select({ id: orderPayments.id })
+      .from(orderPayments)
+      .where(
+        and(
+          eq(orderPayments.orderId, row.orderId),
+          ne(orderPayments.id, row.id),
+          PAID_AND_KEPT,
+        ),
+      );
+    if (other) return false;
+    await tx
+      .update(orderPayments)
+      .set({ ...refunded, refundStatus: null, stripeRefundId: null })
+      .where(
+        and(
+          eq(orderPayments.id, row.id),
+          // Unless it changed since we read it. Either can be null
+          sql`${orderPayments.refundStatus} is not distinct from ${row.refundStatus}`,
+          sql`${orderPayments.stripeRefundId} is not distinct from ${row.stripeRefundId}`,
+        ),
+      );
+    return true;
+  });
 
 const isFailed = ({ status }: Stripe.Refund) =>
   status === "failed" || status === "canceled";

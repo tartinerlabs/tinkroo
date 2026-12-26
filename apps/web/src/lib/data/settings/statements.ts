@@ -68,29 +68,35 @@ export function buildStatements(payments: StatementPayment[]): Statement[] {
   for (const p of payments) {
     const { orderId, title } = p;
     const share = p.quoteCents - p.commissionCents;
-    const returnedAt =
-      p.refundedAt ?? (p.disputeReversedCents > 0 ? p.disputedAt : null);
-    // Refunds take back the Maker's share of what was refunded; a lost card
-    // dispute takes back what we stored when we reversed it
-    const returnedCents = p.refundedAt
-      ? Math.round((share * p.refundedCents) / p.amountCents)
-      : p.disputeReversedCents;
-    const isSameMonth =
-      returnedAt && singaporeMonth(returnedAt) === singaporeMonth(p.paidAt);
+    // A refund takes back the Maker's share of what was refunded. A lost card
+    // dispute takes back what we stored when we reversed it, which is only what
+    // an earlier refund left. A payment can have both, on different days
+    const returns = [
+      {
+        at: p.refundedAt,
+        cents: Math.round((share * p.refundedCents) / p.amountCents),
+      },
+      { at: p.disputedAt, cents: p.disputeReversedCents },
+    ].flatMap(({ at, cents }) => (at && cents > 0 ? [{ at, cents }] : []));
+    const paidMonth = singaporeMonth(p.paidAt);
+    const isSameMonth = ({ at }: { at: Date }) =>
+      singaporeMonth(at) === paidMonth;
     add(p.paidAt, {
       orderId,
       title,
       priceCents: p.quoteCents,
       feeCents: p.commissionCents,
-      returnedCents: isSameMonth ? returnedCents : 0,
+      returnedCents: returns
+        .filter(isSameMonth)
+        .reduce((total, { cents }) => total + cents, 0),
     });
-    if (returnedAt && !isSameMonth)
-      add(returnedAt, {
+    for (const { at, cents } of returns.filter((r) => !isSameMonth(r)))
+      add(at, {
         orderId,
         title,
         priceCents: 0,
         feeCents: 0,
-        returnedCents,
+        returnedCents: cents,
       });
   }
 

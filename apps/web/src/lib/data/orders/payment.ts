@@ -3,13 +3,14 @@ import { db as postgres } from "@web/db";
 import { orderPayments, orders as orderTable } from "@web/db/schema/orders";
 import {
   latestPaymentIntentId,
+  PAID_AND_KEPT,
   PaymentError,
   preparePayment,
   type SavedCardsSession,
   syncPayment,
 } from "@web/lib/payments";
 import { notify } from "@web/lib/push";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { SERVICE_FEE_CENTS } from "../pricing";
 import { fail, ok } from "../result";
 import { PAY_WITHIN_MS } from "../time";
@@ -128,11 +129,7 @@ export async function confirmPayment(
     .select({ id: orderPayments.id })
     .from(orderPayments)
     .where(
-      and(
-        eq(orderPayments.stripePaymentIntentId, intentId),
-        eq(orderPayments.status, "succeeded"),
-        isNull(orderPayments.refundStatus),
-      ),
+      and(eq(orderPayments.stripePaymentIntentId, intentId), PAID_AND_KEPT),
     );
   return { ok: true, data: { paid: !!paid } };
 }
@@ -158,13 +155,7 @@ export async function declinePrice(id: string): Promise<ActionResult> {
     const paid = await tx
       .select({ id: orderPayments.id })
       .from(orderPayments)
-      .where(
-        and(
-          eq(orderPayments.orderId, id),
-          eq(orderPayments.status, "succeeded"),
-          isNull(orderPayments.refundStatus),
-        ),
-      );
+      .where(and(eq(orderPayments.orderId, id), PAID_AND_KEPT));
     if (paid.length > 0)
       return fail(
         "invalid_state",

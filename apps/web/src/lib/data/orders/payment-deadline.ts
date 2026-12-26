@@ -2,7 +2,12 @@ import "server-only";
 import { db as postgres } from "@web/db";
 import { orderPayments, orders as orderTable } from "@web/db/schema/orders";
 import { formatDateTime } from "@web/lib/format";
-import { cancelOpenPayments, syncPayment } from "@web/lib/payments";
+import {
+  cancelOpenPayments,
+  resumeRefunds,
+  STILL_OPEN,
+  syncPayment,
+} from "@web/lib/payments";
 import { notify } from "@web/lib/push";
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { after } from "next/server";
@@ -30,16 +35,7 @@ async function waitingForPayment(id: string, acceptedAt: Date) {
   const open = await postgres
     .select({ intentId: orderPayments.stripePaymentIntentId })
     .from(orderPayments)
-    .where(
-      and(
-        eq(orderPayments.orderId, id),
-        inArray(orderPayments.status, [
-          "requires_payment",
-          "processing",
-          "failed",
-        ]),
-      ),
-    );
+    .where(and(eq(orderPayments.orderId, id), STILL_OPEN));
   for (const { intentId } of open) if (intentId) await syncPayment(intentId);
   const [[order], payments] = await Promise.all([
     postgres.select().from(orderTable).where(waiting),
@@ -136,10 +132,17 @@ export async function releaseUnpaid(
 }
 
 /**
- * Releases orders whose time to pay ended without their timer. After the
- * response, since it asks Stripe: the next look shows it.
+ * Releases orders whose time to pay ended without their timer, and resumes
+ * refunds that nothing is trying to make. After the response, since it asks
+ * Stripe: the next look shows it.
  */
 export function releaseOverdue(rows: OrderRow[]) {
+  if (rows.length > 0)
+    after(() =>
+      resumeRefunds(rows.map((row) => row.id)).catch((error) =>
+        console.error("[stripe] couldn't resume refunds", error),
+      ),
+    );
   const now = Date.now();
   for (const { id, status, payment, acceptedAt } of rows) {
     if (status !== "accepted" || payment || !acceptedAt) continue;

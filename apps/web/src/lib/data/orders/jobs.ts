@@ -1,16 +1,3 @@
-/**
- * The only module pages read data through.
- *
- * Everything is in Postgres for the signed-in account: Maker setup (with
- * printer photos in the private printer-photos bucket), and orders, requests,
- * jobs and chats. The mock store now only holds fixed lists (materials,
- * colours, printer models, areas) and the row shapes the views use.
- *
- * Reads of the signed-in account's data are per-request (they read the
- * session from the request headers): pages wrap them in <Suspense>. Fixed
- * lists are static, and getOrderOptions is cached for everyone.
- */
-
 import "server-only";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -23,9 +10,21 @@ import {
 import { notify } from "@web/lib/push";
 import { and, eq, isNull } from "drizzle-orm";
 import { io } from "next/cache";
-import { MODEL_FILE_BUCKET, MODEL_FILE_LINK_SECONDS } from "./model-files";
-import { chatInfo, chatRow, unreadCount } from "./orders/chat";
-import type { OrderRow } from "./orders/row-types";
+import { MODEL_FILE_BUCKET, MODEL_FILE_LINK_SECONDS } from "../model-files";
+import { fail, ok } from "../result";
+import { signedInUser } from "../session";
+import { isUuid, photoStore } from "../storage";
+import { DAY_MS, dayLabel, PAY_WITHIN_MS, plural, timeLabel } from "../time";
+import type {
+  ActionResult,
+  Job,
+  JobGroup,
+  JobStatus,
+  JobStep,
+  OwnerNavCounts,
+} from "../types";
+import { chatInfo, chatRow, unreadCount } from "./chat";
+import type { OrderRow } from "./row-types";
 import {
   byUpdated,
   displayName,
@@ -41,8 +40,8 @@ import {
   toLine,
   totals,
   userRow,
-} from "./orders/rows";
-import { loadSnapshot, readSnapshot } from "./orders/snapshot";
+} from "./rows";
+import { loadSnapshot, readSnapshot } from "./snapshot";
 import {
   closeChat,
   lockOrder,
@@ -51,27 +50,7 @@ import {
   setStatus,
   settlePayments,
   stillMine,
-} from "./orders/transitions";
-import { fail, ok } from "./result";
-import { signedInUser } from "./session";
-import { isUuid, photoStore } from "./storage";
-import { DAY_MS, dayLabel, PAY_WITHIN_MS, plural, timeLabel } from "./time";
-import type {
-  ActionResult,
-  Job,
-  JobGroup,
-  JobStatus,
-  JobStep,
-  OwnerNavCounts,
-} from "./types";
-
-// ---------- loading orders from Postgres ----------
-
-// ---------- shaping rows for each viewer ----------
-
-// ---------- customer view ----------
-
-// ---------- owner view ----------
+} from "./transitions";
 
 /** This owner's release of the row, if they released it. */
 const myRelease = (s: Snapshot, row: OrderRow) =>
@@ -235,10 +214,6 @@ export async function getJob(id: string): Promise<Job | null> {
   return row ? toJob(s, row) : null;
 }
 
-// ---------- Maker setup: Postgres and the printer-photos bucket ----------
-
-// ---------- Model files: the private model-files bucket ----------
-
 export async function getOwnerNavCounts(): Promise<OwnerNavCounts> {
   const s = await readSnapshot();
   return {
@@ -264,16 +239,6 @@ export async function getPickupWindowOptions(): Promise<string[]> {
     return `${label}, ${n === 2 ? "7–10 pm" : "6–9 pm"}`;
   });
 }
-
-// ---------- writes (called only from ../actions.ts) ----------
-
-// customer
-
-// customer: Saved, cart and pickup postal code, kept in the account
-
-// owner: requests
-
-// owner: jobs
 
 export async function startPrinting(id: string): Promise<ActionResult> {
   const s = await loadSnapshot(id);
@@ -580,5 +545,3 @@ export async function releaseJob(
   }
   return result;
 }
-
-// owner: profile and onboarding

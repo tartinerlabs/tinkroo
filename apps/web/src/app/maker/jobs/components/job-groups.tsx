@@ -2,7 +2,7 @@ import { Card, Chip, Table } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { EmptyState } from "@heroui-pro/react";
 import { StatusChip } from "@web/components/status-chip";
-import { listMyJobs } from "@web/lib/data";
+import { listMyJobs } from "@web/lib/data/orders/jobs";
 import type { Job } from "@web/lib/data/types";
 import { formatDateTime, formatDay, jobEnding } from "@web/lib/format";
 import { ClipboardList } from "lucide-react";

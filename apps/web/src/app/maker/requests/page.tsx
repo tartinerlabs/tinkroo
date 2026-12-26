@@ -6,9 +6,9 @@ import {
   Link,
   Skeleton,
 } from "@heroui/react";
-import { getJob } from "@web/lib/data";
 import { getOnboarding, getOwnerProfile } from "@web/lib/data/maker/setup";
 import { getOrderOptions } from "@web/lib/data/order-options";
+import { getJob } from "@web/lib/data/orders/jobs";
 import {
   getReadyOnOptions,
   getRequest,

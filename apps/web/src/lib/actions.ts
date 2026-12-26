@@ -15,6 +15,7 @@ import * as chats from "@web/lib/data/orders/chat";
 import * as customerOrders from "@web/lib/data/orders/customer-orders";
 import * as notifications from "@web/lib/data/orders/notifications";
 import * as payment from "@web/lib/data/orders/payment";
+import * as requests from "@web/lib/data/orders/requests";
 import * as send from "@web/lib/data/orders/send";
 
 import * as postal from "@web/lib/data/postal";
@@ -240,7 +241,7 @@ export async function acceptRequestAction(
   readyOn: string,
   quote: Quote,
 ) {
-  return done(data.acceptRequest(id, readyOn, quote));
+  return done(requests.acceptRequest(id, readyOn, quote));
 }
 
 /** With `next`, goes there after declining. */
@@ -249,18 +250,18 @@ export async function declineRequestAction(
   reason?: string,
   next?: string,
 ) {
-  const result = await done(data.declineRequest(id, reason));
+  const result = await done(requests.declineRequest(id, reason));
   if (result.ok && next !== undefined)
     redirect(sitePath(next, "/maker/requests"));
   return result;
 }
 
 export async function undoDeclineRequestAction(id: string) {
-  return done(data.undoDeclineRequest(id));
+  return done(requests.undoDeclineRequest(id));
 }
 
 export async function dismissRequestAction(id: string) {
-  return done(data.dismissRequest(id));
+  return done(requests.dismissRequest(id));
 }
 
 // ---------- owner: jobs ----------

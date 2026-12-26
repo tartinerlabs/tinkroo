@@ -8,6 +8,7 @@ import * as chats from "@web/lib/data/orders/chat";
 import * as customerOrders from "@web/lib/data/orders/customer-orders";
 import * as notifications from "@web/lib/data/orders/notifications";
 import * as payment from "@web/lib/data/orders/payment";
+import * as requests from "@web/lib/data/orders/requests";
 import * as send from "@web/lib/data/orders/send";
 import * as postal from "@web/lib/data/postal";
 import * as pushTokens from "@web/lib/data/push-tokens";
@@ -294,13 +295,13 @@ export const appRouter = router({
     counts: protectedProcedure.query(() => data.getOwnerNavCounts()),
 
     /** Open requests, plus "accepted by someone else" cards not yet dismissed. */
-    requests: protectedProcedure.query(() => data.listRequests()),
+    requests: protectedProcedure.query(() => requests.listRequests()),
 
     /** One request in any state, with the days the Maker can pick when accepting. */
     request: protectedProcedure.input(orderId).query(async ({ input }) => {
       const [request, readyOn] = await Promise.all([
-        data.getRequest(input.id),
-        data.getReadyOnOptions(input.id),
+        requests.getRequest(input.id),
+        requests.getReadyOnOptions(input.id),
       ]);
       return request && { request, readyOn };
     }),
@@ -316,20 +317,20 @@ export const appRouter = router({
         }),
       )
       .mutation(({ input }) =>
-        data.acceptRequest(input.id, input.readyOn, input.quote),
+        requests.acceptRequest(input.id, input.readyOn, input.quote),
       ),
 
     declineRequest: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.declineRequest(input.id)),
+      .mutation(({ input }) => requests.declineRequest(input.id)),
 
     undoDeclineRequest: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.undoDeclineRequest(input.id)),
+      .mutation(({ input }) => requests.undoDeclineRequest(input.id)),
 
     dismissRequest: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.dismissRequest(input.id)),
+      .mutation(({ input }) => requests.dismissRequest(input.id)),
 
     /** Jobs grouped Ready, Printing, Accepted, Collected, Released or cancelled. */
     jobs: protectedProcedure.query(() => data.listMyJobs()),

@@ -1,5 +1,5 @@
-import { getReadyOnOptions, getRequest } from "@web/lib/data";
 import { getOwnerProfile } from "@web/lib/data/maker/setup";
+import { getReadyOnOptions, getRequest } from "@web/lib/data/orders/requests";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";

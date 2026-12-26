@@ -2,6 +2,7 @@
 
 import { Alert, AlertDialog, Button, Card, Switch } from "@heroui/react";
 import { serializeRequests } from "@web/app/maker/requests/search-params";
+import { isRedirect } from "@web/components/is-redirect";
 import { setAcceptingJobsAction } from "@web/lib/actions";
 import { useOptimistic, useState, useTransition } from "react";
 
@@ -27,13 +28,20 @@ export function GoLiveCard({ canGoLive, acceptingJobs, area }: Props) {
   function apply(next: boolean) {
     setError(null);
     startTransition(async () => {
-      setOn(next);
-      // Turning on goes to the requests board
-      const result = await setAcceptingJobsAction(
-        next,
-        next ? serializeRequests("/maker/requests", { live: true }) : undefined,
-      );
-      if (!result.ok) setError(result.error);
+      try {
+        setOn(next);
+        // Turning on goes to the requests board
+        const result = await setAcceptingJobsAction(
+          next,
+          next
+            ? serializeRequests("/maker/requests", { live: true })
+            : undefined,
+        );
+        if (!result.ok) setError(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Couldn't save. Check your connection and try again.");
+      }
     });
   }
 

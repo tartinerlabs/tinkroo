@@ -1,6 +1,7 @@
 "use client";
 
 import { Alert, Checkbox } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { setLinePrintedAction } from "@web/lib/actions";
 import type { OrderLine } from "@web/lib/data/types";
 import { useOptimistic, useState, useTransition } from "react";
@@ -27,9 +28,14 @@ export function PrintedChecklist({ jobId, lines, printedLineIds }: Props) {
   const toggle = (lineId: string, on: boolean) => {
     setError(undefined);
     startTransition(async () => {
-      setPrinted({ lineId, on });
-      const result = await setLinePrintedAction(jobId, lineId, on);
-      if (!result.ok) setError(result.error);
+      try {
+        setPrinted({ lineId, on });
+        const result = await setLinePrintedAction(jobId, lineId, on);
+        if (!result.ok) setError(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Couldn't save. Check your connection and try again.");
+      }
     });
   };
 

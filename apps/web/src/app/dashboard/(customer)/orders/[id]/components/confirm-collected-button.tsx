@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertDialog, Button, toast } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { confirmCollectedAction } from "@web/lib/actions";
 import { useState, useTransition } from "react";
 
@@ -11,13 +12,21 @@ export function ConfirmCollectedButton({ orderId }: { orderId: string }) {
 
   function confirm() {
     startTransition(async () => {
-      const result = await confirmCollectedAction(orderId);
-      setIsOpen(false);
-      if (!result.ok) {
-        toast.danger(result.error);
-        return;
+      try {
+        const result = await confirmCollectedAction(orderId);
+        setIsOpen(false);
+        if (!result.ok) {
+          toast.danger(result.error);
+          return;
+        }
+        toast.success("Order collected. Enjoy your prints!");
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setIsOpen(false);
+        toast.danger(
+          "Couldn't confirm pickup. Check your connection and try again.",
+        );
       }
-      toast.success("Order collected. Enjoy your prints!");
     });
   }
 

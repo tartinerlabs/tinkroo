@@ -25,7 +25,9 @@ import { linkedModel, parseModelLink } from "@web/lib/model-link";
 import { FileUp } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type FormEvent, useState, useTransition } from "react";
-import { MAX_NAME, MODEL_FILE_TYPES, useCustomerStore } from "./customer-store";
+import { useCustomerStore } from "./customer-store";
+import { MAX_NAME } from "./limits";
+import { MODEL_FILE_TYPES } from "./model-upload";
 
 const FILE_TYPE_ERROR =
   "That file type won't work. Use an STL, 3MF or OBJ file.";

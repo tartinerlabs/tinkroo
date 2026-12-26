@@ -3,7 +3,8 @@
 import { Button, Input, Label, Modal, TextField } from "@heroui/react";
 import type { SavedModel } from "@web/lib/data/types";
 import { useState } from "react";
-import { MAX_NAME, useCustomerStore } from "./customer-store";
+import { useCustomerStore } from "./customer-store";
+import { MAX_NAME } from "./limits";
 
 export function RenameModal({
   model,

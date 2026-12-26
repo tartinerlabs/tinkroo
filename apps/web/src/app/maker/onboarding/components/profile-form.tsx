@@ -15,6 +15,7 @@ import {
   RadioGroup,
   TextField,
 } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { saveMakerProfileAction } from "@web/lib/actions";
 import type { MakerKind, MakerProfile } from "@web/lib/data/types";
 import type { Route } from "next";
@@ -46,18 +47,23 @@ export function ProfileForm({ profile, next, cancelHref }: Props) {
       return;
     }
     startTransition(async () => {
-      const result = await saveMakerProfileAction(
-        {
-          displayName,
-          kind,
-          uen: kind === "business" ? uen : undefined,
-          yearsExperience: Number.isNaN(years) ? undefined : years,
-          hours,
-          phone,
-        },
-        next,
-      );
-      if (!result.ok) setError(result.error);
+      try {
+        const result = await saveMakerProfileAction(
+          {
+            displayName,
+            kind,
+            uen: kind === "business" ? uen : undefined,
+            yearsExperience: Number.isNaN(years) ? undefined : years,
+            hours,
+            phone,
+          },
+          next,
+        );
+        if (!result.ok) setError(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Couldn't save. Check your connection and try again.");
+      }
     });
   }
 

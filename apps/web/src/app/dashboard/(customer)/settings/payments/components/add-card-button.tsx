@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Button, Modal, Spinner, toast } from "@heroui/react";
+import { Button, Modal, Spinner, toast } from "@heroui/react";
 import { ItemCard } from "@heroui-pro/react";
 import {
   Elements,
@@ -12,22 +12,8 @@ import type { Stripe, StripeError } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js/pure";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { ErrorAlert } from "../../../components/error-alert";
 import { startAddingCardAction } from "../actions";
-
-function ErrorAlert({ error }: { error?: string }) {
-  return (
-    <div aria-live="polite" className="empty:hidden">
-      {error ? (
-        <Alert status="danger">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{error}</Alert.Title>
-          </Alert.Content>
-        </Alert>
-      ) : null}
-    </div>
-  );
-}
 
 /** A Stripe error in plain words. Nothing is charged when saving a card. */
 function cardErrorMessage({ type, code }: StripeError) {

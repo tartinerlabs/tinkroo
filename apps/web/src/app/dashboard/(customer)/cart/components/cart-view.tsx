@@ -18,6 +18,7 @@ import {
   EmptyStateTitle,
 } from "@heroui-pro/react";
 import { serializeLogin } from "@web/app/(auth)/login/search-params";
+import { isRedirect } from "@web/components/is-redirect";
 import { ModelLink } from "@web/components/model-link";
 import type { Colour, Material } from "@web/lib/data/types";
 import { formatBytes, formatMinutes } from "@web/lib/format";
@@ -27,12 +28,14 @@ import { type ReactNode, useRef, useState, useTransition } from "react";
 import { AddToCartModal } from "../../components/add-to-cart-modal";
 import {
   type CartLine,
-  MAX_QTY,
-  MODEL_FILE_TYPES,
-  uploadModelFile,
   useCustomerStore,
 } from "../../components/customer-store";
+import { MAX_QTY } from "../../components/limits";
 import { ModelTile } from "../../components/model-tile";
+import {
+  MODEL_FILE_TYPES,
+  uploadModelFile,
+} from "../../components/model-upload";
 import { WaysToAdd } from "../../components/ways-to-add";
 
 /**
@@ -213,11 +216,18 @@ function CartRow({
 
   const addFile = (picked: File) =>
     startTransition(async () => {
-      const result = await uploadModelFile(picked);
-      if ("error" in result) toast.danger(result.error);
-      else {
-        setLineFile(line.modelId, result.file);
-        toast.success(`Added the file for ${line.model.name}`);
+      try {
+        const result = await uploadModelFile(picked);
+        if ("error" in result) toast.danger(result.error);
+        else {
+          setLineFile(line.modelId, result.file);
+          toast.success(`Added the file for ${line.model.name}`);
+        }
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        toast.danger(
+          "Your file didn't upload. Check your connection and try again.",
+        );
       }
     });
 

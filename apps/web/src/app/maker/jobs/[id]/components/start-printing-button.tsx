@@ -1,6 +1,7 @@
 "use client";
 
 import { Alert, Button, Spinner, toast } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { startPrintingAction } from "@web/lib/actions";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -21,12 +22,17 @@ export function StartPrintingButton({ jobId }: { jobId: string }) {
   const start = () => {
     setError(undefined);
     startTransition(async () => {
-      const result = await startPrintingAction(jobId);
-      if (result.ok) {
-        succeeded.current = true;
-        toast.success("Printing started");
-      } else {
-        setError(result.error);
+      try {
+        const result = await startPrintingAction(jobId);
+        if (result.ok) {
+          succeeded.current = true;
+          toast.success("Printing started");
+        } else {
+          setError(result.error);
+        }
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setError("Check your connection and try again.");
       }
     });
   };

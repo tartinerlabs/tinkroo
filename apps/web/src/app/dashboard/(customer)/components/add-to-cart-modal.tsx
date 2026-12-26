@@ -14,6 +14,7 @@ import {
   toast,
 } from "@heroui/react";
 import { RadioButtonGroup } from "@heroui-pro/react";
+import { isRedirect } from "@web/components/is-redirect";
 import type {
   Colour,
   Material,
@@ -25,13 +26,10 @@ import { formatBytes } from "@web/lib/format";
 import { FileUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import {
-  MAX_QTY,
-  MODEL_FILE_TYPES,
-  uploadModelFile,
-  useCustomerStore,
-} from "./customer-store";
+import { useCustomerStore } from "./customer-store";
+import { MAX_QTY } from "./limits";
 import { ModelTile } from "./model-tile";
+import { MODEL_FILE_TYPES, uploadModelFile } from "./model-upload";
 
 /** Matches no swatch, so the picker shows nothing selected yet. */
 const NO_COLOUR = "#0000";
@@ -108,9 +106,16 @@ export function AddToCartModal({
   const pick = (picked: File) => {
     setFileError(undefined);
     startTransition(async () => {
-      const result = await uploadModelFile(picked);
-      if ("error" in result) setFileError(result.error);
-      else setFile(result.file);
+      try {
+        const result = await uploadModelFile(picked);
+        if ("error" in result) setFileError(result.error);
+        else setFile(result.file);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setFileError(
+          "Your file didn't upload. Check your connection and try again.",
+        );
+      }
     });
   };
 

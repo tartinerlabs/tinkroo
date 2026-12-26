@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertDialog, Button, toast } from "@heroui/react";
+import { isRedirect } from "@web/components/is-redirect";
 import { cancelOrderAction } from "@web/lib/actions";
 import { useState, useTransition } from "react";
 
@@ -19,11 +20,19 @@ export function CancelOrderButton({
 
   function confirm() {
     startTransition(async () => {
-      const result = await cancelOrderAction(orderId);
-      // The page refreshes on failure too and may drop this button (e.g. the
-      // order was claimed meanwhile), so report the error outside the dialog.
-      setIsOpen(false);
-      if (!result.ok) toast.danger(result.error);
+      try {
+        const result = await cancelOrderAction(orderId);
+        // The page refreshes on failure too and may drop this button (e.g. the
+        // order was claimed meanwhile), so report the error outside the dialog.
+        setIsOpen(false);
+        if (!result.ok) toast.danger(result.error);
+      } catch (e) {
+        if (isRedirect(e)) throw e;
+        setIsOpen(false);
+        toast.danger(
+          "Couldn't cancel the order. Check your connection and try again.",
+        );
+      }
     });
   }
 

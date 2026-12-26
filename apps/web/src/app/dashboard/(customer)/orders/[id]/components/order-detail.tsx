@@ -23,17 +23,15 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { loadOrderSearchParams } from "../search-params";
 import { CancelOrderButton } from "./cancel-order-button";
+import { ChangePickupButton } from "./change-pickup-button";
 import { ConfirmCollectedButton } from "./confirm-collected-button";
-import {
-  ChangePickupButton,
-  DeclinePriceButton,
-  PayButton,
-  PrintAgainButton,
-  RateButton,
-  ReportButton,
-} from "./order-actions";
+import { DeclinePriceButton } from "./decline-price-button";
 import { OrderBreadcrumbs } from "./order-breadcrumbs";
 import { OrderProgress } from "./order-progress";
+import { PayButton } from "./pay-button";
+import { PrintAgainButton } from "./print-again-button";
+import { RateButton } from "./rate-button";
+import { ReportButton } from "./report-button";
 
 const Num = ({ children }: { children: ReactNode }) => (
   <span className="tabular-nums">{children}</span>

@@ -100,19 +100,21 @@ import { cache } from "react";
 import { start } from "workflow/api";
 import {
   AREAS,
-  type ChatRow,
   COLOURS,
-  type LineRow,
   MATERIALS,
   makerEstimate,
-  type OrderRow,
-  type OwnerRow,
   POSTAL_SECTOR_AREA,
   PRINTER_MODELS,
-  type PrinterRow,
   SERVICE_FEE_CENTS,
-  type UserRow,
 } from "./catalogue";
+import type {
+  ChatRow,
+  LineRow,
+  OrderRow,
+  OwnerRow,
+  PrinterRow,
+  UserRow,
+} from "./orders/row-types";
 import { fail, ok } from "./result";
 import { sessionUser, signedInSessionId, signedInUser } from "./session";
 import { hasAskedOthers, matchMaker } from "./settings/matching";

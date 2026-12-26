@@ -1,5 +1,5 @@
 import { Breadcrumbs, Skeleton } from "@heroui/react";
-import { getMyOrder } from "@web/lib/data";
+import { getMyOrder } from "@web/lib/data/orders/customer-orders";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";

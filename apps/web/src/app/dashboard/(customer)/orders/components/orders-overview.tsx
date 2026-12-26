@@ -7,7 +7,7 @@ import {
   EmptyStateMedia,
   EmptyStateTitle,
 } from "@heroui-pro/react";
-import { listMyOrders } from "@web/lib/data";
+import { listMyOrders } from "@web/lib/data/orders/customer-orders";
 import type { Order } from "@web/lib/data/types";
 import { Box } from "lucide-react";
 import { io } from "next/cache";

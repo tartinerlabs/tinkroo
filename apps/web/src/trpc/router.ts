@@ -5,6 +5,7 @@ import * as makerSetup from "@web/lib/data/maker/setup";
 import * as modelFiles from "@web/lib/data/model-files";
 import * as orderOptions from "@web/lib/data/order-options";
 import * as chats from "@web/lib/data/orders/chat";
+import * as customerOrders from "@web/lib/data/orders/customer-orders";
 import * as postal from "@web/lib/data/postal";
 import * as pushTokens from "@web/lib/data/push-tokens";
 
@@ -510,11 +511,11 @@ export const appRouter = router({
   }),
 
   orders: router({
-    list: protectedProcedure.query(() => data.listMyOrders()),
+    list: protectedProcedure.query(() => customerOrders.listMyOrders()),
 
     byId: protectedProcedure
       .input(orderId)
-      .query(({ input }) => data.getMyOrder(input.id)),
+      .query(({ input }) => customerOrders.getMyOrder(input.id)),
 
     /** The chat with the order's maker. Opening it marks their messages read. */
     chat: protectedProcedure.input(orderId).query(async ({ input }) => {
@@ -558,7 +559,9 @@ export const appRouter = router({
           comment: z.string().trim().max(500).optional(),
         }),
       )
-      .mutation(({ input: { id, ...rating } }) => data.rateOrder(id, rating)),
+      .mutation(({ input: { id, ...rating } }) =>
+        customerOrders.rateOrder(id, rating),
+      ),
 
     /** Sends the cart as one request to the chosen owners. */
     send: protectedProcedure
@@ -574,11 +577,11 @@ export const appRouter = router({
 
     cancel: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.cancelOrder(input.id)),
+      .mutation(({ input }) => customerOrders.cancelOrder(input.id)),
 
     confirmCollected: protectedProcedure
       .input(orderId)
-      .mutation(({ input }) => data.confirmCollected(input.id)),
+      .mutation(({ input }) => customerOrders.confirmCollected(input.id)),
 
     /**
      * Opens Stripe payment for the maker's total plus the service fee; the app
@@ -607,7 +610,7 @@ export const appRouter = router({
         }),
       )
       .mutation(({ input }) =>
-        data.reportProblem(input.id, input.reason, input.details),
+        customerOrders.reportProblem(input.id, input.reason, input.details),
       ),
   }),
 });

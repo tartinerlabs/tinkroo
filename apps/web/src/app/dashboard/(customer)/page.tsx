@@ -1,6 +1,6 @@
 import { Card } from "@heroui/react";
 import { StatusChip } from "@web/components/status-chip";
-import { listMyOrders } from "@web/lib/data";
+import { listMyOrders } from "@web/lib/data/orders/customer-orders";
 import { getCurrentUser } from "@web/lib/data/session";
 import type { Order } from "@web/lib/data/types";
 import { formatSgd, isActive } from "@web/lib/format";

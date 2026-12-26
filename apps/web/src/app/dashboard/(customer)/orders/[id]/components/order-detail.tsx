@@ -8,7 +8,7 @@ import {
 } from "@heroui/react";
 import { ModelLink } from "@web/components/model-link";
 import { StatusChip } from "@web/components/status-chip";
-import { getMyOrder } from "@web/lib/data";
+import { getMyOrder } from "@web/lib/data/orders/customer-orders";
 import type { Order, ReleaseCause } from "@web/lib/data/types";
 import {
   formatDateTime,

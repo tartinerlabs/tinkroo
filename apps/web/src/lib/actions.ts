@@ -12,6 +12,7 @@ import * as customerItems from "@web/lib/data/customer/items";
 import * as makerSetup from "@web/lib/data/maker/setup";
 import * as modelFiles from "@web/lib/data/model-files";
 import * as chats from "@web/lib/data/orders/chat";
+import * as customerOrders from "@web/lib/data/orders/customer-orders";
 
 import * as postal from "@web/lib/data/postal";
 
@@ -178,7 +179,7 @@ export async function chooseMakersAgainAction(
 }
 
 export async function cancelOrderAction(id: string) {
-  return done(data.cancelOrder(id));
+  return done(customerOrders.cancelOrder(id));
 }
 
 export async function startPaymentAction(id: string) {
@@ -194,7 +195,7 @@ export async function declinePriceAction(id: string) {
 }
 
 export async function rateOrderAction(id: string, input: RatingInput) {
-  return done(data.rateOrder(id, input));
+  return done(customerOrders.rateOrder(id, input));
 }
 
 export async function reportProblemAction(
@@ -202,7 +203,7 @@ export async function reportProblemAction(
   reason: ReportReason,
   details?: string,
 ) {
-  return done(data.reportProblem(id, reason, details));
+  return done(customerOrders.reportProblem(id, reason, details));
 }
 
 export async function sendOrderMessageAction(
@@ -226,7 +227,7 @@ export async function markNotificationsReadAction() {
 }
 
 export async function confirmCollectedAction(id: string) {
-  return done(data.confirmCollected(id));
+  return done(customerOrders.confirmCollected(id));
 }
 
 // ---------- owner: requests ----------

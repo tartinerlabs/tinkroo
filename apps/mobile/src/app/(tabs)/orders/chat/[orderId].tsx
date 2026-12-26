@@ -16,6 +16,7 @@ import { firstName, toChatMessages } from "@mobile/data/orders";
 import { useOrders } from "@mobile/data/orders-store";
 import { LiveChat } from "@mobile/lib/live-chat";
 import { pickPhoto } from "@mobile/lib/photo";
+import { restoreDraft } from "@mobile/lib/restore-draft";
 import { useTRPC } from "@mobile/lib/trpc";
 import { useToast } from "@mobile/lib/use-toast";
 import { useQuery } from "@tanstack/react-query";
@@ -311,9 +312,10 @@ export default function OrderChatScreen() {
     setHasDraft(false);
     setPhoto(undefined);
     sendMessage(order.id, text, sentPhoto).catch(() => {
-      draft.set(text);
-      setHasDraft(!!text);
-      setPhoto(sentPhoto);
+      const restored = restoreDraft(text, draft.get());
+      draft.set(restored);
+      setHasDraft(!!restored);
+      setPhoto((picked) => picked ?? sentPhoto);
       toast.show({ label: "Couldn’t send your message. Try again." });
     });
   };

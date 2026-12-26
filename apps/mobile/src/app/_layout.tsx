@@ -137,8 +137,10 @@ function ForgetWhenLoggedOut() {
     !isPending && !data?.user && (!error || error.status === 401);
 
   useEffect(() => {
-    if (!isRestoring && isLoggedOut)
-      removePersistedQueries(queryClient).catch(() => {});
+    if (isRestoring || !isLoggedOut) return;
+    // Changes still waiting to be sent would go to the next login's account
+    queryClient.getMutationCache().clear();
+    removePersistedQueries(queryClient).catch(() => {});
   }, [isRestoring, isLoggedOut, queryClient]);
 
   return null;

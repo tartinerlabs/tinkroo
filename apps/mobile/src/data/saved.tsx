@@ -6,9 +6,13 @@ import {
 import { models } from "@mobile/data/mock";
 import type { SavedModel } from "@mobile/data/types";
 import { photoFromFile } from "@mobile/lib/photo";
-import { useTRPC } from "@mobile/lib/trpc";
+import { useTRPC, useTRPCClient } from "@mobile/lib/trpc";
 import { usePersisted } from "@mobile/lib/use-persisted";
-import { useMutation } from "@tanstack/react-query";
+import {
+  type MutationState,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { CustomerSavedModel } from "@web/lib/data/types";
 import {
   createContext,
@@ -45,6 +49,10 @@ type SavedStore = {
 
 const SavedContext = createContext<SavedStore | null>(null);
 
+const MOVE_KEY = ["saved", "move"];
+type SaveResult = { ok: true } | { ok: false; error: string };
+type MoveState = MutationState<SaveResult, unknown, SavedModel[]>;
+
 /** Longest model name, as when pasting a link. */
 const MAX_NAME = 80;
 
@@ -58,6 +66,8 @@ async function localPhoto(image?: string) {
 
 export function SavedProvider({ children }: { children: ReactNode }) {
   const trpc = useTRPC();
+  const trpcClient = useTRPCClient();
+  const queryClient = useQueryClient();
   const account = useAccountItems();
   // Saved while logged out. A new key: the old "saved-models" held ids of
   // mock models only.
@@ -65,58 +75,75 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     "saved-models-v2",
     [],
   );
-  // One scope sends the changes one after another, so an older name or photo
-  // can't reach the account last.
-  const scope = { id: "saved" };
-  const saveOptions = { ...account.saveOptions, scope };
+  // One scope sends the changes one after another, in the order they were
+  // made. Logging out empties it, so none reaches the next login's account.
+  const saveOptions = { ...account.saveOptions, scope: { id: "saved" } };
   const save = useMutation(trpc.customer.save.mutationOptions(saveOptions));
   const unsave = useMutation(trpc.customer.unsave.mutationOptions(saveOptions));
-  const rename = useMutation(trpc.customer.rename.mutationOptions(saveOptions));
+
+  /** The last move of a model into the account: waiting, running or ended. */
+  const lastMove = (modelId: string) =>
+    queryClient
+      .getMutationCache()
+      .findAll({ mutationKey: MOVE_KEY })
+      .map(({ state }) => state as MoveState)
+      .findLast(({ variables }) => variables?.some((m) => m.id === modelId));
+  // A model that couldn't move is still on this phone, with its changes, so
+  // the account not having it is no news.
+  const isMoveFailed = (modelId: string) => {
+    const move = lastMove(modelId);
+    return move?.status === "error" || move?.data?.ok === false;
+  };
+  const changeOptions = {
+    ...saveOptions,
+    onSuccess: (result: SaveResult, { modelId }: { modelId: string }) => {
+      if (!isMoveFailed(modelId)) saveOptions.onSuccess(result);
+    },
+    onError: (_error: unknown, { modelId }: { modelId: string }) => {
+      if (!isMoveFailed(modelId)) saveOptions.onError();
+    },
+  };
+  const rename = useMutation(
+    trpc.customer.rename.mutationOptions(changeOptions),
+  );
   const setPhoto = useMutation(
-    trpc.customer.setPhoto.mutationOptions(saveOptions),
+    trpc.customer.setPhoto.mutationOptions(changeOptions),
   );
-  const { mutateAsync: mergeAsync } = useMutation(
-    trpc.customer.merge.mutationOptions({ ...account.mergeOptions, scope }),
-  );
-  const { userId } = account;
-  // Tried once per login, so a failed merge doesn't repeat on every render.
-  const mergedFor = useRef<string>(undefined);
-
-  /** Models on their way into the account, each with its latest move. */
-  const moving = useRef(new Map<string, Promise<boolean>>());
-
-  const sendModels = async (moved: SavedModel[]) => {
-    try {
-      const saved = await Promise.all(
+  /**
+   * Moves models from this phone into the account, with their photos. They
+   * stay on this phone if it fails, to try again at the next login or launch.
+   */
+  const { mutate: moveToAccount } = useMutation({
+    ...account.mergeOptions,
+    scope: saveOptions.scope,
+    mutationKey: MOVE_KEY,
+    // Reads the photos here, so the move keeps its place among the changes
+    mutationFn: async (moved: SavedModel[]) => {
+      const withPhotos = await Promise.all(
         moved.map(async (m) => ({
           ...toCustomerModel(m),
           photo: await localPhoto(m.image),
           savedAt: m.savedAt,
         })),
       );
-      const result = await mergeAsync({ saved, cart: [] });
-      if (result.ok)
-        setLocal((current) =>
-          current.filter((m) => !moved.some((s) => s.id === m.id)),
-        );
-      return result.ok;
-    } catch {
-      return false;
-    }
-  };
-  /**
-   * Moves models from this phone into the account, with their photos. They
-   * stay on this phone if it fails, to try again at the next login or launch.
-   */
-  const moveToAccount = (moved: SavedModel[]) => {
-    const move = sendModels(moved);
-    for (const { id } of moved) moving.current.set(id, move);
-    move.then(() => {
-      for (const { id } of moved)
-        if (moving.current.get(id) === move) moving.current.delete(id);
-    });
-    return move;
-  };
+      return trpcClient.customer.merge.mutate({ saved: withPhotos, cart: [] });
+    },
+    onSuccess: (result, moved) => {
+      if (!result.ok) return;
+      // Removed and put back meanwhile: a later move still needs that copy
+      const done = moved.filter(({ id }) => {
+        const last = lastMove(id);
+        return !last || last.variables === moved;
+      });
+      setLocal((current) =>
+        current.filter((m) => !done.some((d) => d.id === m.id)),
+      );
+    },
+  });
+  const { userId } = account;
+  // Tried once per login, so a failed merge doesn't repeat on every render.
+  const mergedFor = useRef<string>(undefined);
+
   const moveAtLogin = useEffectEvent(() => {
     if (local.length > 0) moveToAccount(local);
   });
@@ -157,27 +184,18 @@ export function SavedProvider({ children }: { children: ReactNode }) {
       current.map((m) => (m.id === modelId ? { ...m, ...changes } : m)),
     );
     if (!account.loggedIn) return;
-    // On its way into the account: this change goes after it, and stays on
-    // this phone if the model does.
-    const move = moving.current.get(modelId);
-    if (move) {
-      changeSaved((current) =>
-        current.map((m) => (m.id === modelId ? { ...m, ...changes } : m)),
-      );
-      move.then((moved) => moved && send());
-      return;
-    }
     // Left on this phone by a failed merge: the account doesn't have it, so
     // the whole model moves there first.
     const leftover = onlyLocal.find((m) => m.id === modelId);
-    if (leftover) {
+    if (leftover && lastMove(modelId)?.status !== "pending") {
       const changed = { ...leftover, ...changes };
       changeSaved((current) => [
         toSynced(changed),
         ...current.filter((m) => m.id !== modelId),
       ]);
+      moveToAccount([changed]);
       // Sent too, in case the account got the model as it was in the meantime.
-      moveToAccount([changed]).then((moved) => moved && send());
+      send();
       return;
     }
     changeSaved((current) =>
@@ -211,16 +229,12 @@ export function SavedProvider({ children }: { children: ReactNode }) {
       setLocal((current) => current.filter((m) => m.id !== modelId));
       if (!account.loggedIn) return;
       changeSaved((current) => current.filter((m) => m.id !== modelId));
-      const send = () => unsave.mutate({ modelId });
-      // Else a move still on its way would bring it back.
-      const move = moving.current.get(modelId);
-      if (move) move.then(send);
-      else send();
+      unsave.mutate({ modelId });
     },
     restore: (model, index) => {
       // A photo the account has never had goes there with the whole model.
-      const isOnPhone = !account.loggedIn || !model.photoKey;
-      if (isOnPhone)
+      const isKeptHere = !account.loggedIn || !model.photoKey;
+      if (isKeptHere)
         setLocal((current) =>
           current.some((m) => m.id === model.id)
             ? current
@@ -236,7 +250,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
               ...current.slice(index),
             ],
       );
-      if (isOnPhone) {
+      if (isKeptHere) {
         moveToAccount([model]);
         return;
       }

@@ -35,7 +35,6 @@ import {
   orderReleases,
   orders as orderTable,
 } from "@web/db/schema/orders";
-import { userSettings } from "@web/db/schema/settings";
 import { sendEmails } from "@web/lib/email";
 import { formatDateTime, formatSgd } from "@web/lib/format";
 import { locatePostalCode } from "@web/lib/geocode";
@@ -47,8 +46,7 @@ import {
   type SavedCardsSession,
   syncPayment,
 } from "@web/lib/payments";
-import { notify, type Push } from "@web/lib/push";
-import { expireRequest } from "@web/workflows/expire-request";
+import { notify } from "@web/lib/push";
 import { paymentDeadline } from "@web/workflows/payment-deadline";
 import {
   and,
@@ -59,10 +57,8 @@ import {
   inArray,
   isNotNull,
   isNull,
-  lte,
   ne,
   or,
-  type SQL,
   sql,
 } from "drizzle-orm";
 import { io } from "next/cache";
@@ -70,11 +66,7 @@ import { after } from "next/server";
 import { cache } from "react";
 import { start } from "workflow/api";
 import { COLOURS, MATERIALS } from "./catalogue";
-import {
-  isMeasured,
-  measuredLines,
-  measuredOrderLines,
-} from "./customer/measures";
+import { measuredLines, measuredOrderLines } from "./customer/measures";
 import { LINE_NOTE_MAX, MAX_TOTAL_CENTS, REQUEST_LINES_MAX } from "./limits";
 import { MAKER_WITH, toOwners } from "./maker/record";
 import {
@@ -83,14 +75,20 @@ import {
   uploadedFile,
 } from "./model-files";
 import { estimateFor, nearbyMakers } from "./orders/matching";
-import type { ChatRow, LineRow, OrderRow, OwnerRow } from "./orders/row-types";
+import {
+  expireLater,
+  expireRequests,
+  MAX_MAKERS_FIRST,
+  newRequestPush,
+  sendRound,
+} from "./orders/rounds";
+import type { ChatRow, OrderRow, OwnerRow } from "./orders/row-types";
 import {
   alreadyAsked,
   baseSnapshot,
   byUpdated,
   chatRows,
   displayName,
-  emptySnapshot,
   isFromOther,
   jobRows,
   jobStatus,
@@ -128,7 +126,6 @@ import { areaFor, makerDistance } from "./postal";
 import { SERVICE_FEE_CENTS } from "./pricing";
 import { fail, ok } from "./result";
 import { signedInUser } from "./session";
-import { hasAskedOthers } from "./settings/matching";
 import { blockBetween, lockPair } from "./settings/privacy";
 import { requestSettingsRow } from "./settings/requests";
 import {
@@ -232,141 +229,6 @@ export async function loadSnapshot(id?: string): Promise<Snapshot> {
  * before.
  */
 export const readSnapshot = cache(loadSnapshot);
-
-/**
- * Requests nobody accepted in 24 h go to other Makers if the customer chose
- * that, and otherwise become Expired. Runs when each one's time is up
- * (workflows/expire-request.ts) and on every read, and is safe by several at
- * once. Whoever is looking may not be the customer: everything here is done
- * for the order's own customer.
- */
-export async function expireRequests() {
-  const due = await postgres
-    .select({
-      id: orderTable.id,
-      customerId: orderTable.customerUserId,
-      askOthers: userSettings.askOtherMakers,
-      postalCode: customerProfiles.postalCode,
-    })
-    .from(orderTable)
-    .leftJoin(userSettings, eq(userSettings.userId, orderTable.customerUserId))
-    .leftJoin(
-      customerProfiles,
-      eq(customerProfiles.userId, orderTable.customerUserId),
-    )
-    .where(
-      and(
-        eq(orderTable.status, "requested"),
-        lte(orderTable.expiresAt, new Date()),
-      ),
-    );
-  if (due.length === 0) return;
-  await Promise.all(
-    due.map(async ({ id, customerId, askOthers, postalCode }) => {
-      if (!askOthers || !postalCode) return;
-      try {
-        await askOtherMakers(id, customerId, postalCode);
-      } catch (error) {
-        // It expires as usual below
-        console.error("[orders] couldn't ask other Makers", { id }, error);
-      }
-    }),
-  );
-  const expired = await postgres.transaction(async (tx) => {
-    const expired = await tx
-      .update(orderTable)
-      .set({ status: "expired", updatedAt: sql`${orderTable.expiresAt}` })
-      .where(
-        and(
-          inArray(
-            orderTable.id,
-            due.map((o) => o.id),
-          ),
-          // One just sent to other Makers has a new expiry
-          eq(orderTable.status, "requested"),
-          lte(orderTable.expiresAt, new Date()),
-        ),
-      )
-      .returning({
-        id: orderTable.id,
-        at: orderTable.expiresAt,
-        round: orderTable.round,
-        customerId: orderTable.customerUserId,
-        title: orderTable.title,
-      });
-    if (expired.length === 0) return [];
-    await tx.insert(orderEvents).values(
-      expired.map((e) => ({
-        orderId: e.id,
-        status: "expired" as const,
-        at: e.at ?? new Date(),
-      })),
-    );
-    for (const e of expired)
-      await tx
-        .update(orderCandidates)
-        .set({ state: "expired" })
-        .where(
-          and(
-            eq(orderCandidates.orderId, e.id),
-            eq(orderCandidates.round, e.round),
-            inArray(orderCandidates.state, ["waiting", "declined"]),
-          ),
-        );
-    return expired;
-  });
-  for (const e of expired)
-    notify([e.customerId], {
-      kind: "requestEnded",
-      title: `No Maker accepted your request · ${e.title}`,
-      body: "The request stopped after 24 hours. You can select other Makers.",
-      url: `/orders/${e.id}`,
-    });
-}
-
-/**
- * Sends a request nobody accepted to the next nearest Makers who can print
- * it, once per order. False when it didn't go out.
- */
-async function askOtherMakers(
-  id: string,
-  customerId: string,
-  postalCode: string,
-) {
-  const area = areaFor(postalCode);
-  const [order] = await loadOrders(customerId, id);
-  if (!area || !order) return false;
-  const row = orderRow(order);
-  if (hasAskedOthers(row.round, row.events)) return false;
-  const s = emptySnapshot(customerId);
-  const lines = await measuredOrderLines(customerId, row.lines);
-  const nearby = await nearbyMakers(
-    s,
-    customerId,
-    lines,
-    alreadyAsked(row),
-    postalCode,
-  );
-  const makerIds = nearby.eligible.slice(0, MAX_MAKERS_FIRST).map((m) => m.id);
-  if (makerIds.length === 0) return false;
-  const sent = await sendRound(
-    s,
-    row,
-    ["requested"],
-    { lines, makerIds, area, nearby },
-    lte(orderTable.expiresAt, new Date()),
-  );
-  // Another read got there first
-  if (!sent) return false;
-  notify([customerId], {
-    kind: "requestEnded",
-    title: `We sent your request to other Makers · ${row.title}`,
-    body: `No Maker accepted it in 24 hours. We sent it to ${plural(makerIds.length, "more Maker")}.`,
-    url: `/orders/${id}`,
-  });
-  notify(makerIds, newRequestPush(id, row.lines.length, area));
-  return true;
-}
 
 // ---------- shaping rows for each viewer ----------
 
@@ -1198,8 +1060,6 @@ const NOTE_MAX = 300;
 
 // customer
 
-/** Most owners a customer can choose for a new request, and when choosing again. */
-export const MAX_MAKERS_FIRST = 3;
 const MAX_MAKERS_AGAIN = 5;
 
 /** Owners who can print a cart, or an expired or released order. */
@@ -1232,26 +1092,6 @@ export async function listNearbyMakers(
     [],
     input.postalCode,
     measured.state,
-  );
-}
-
-export const newRequestPush = (
-  id: string,
-  models: number,
-  area: string,
-): Push => ({
-  kind: "newRequest",
-  title: `New print request in ${area}`,
-  body: `The request has ${plural(models, "model")}. If you can do this work, accept the request in less than 24 hours.`,
-  url: `/jobs/request/${id}`,
-});
-
-/** Expires this request on time. Without it, the next read does. */
-export function expireLater(expiresAt: Date) {
-  after(() =>
-    start(expireRequest, [expiresAt]).catch((error) =>
-      console.error("[orders] couldn't start the expiry timer", error),
-    ),
   );
 }
 
@@ -1386,78 +1226,6 @@ export async function sendRequest(input: {
   expireLater(expiresAt);
   notify(ownerIds, newRequestPush(id, lines.length, area));
   return { ok: true, data: { id } };
-}
-
-/**
- * Starts the order's next round with these Makers. False if someone changed
- * the order first: only one caller can start each round.
- */
-export async function sendRound(
-  s: Snapshot,
-  row: OrderRow,
-  from: OrderStatus[],
-  round: {
-    lines: LineRow[];
-    makerIds: string[];
-    area: string;
-    nearby: NearbyMakers;
-  },
-  also?: SQL,
-) {
-  const { lines, makerIds, area, nearby } = round;
-  const at = new Date();
-  const expiresAt = new Date(at.getTime() + DAY_MS);
-  const next = row.round + 1;
-  const sent = await postgres.transaction(async (tx) => {
-    const moved = await setStatus(
-      tx,
-      row.id,
-      from,
-      "requested",
-      at,
-      {
-        round: next,
-        sentAt: at,
-        expiresAt,
-        pickupArea: area,
-      },
-      and(eq(orderTable.round, row.round), also),
-    );
-    if (!moved) return false;
-    await tx
-      .update(orderCandidates)
-      .set({ state: "expired" })
-      .where(
-        and(
-          eq(orderCandidates.orderId, row.id),
-          eq(orderCandidates.round, row.round),
-          eq(orderCandidates.state, "waiting"),
-        ),
-      );
-    for (const [i, line] of lines.entries())
-      if (line.id && isMeasured(line) && !isMeasured(row.lines[i]))
-        await tx
-          .update(orderLines)
-          .set({ gramsEach: line.gramsEach, minutesEach: line.minutesEach })
-          .where(eq(orderLines.id, line.id));
-    await tx.insert(orderCandidates).values(
-      makerIds.map((makerUserId) => ({
-        orderId: row.id,
-        round: next,
-        makerUserId,
-        state: "waiting" as const,
-        distanceKm:
-          nearby.eligible.find((m) => m.id === makerUserId)?.distanceKm ?? 0,
-        estimate:
-          nearby.estimateState === "ready"
-            ? (estimateFor(s, makerUserId, lines) ?? null)
-            : null,
-      })),
-    );
-    return true;
-  });
-  if (sent) expireLater(expiresAt);
-  return sent;
 }
 
 /** Sends an expired or released order to up to 5 new owners. */

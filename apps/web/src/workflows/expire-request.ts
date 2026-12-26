@@ -4,7 +4,7 @@
  * the same, so a timer that never fires only makes it late.
  */
 
-import { expireRequests } from "@web/lib/data";
+import { expireRequests } from "@web/lib/data/orders/rounds";
 import { sleep } from "workflow";
 
 export async function expireRequest(expiresAt: Date) {

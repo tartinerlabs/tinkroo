@@ -310,7 +310,7 @@ export function CustomerStoreProvider({
       const local = readLocal<CartLine[]>(LOCAL_KEYS.cart)?.find(
         (l) => l.modelId === modelId,
       );
-      if (local) {
+      if (local && !cart.some((l) => l.modelId === modelId)) {
         store.upsertLine({ ...local, file });
         return;
       }

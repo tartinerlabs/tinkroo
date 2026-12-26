@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MakerPicker } from "../../../components/maker-picker";
-import { PrintAgainButton } from "../components/order-actions";
+import { PrintAgainButton } from "../components/print-again-button";
 
 export const metadata: Metadata = { title: "Choose Makers again" };
 

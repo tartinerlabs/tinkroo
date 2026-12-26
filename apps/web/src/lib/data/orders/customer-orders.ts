@@ -217,7 +217,7 @@ export async function confirmCollected(id: string): Promise<ActionResult> {
   const row = myOrderRow(s, id);
   if (!row) return fail("not_found", "Order not found.");
   if (row.status !== "ready" || !row.handedOverAt)
-    return fail("invalid_state", "The owner hasn't handed this over yet.");
+    return fail("invalid_state", "The Maker hasn't handed this over yet.");
   const at = new Date();
   const collected = await postgres.transaction(async (tx) => {
     const moved = await setStatus(
@@ -243,7 +243,7 @@ export async function confirmCollected(id: string): Promise<ActionResult> {
   });
   return collected
     ? ok
-    : fail("invalid_state", "The owner hasn't handed this over yet.");
+    : fail("invalid_state", "The Maker hasn't handed this over yet.");
 }
 
 /** Longest comment on a rating. */

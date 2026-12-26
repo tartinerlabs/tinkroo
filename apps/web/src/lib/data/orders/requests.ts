@@ -151,7 +151,7 @@ export async function acceptRequest(
   if (row.status === "expired")
     return fail("expired", "This request expired before anyone accepted it.");
   if (row.status !== "requested" || mine.state === "cleared")
-    return fail("taken", "Another owner accepted this first.");
+    return fail("taken", "Another Maker accepted this first.");
   if (mine.state === "declined")
     return fail("invalid_state", "You declined this request.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(readyOn))
@@ -278,7 +278,7 @@ export async function acceptRequest(
     (now?.expiresAt && now.expiresAt <= new Date())
   )
     return fail("expired", "This request expired before anyone accepted it.");
-  return fail("taken", "Another owner accepted this first.");
+  return fail("taken", "Another Maker accepted this first.");
 }
 
 /** Sets my answer to an open request in its current round. */
